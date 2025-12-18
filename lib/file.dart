@@ -83,6 +83,11 @@ class _RestaurantHomePageState extends State<RestaurantHomePage> {
 
   final TextEditingController _searchController = TextEditingController();
 
+  // Multi-select and breakfast state
+  bool _breakfastStarted = false;
+  Set<String> _selectedTables = {};
+  Map<String, String> _tableCategories = {}; // 'vip', 'email', 'complain'
+
   // Helper function to format room ID: R1 -> R#001, R134 -> R#134
   String _formatRoomId(String roomId) {
     // Extract number from room ID (handles both R1 and R#001 formats)
@@ -285,6 +290,7 @@ class _RestaurantHomePageState extends State<RestaurantHomePage> {
     super.initState();
     // Update elapsed time for occupied tables every minute
     _loadTableState(); // Load saved state
+    _loadBreakfastState(); // Load breakfast state
     _migrateTableIds(); // Migrate old format IDs to new format
     _startTimer();
     _searchController.addListener(() {
@@ -580,9 +586,123 @@ class _RestaurantHomePageState extends State<RestaurantHomePage> {
       appBar: _buildAppBar(),
       body: Column(
         children: [
-          // Show tabs below appbar in portrait mode on mobile
-          if (isMobilePortrait) _buildTabsSection(),
+          // Show tabs below appbar in portrait mode on mobile (only when breakfast started)
+          if (isMobilePortrait && _breakfastStarted) _buildTabsSection(),
+          // Show category dropdown when tables are selected and breakfast hasn't started
+          if (!_breakfastStarted && _selectedTables.isNotEmpty)
+            _buildCategoryDropdown(),
           Expanded(child: _buildTableGrid()),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCategoryDropdown() {
+    final padding = _getResponsivePadding(context, 16);
+    final fontSize = _getResponsiveFontSize(context, 16);
+
+    return Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: padding,
+        vertical: padding * 0.5,
+      ),
+      color: Colors.white,
+      child: Row(
+        children: [
+          Text(
+            'Selected: ${_selectedTables.length}',
+            style: TextStyle(fontSize: fontSize, fontWeight: FontWeight.w600),
+          ),
+          SizedBox(width: padding),
+          Expanded(
+            child: Container(
+              decoration: BoxDecoration(
+                border: Border.all(color: Colors.grey, width: 1),
+                borderRadius: BorderRadius.circular(4),
+              ),
+              padding: EdgeInsets.symmetric(horizontal: padding * 0.5),
+              child: DropdownButton<String>(
+                dropdownColor: Colors.white,
+                value: null,
+                hint: Text(
+                  'Select Category',
+                  style: TextStyle(fontSize: fontSize),
+                ),
+                isExpanded: true,
+                underline: SizedBox.shrink(), // Remove default underline
+                items: [
+                  DropdownMenuItem(
+                    value: 'vip',
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 10,
+                          height: 10,
+                          decoration: BoxDecoration(
+                            color: Colors.green,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        SizedBox(width: 8),
+                        Text('VIP', style: TextStyle(fontSize: 14)),
+                      ],
+                    ),
+                  ),
+                  DropdownMenuItem(
+                    value: 'email',
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 10,
+                          height: 10,
+                          decoration: BoxDecoration(
+                            color: Colors.orange,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        SizedBox(width: 8),
+                        Text('Email', style: TextStyle(fontSize: 14)),
+                      ],
+                    ),
+                  ),
+                  DropdownMenuItem(
+                    value: 'complain',
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 10,
+                          height: 10,
+                          decoration: BoxDecoration(
+                            color: Colors.yellow,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        SizedBox(width: 8),
+                        Text('Complain', style: TextStyle(fontSize: 14)),
+                      ],
+                    ),
+                  ),
+                ],
+                onChanged: (String? value) {
+                  if (value != null && _selectedTables.isNotEmpty) {
+                    setState(() {
+                      // Apply category only to currently selected tables
+                      final selectedTablesCopy = Set<String>.from(
+                        _selectedTables,
+                      );
+                      for (var tableId in selectedTablesCopy) {
+                        _tableCategories[tableId] = value;
+                      }
+                      // Clear selection after assigning category
+                      _selectedTables.clear();
+                    });
+                    // Save state after assigning categories
+                    _saveBreakfastState();
+                  }
+                },
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -634,7 +754,7 @@ class _RestaurantHomePageState extends State<RestaurantHomePage> {
           },
         ),
       ),
-      title: !isMobilePortrait
+      title: !isMobilePortrait && _breakfastStarted
           ? _buildResponsiveTabs(
               screenWidth,
               isTinyScreen,
@@ -710,24 +830,40 @@ class _RestaurantHomePageState extends State<RestaurantHomePage> {
             splashRadius: 20,
           ),
         ),
-        // Reset button
+        // Start Breakfast / Reset button
         Container(
           margin: EdgeInsets.only(right: padding, left: padding * 0.5),
-          width: iconButtonSize,
-          height: iconButtonSize,
-          decoration: BoxDecoration(
-            color: Colors.red,
-            borderRadius: BorderRadius.circular(6),
+          constraints: BoxConstraints(
+            minWidth: isTinyScreen ? 80 : 120,
+            maxWidth: isTinyScreen ? 100 : 150,
           ),
-          child: IconButton(
-            onPressed: () => _showResetConfirmation(),
-            icon: Icon(
-              Icons.refresh,
-              color: Colors.white,
-              size: iconSize * 0.9,
+          height: iconButtonSize,
+          child: ElevatedButton(
+            onPressed: () {
+              if (_breakfastStarted) {
+                _showResetConfirmation();
+              } else {
+                _startBreakfast();
+              }
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: _breakfastStarted ? Colors.red : Colors.green,
+              foregroundColor: Colors.white,
+              padding: EdgeInsets.symmetric(horizontal: padding * 0.5),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(6),
+              ),
+              minimumSize: Size(0, 0),
             ),
-            padding: EdgeInsets.zero,
-            splashRadius: 20,
+            child: Text(
+              _breakfastStarted ? 'Reset' : 'Start Breakfast',
+              style: TextStyle(
+                fontSize: isTinyScreen ? 10 : 12,
+                fontWeight: FontWeight.w600,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
           ),
         ),
       ],
@@ -1117,30 +1253,52 @@ class _RestaurantHomePageState extends State<RestaurantHomePage> {
             // Section 1: R#001 to R#025
             if (sections[0].isNotEmpty) ...[
               buildSectionGrid(sections[0]),
-              if (sections[1].isNotEmpty ||
-                  sections[2].isNotEmpty ||
-                  sections[3].isNotEmpty ||
-                  sections[4].isNotEmpty)
+              if ((selectedMode == 'Not Arrived' || selectedMode == null) &&
+                  (sections[1].isNotEmpty ||
+                      sections[2].isNotEmpty ||
+                      sections[3].isNotEmpty ||
+                      sections[4].isNotEmpty))
                 buildDivider(),
+              if ((selectedMode == 'Waiting' || selectedMode == 'Seated') &&
+                  (sections[1].isNotEmpty ||
+                      sections[2].isNotEmpty ||
+                      sections[3].isNotEmpty ||
+                      sections[4].isNotEmpty))
+                SizedBox(height: padding * 0.5),
             ],
             // Section 2: R#104 to R#138
             if (sections[1].isNotEmpty) ...[
               buildSectionGrid(sections[1]),
-              if (sections[2].isNotEmpty ||
-                  sections[3].isNotEmpty ||
-                  sections[4].isNotEmpty)
+              if ((selectedMode == 'Not Arrived' || selectedMode == null) &&
+                  (sections[2].isNotEmpty ||
+                      sections[3].isNotEmpty ||
+                      sections[4].isNotEmpty))
                 buildDivider(),
+              if ((selectedMode == 'Waiting' || selectedMode == 'Seated') &&
+                  (sections[2].isNotEmpty ||
+                      sections[3].isNotEmpty ||
+                      sections[4].isNotEmpty))
+                SizedBox(height: padding * 0.5),
             ],
             // Section 3: R#203 to R#241
             if (sections[2].isNotEmpty) ...[
               buildSectionGrid(sections[2]),
-              if (sections[3].isNotEmpty || sections[4].isNotEmpty)
+              if ((selectedMode == 'Not Arrived' || selectedMode == null) &&
+                  (sections[3].isNotEmpty || sections[4].isNotEmpty))
                 buildDivider(),
+              if ((selectedMode == 'Waiting' || selectedMode == 'Seated') &&
+                  (sections[3].isNotEmpty || sections[4].isNotEmpty))
+                SizedBox(height: padding * 0.5),
             ],
             // Section 4: R#301 to R#341
             if (sections[3].isNotEmpty) ...[
               buildSectionGrid(sections[3]),
-              if (sections[4].isNotEmpty) buildDivider(),
+              if ((selectedMode == 'Not Arrived' || selectedMode == null) &&
+                  sections[4].isNotEmpty)
+                buildDivider(),
+              if ((selectedMode == 'Waiting' || selectedMode == 'Seated') &&
+                  sections[4].isNotEmpty)
+                SizedBox(height: padding * 0.5),
             ],
             // Section 5: R#403 to R#439
             if (sections[4].isNotEmpty) buildSectionGrid(sections[4]),
@@ -1153,6 +1311,7 @@ class _RestaurantHomePageState extends State<RestaurantHomePage> {
   Widget _buildTableCard(Table table) {
     final bool isOccupied = table.status == TableStatus.occupied;
     final bool isReserved = table.status == TableStatus.reserved;
+    final bool isAvailable = table.status == TableStatus.available;
     final cardPadding = _getResponsivePadding(context, 8);
     final smallPadding = _getResponsivePadding(context, 4);
     final iconSize = _getResponsiveIconSize(context, 14);
@@ -1162,15 +1321,49 @@ class _RestaurantHomePageState extends State<RestaurantHomePage> {
     final spacing = _getResponsivePadding(context, 8);
     final addButtonSize = _getResponsiveIconSize(context, 48);
 
+    // Check if table is selected
+    final isSelected = _selectedTables.contains(table.id);
+
+    // Get category color
+    final category = _tableCategories[table.id];
+    Color? categoryColor;
+    if (category == 'vip') {
+      categoryColor = Colors.green;
+    } else if (category == 'email') {
+      categoryColor = Colors.orange;
+    } else if (category == 'complain') {
+      categoryColor = Colors.yellow;
+    }
+
     return GestureDetector(
       onTap: () {
-        _showTableDialog(table);
+        // If breakfast hasn't started and table is available, enable multi-select
+        if (!_breakfastStarted && isAvailable) {
+          setState(() {
+            if (isSelected) {
+              // Only remove from selection, keep the category
+              _selectedTables.remove(table.id);
+            } else {
+              _selectedTables.add(table.id);
+            }
+          });
+        } else if (_breakfastStarted) {
+          // After breakfast starts, open dialog on click
+          _showTableDialog(table);
+        }
       },
       child: Container(
         decoration: BoxDecoration(
-          color: Colors.grey[100],
+          color: categoryColor != null
+              ? categoryColor.withOpacity(0.2)
+              : (isSelected ? Colors.blue.withOpacity(0.2) : Colors.grey[100]),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.grey[300]!, width: 2),
+          border: Border.all(
+            color: isSelected
+                ? Colors.blue
+                : (categoryColor ?? Colors.grey[300]!),
+            width: isSelected ? 3 : 2,
+          ),
         ),
         child: isOccupied
             ? _buildOccupiedCard(
@@ -1201,6 +1394,7 @@ class _RestaurantHomePageState extends State<RestaurantHomePage> {
                 fontSize,
                 iconSize,
                 addButtonSize,
+                isSelected,
               ),
       ),
     );
@@ -1489,50 +1683,80 @@ class _RestaurantHomePageState extends State<RestaurantHomePage> {
     double fontSize,
     double iconSize,
     double addButtonSize,
+    bool isSelected,
   ) {
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
+    return Stack(
       children: [
-        // Table ID Badge - Centered
-        Container(
-          padding: EdgeInsets.symmetric(
-            horizontal: cardPadding * 1.5,
-            vertical: smallPadding,
-          ),
-          decoration: BoxDecoration(
-            color: Colors.grey[400],
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: Text(
-            table.id,
-            style: TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.bold,
-              fontSize: fontSize,
-            ),
-          ),
-        ),
+        Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              // Table ID Badge - Centered
+              Container(
+                padding: EdgeInsets.symmetric(
+                  horizontal: cardPadding * 1.5,
+                  vertical: smallPadding,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.grey[400],
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  table.id,
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                    fontSize: fontSize,
+                  ),
+                ),
+              ),
 
-        SizedBox(height: cardPadding),
+              SizedBox(height: cardPadding),
 
-        // Circular add button
-        Container(
-          width: addButtonSize,
-          height: addButtonSize,
-          decoration: BoxDecoration(
-            color: Colors.grey[400],
-            shape: BoxShape.circle,
-            boxShadow: [
-              BoxShadow(
-                color: Colors.grey.withOpacity(0.3),
-                spreadRadius: 2,
-                blurRadius: 4,
-                offset: Offset(0, 2),
+              // Circular add button
+              Container(
+                width: addButtonSize,
+                height: addButtonSize,
+                decoration: BoxDecoration(
+                  color: Colors.grey[400],
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.grey.withOpacity(0.3),
+                      spreadRadius: 2,
+                      blurRadius: 4,
+                      offset: Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: Icon(
+                  Icons.add,
+                  color: Colors.white,
+                  size: iconSize * 1.5,
+                ),
               ),
             ],
           ),
-          child: Icon(Icons.add, color: Colors.white, size: iconSize * 1.5),
         ),
+        // Selection indicator
+        if (isSelected)
+          Positioned(
+            top: 4,
+            right: 4,
+            child: Container(
+              padding: EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                color: Colors.blue,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                Icons.check,
+                color: Colors.white,
+                size: iconSize * 0.8,
+              ),
+            ),
+          ),
       ],
     );
   }
@@ -1620,8 +1844,19 @@ class _RestaurantHomePageState extends State<RestaurantHomePage> {
     );
   }
 
+  void _startBreakfast() {
+    setState(() {
+      _breakfastStarted = true;
+      _selectedTables.clear(); // Clear selections after starting
+    });
+    _saveBreakfastState();
+  }
+
   void _resetAllTables() {
     setState(() {
+      _breakfastStarted = false;
+      _selectedTables.clear();
+      _tableCategories.clear();
       for (int i = 0; i < tables.length; i++) {
         tables[i] = Table(
           id: tables[i].id,
@@ -1642,6 +1877,54 @@ class _RestaurantHomePageState extends State<RestaurantHomePage> {
       }
     });
     _saveTableState(); // Save after clearing
+    _saveBreakfastState();
+  }
+
+  Future<void> _saveBreakfastState() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool('breakfast_started', _breakfastStarted);
+      await prefs.setStringList('selected_tables', _selectedTables.toList());
+
+      // Save categories as JSON
+      final categoriesJson = jsonEncode(_tableCategories);
+      await prefs.setString('table_categories', categoriesJson);
+    } catch (e) {
+      print('Error saving breakfast state: $e');
+    }
+  }
+
+  Future<void> _loadBreakfastState() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final breakfastStarted = prefs.getBool('breakfast_started') ?? false;
+      final selectedList = prefs.getStringList('selected_tables') ?? [];
+      final selectedTables = selectedList.toSet();
+
+      // Load categories from JSON
+      Map<String, String> tableCategories = {};
+      final categoriesJson = prefs.getString('table_categories');
+      if (categoriesJson != null) {
+        try {
+          tableCategories = Map<String, String>.from(
+            jsonDecode(categoriesJson),
+          );
+        } catch (e) {
+          print('Error parsing categories JSON: $e');
+        }
+      }
+
+      // Update state in setState to trigger UI rebuild
+      if (mounted) {
+        setState(() {
+          _breakfastStarted = breakfastStarted;
+          _selectedTables = selectedTables;
+          _tableCategories = tableCategories;
+        });
+      }
+    } catch (e) {
+      print('Error loading breakfast state: $e');
+    }
   }
 
   void _showTableDialog(Table table) {

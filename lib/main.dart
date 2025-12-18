@@ -1184,6 +1184,33 @@ class _RestaurantHomePageState extends State<RestaurantHomePage> {
     final spacing = _getResponsivePadding(context, 6);
     final crossAxisCount = _getCrossAxisCount(context);
     final childAspectRatio = isLandscape ? 1.0 : 0.85;
+    // NEW: For Waiting/Seated, use a single GridView (vertical scroll, multiple rows) instead of horizontal ListView
+    // This prevents tall single-row takeover and uses compact grid sizing
+    if (selectedMode == 'Waiting') {
+      if (filteredTables.isEmpty) return const SizedBox.shrink();
+
+      return Padding(
+        padding: EdgeInsets.all(padding),
+        child: GridView.builder(
+          shrinkWrap:
+              true, // NEW: Allows it to fit in Expanded without full expansion
+          physics:
+              const NeverScrollableScrollPhysics(), // NEW: Handled by parent's scroll if needed
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount:
+                crossAxisCount, // Reuse grid count for consistent sizing
+            crossAxisSpacing: spacing,
+            mainAxisSpacing: spacing,
+            childAspectRatio:
+                childAspectRatio, // Keeps cards compact (not overly tall)
+          ),
+          itemCount: filteredTables.length,
+          itemBuilder: (context, index) {
+            return _buildTableCard(filteredTables[index]);
+          },
+        ),
+      );
+    }
 
     // Group tables by section based on room number ranges
     List<List<Table>> sections = [
@@ -1228,6 +1255,40 @@ class _RestaurantHomePageState extends State<RestaurantHomePage> {
     Widget buildSectionGrid(List<Table> sectionTables) {
       if (sectionTables.isEmpty) return const SizedBox.shrink();
 
+      // For Waiting and Seated tabs, use horizontal row layout
+      if (selectedMode == 'Waiting') {
+        // Calculate card dimensions exactly as GridView does
+        final screenWidth = MediaQuery.of(context).size.width;
+        final availableWidth = screenWidth - (padding * 2);
+        final totalSpacing = spacing * (crossAxisCount - 1);
+        final cardWidth = (availableWidth - totalSpacing) / crossAxisCount;
+        final cardHeight = cardWidth / childAspectRatio;
+
+        return ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: cardHeight,
+            minHeight: cardHeight,
+          ),
+          child: ListView.builder(
+            scrollDirection: Axis.horizontal,
+            itemCount: sectionTables.length,
+            padding: EdgeInsets.zero,
+            itemBuilder: (context, index) {
+              return Padding(
+                padding: EdgeInsets.only(
+                  right: index < sectionTables.length - 1 ? spacing : 0,
+                ),
+                child: SizedBox(
+                  width: cardWidth,
+                  height: cardHeight,
+                  child: _buildTableCard(sectionTables[index]),
+                ),
+              );
+            },
+          ),
+        );
+      }
+      // For other tabs, use grid layout
       return GridView.builder(
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
@@ -1244,6 +1305,40 @@ class _RestaurantHomePageState extends State<RestaurantHomePage> {
       );
     }
 
+    // For Waiting and Seated tabs, show all tables in a single horizontal row
+    if (selectedMode == 'Waiting') {
+      // Calculate card dimensions
+      final availableWidth = MediaQuery.of(context).size.width - (padding * 2);
+      final totalSpacing = spacing * (crossAxisCount - 1);
+      final cardWidth = (availableWidth - totalSpacing) / crossAxisCount;
+      final cardHeight = cardWidth / childAspectRatio;
+
+      return Padding(
+        padding: EdgeInsets.all(padding),
+        child: SizedBox(
+          height: cardHeight,
+          child: ListView.builder(
+            scrollDirection: Axis.horizontal,
+            itemCount: filteredTables.length,
+            padding: EdgeInsets.zero,
+            itemBuilder: (context, index) {
+              return Padding(
+                padding: EdgeInsets.only(
+                  right: index < filteredTables.length - 1 ? spacing : 0,
+                ),
+                child: SizedBox(
+                  width: cardWidth,
+                  height: cardHeight,
+                  child: _buildTableCard(filteredTables[index]),
+                ),
+              );
+            },
+          ),
+        ),
+      );
+    }
+
+    // For other tabs, use section-based grid layout
     return Padding(
       padding: EdgeInsets.all(padding),
       child: SingleChildScrollView(
@@ -1253,30 +1348,52 @@ class _RestaurantHomePageState extends State<RestaurantHomePage> {
             // Section 1: R#001 to R#025
             if (sections[0].isNotEmpty) ...[
               buildSectionGrid(sections[0]),
-              if (sections[1].isNotEmpty ||
-                  sections[2].isNotEmpty ||
-                  sections[3].isNotEmpty ||
-                  sections[4].isNotEmpty)
+              if ((selectedMode == 'Not Arrived' || selectedMode == null) &&
+                  (sections[1].isNotEmpty ||
+                      sections[2].isNotEmpty ||
+                      sections[3].isNotEmpty ||
+                      sections[4].isNotEmpty))
                 buildDivider(),
+              if ((selectedMode == 'Waiting' || selectedMode == 'Seated') &&
+                  (sections[1].isNotEmpty ||
+                      sections[2].isNotEmpty ||
+                      sections[3].isNotEmpty ||
+                      sections[4].isNotEmpty))
+                SizedBox(height: padding * 0.5),
             ],
             // Section 2: R#104 to R#138
             if (sections[1].isNotEmpty) ...[
               buildSectionGrid(sections[1]),
-              if (sections[2].isNotEmpty ||
-                  sections[3].isNotEmpty ||
-                  sections[4].isNotEmpty)
+              if ((selectedMode == 'Not Arrived' || selectedMode == null) &&
+                  (sections[2].isNotEmpty ||
+                      sections[3].isNotEmpty ||
+                      sections[4].isNotEmpty))
                 buildDivider(),
+              if ((selectedMode == 'Waiting' || selectedMode == 'Seated') &&
+                  (sections[2].isNotEmpty ||
+                      sections[3].isNotEmpty ||
+                      sections[4].isNotEmpty))
+                SizedBox(height: padding * 0.5),
             ],
             // Section 3: R#203 to R#241
             if (sections[2].isNotEmpty) ...[
               buildSectionGrid(sections[2]),
-              if (sections[3].isNotEmpty || sections[4].isNotEmpty)
+              if ((selectedMode == 'Not Arrived' || selectedMode == null) &&
+                  (sections[3].isNotEmpty || sections[4].isNotEmpty))
                 buildDivider(),
+              if ((selectedMode == 'Waiting' || selectedMode == 'Seated') &&
+                  (sections[3].isNotEmpty || sections[4].isNotEmpty))
+                SizedBox(height: padding * 0.5),
             ],
             // Section 4: R#301 to R#341
             if (sections[3].isNotEmpty) ...[
               buildSectionGrid(sections[3]),
-              if (sections[4].isNotEmpty) buildDivider(),
+              if ((selectedMode == 'Not Arrived' || selectedMode == null) &&
+                  sections[4].isNotEmpty)
+                buildDivider(),
+              if ((selectedMode == 'Waiting' || selectedMode == 'Seated') &&
+                  sections[4].isNotEmpty)
+                SizedBox(height: padding * 0.5),
             ],
             // Section 5: R#403 to R#439
             if (sections[4].isNotEmpty) buildSectionGrid(sections[4]),
