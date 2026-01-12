@@ -86,7 +86,11 @@ class _RestaurantHomePageState extends State<RestaurantHomePage> {
   // Multi-select and breakfast state
   bool _breakfastStarted = false;
   Set<String> _selectedTables = {};
-  Map<String, String> _tableCategories = {}; // 'vip', 'email', 'complain'
+  Map<String, Set<String>> _tableCategories =
+      {}; // Multiple categories per table: 'vip', 'email', 'complain'
+  Set<String> _activeCategoryFilters =
+      {}; // Active category filters for filtering tables
+  bool _isSearchExpanded = false; // Track if search is expanded on mobile
 
   // Helper function to format room ID: R1 -> R#001, R134 -> R#134
   String _formatRoomId(String roomId) {
@@ -584,22 +588,39 @@ class _RestaurantHomePageState extends State<RestaurantHomePage> {
     return Scaffold(
       backgroundColor: Colors.grey[100],
       appBar: _buildAppBar(),
-      body: Column(
-        children: [
-          // Show tabs below appbar in portrait mode on mobile (only when breakfast started)
-          if (isMobilePortrait && _breakfastStarted) _buildTabsSection(),
-          // Show category dropdown when tables are selected and breakfast hasn't started
-          if (!_breakfastStarted && _selectedTables.isNotEmpty)
-            _buildCategoryDropdown(),
-          Expanded(child: _buildTableGrid()),
-        ],
+      body: GestureDetector(
+        onTap: () {
+          // Close search when tapping outside (only on mobile when expanded)
+          if (isMobilePortrait && _isSearchExpanded) {
+            setState(() {
+              _isSearchExpanded = false;
+            });
+            FocusScope.of(context).unfocus();
+          }
+        },
+        child: Column(
+          children: [
+            // Show tabs below appbar in portrait mode on mobile (only when breakfast started)
+            if (isMobilePortrait && _breakfastStarted) _buildTabsSection(),
+            // Show category dropdown when tables are selected and breakfast hasn't started
+            if (!_breakfastStarted && _selectedTables.isNotEmpty)
+              _buildCategoryDropdown(),
+            Expanded(child: _buildTableGrid()),
+          ],
+        ),
       ),
     );
   }
 
   Widget _buildCategoryDropdown() {
+    final screenWidth = MediaQuery.of(context).size.width;
+    final isLandscape =
+        MediaQuery.of(context).orientation == Orientation.landscape;
+    final isMobilePortrait = !isLandscape && screenWidth < 600;
+    final isSmallScreen = screenWidth < 600;
     final padding = _getResponsivePadding(context, 16);
     final fontSize = _getResponsiveFontSize(context, 16);
+    final smallFontSize = _getResponsiveFontSize(context, 14);
 
     return Container(
       padding: EdgeInsets.symmetric(
@@ -607,104 +628,159 @@ class _RestaurantHomePageState extends State<RestaurantHomePage> {
         vertical: padding * 0.5,
       ),
       color: Colors.white,
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: [
           Text(
             'Selected: ${_selectedTables.length}',
             style: TextStyle(fontSize: fontSize, fontWeight: FontWeight.w600),
           ),
-          SizedBox(width: padding),
-          Expanded(
-            child: Container(
-              decoration: BoxDecoration(
-                border: Border.all(color: Colors.grey, width: 1),
-                borderRadius: BorderRadius.circular(4),
-              ),
-              padding: EdgeInsets.symmetric(horizontal: padding * 0.5),
-              child: DropdownButton<String>(
-                dropdownColor: Colors.white,
-                value: null,
-                hint: Text(
-                  'Select Category',
-                  style: TextStyle(fontSize: fontSize),
+          SizedBox(height: padding * 0.5),
+          Container(
+            width: double.infinity,
+            decoration: BoxDecoration(
+              border: Border.all(color: Colors.grey, width: 1),
+              borderRadius: BorderRadius.circular(4),
+            ),
+            padding: EdgeInsets.all(padding * 0.5),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'Select Categories:',
+                  style: TextStyle(
+                    fontSize: smallFontSize,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
-                isExpanded: true,
-                underline: SizedBox.shrink(), // Remove default underline
-                items: [
-                  DropdownMenuItem(
-                    value: 'vip',
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 10,
-                          height: 10,
-                          decoration: BoxDecoration(
-                            color: Colors.green,
-                            shape: BoxShape.circle,
+                SizedBox(height: padding * 0.5),
+                isSmallScreen
+                    ? Wrap(
+                        spacing: isMobilePortrait
+                            ? padding * 0.25
+                            : padding * 0.5,
+                        runSpacing: isMobilePortrait
+                            ? padding * 0.25
+                            : padding * 0.5,
+                        children: [
+                          _buildCategoryCheckbox(
+                            'vip',
+                            Colors.green,
+                            'VIP',
+                            smallFontSize,
                           ),
-                        ),
-                        SizedBox(width: 8),
-                        Text('VIP', style: TextStyle(fontSize: 14)),
-                      ],
-                    ),
-                  ),
-                  DropdownMenuItem(
-                    value: 'email',
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 10,
-                          height: 10,
-                          decoration: BoxDecoration(
-                            color: Colors.orange,
-                            shape: BoxShape.circle,
+                          _buildCategoryCheckbox(
+                            'email',
+                            Colors.orange,
+                            'Email',
+                            smallFontSize,
                           ),
-                        ),
-                        SizedBox(width: 8),
-                        Text('Email', style: TextStyle(fontSize: 14)),
-                      ],
-                    ),
-                  ),
-                  DropdownMenuItem(
-                    value: 'complain',
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 10,
-                          height: 10,
-                          decoration: BoxDecoration(
-                            color: Colors.yellow,
-                            shape: BoxShape.circle,
+                          _buildCategoryCheckbox(
+                            'complain',
+                            Colors.yellow,
+                            'Complain',
+                            smallFontSize,
                           ),
-                        ),
-                        SizedBox(width: 8),
-                        Text('Complain', style: TextStyle(fontSize: 14)),
-                      ],
-                    ),
-                  ),
-                ],
-                onChanged: (String? value) {
-                  if (value != null && _selectedTables.isNotEmpty) {
-                    setState(() {
-                      // Apply category only to currently selected tables
-                      final selectedTablesCopy = Set<String>.from(
-                        _selectedTables,
-                      );
-                      for (var tableId in selectedTablesCopy) {
-                        _tableCategories[tableId] = value;
-                      }
-                      // Clear selection after assigning category
-                      _selectedTables.clear();
-                    });
-                    // Save state after assigning categories
-                    _saveBreakfastState();
-                  }
-                },
-              ),
+                        ],
+                      )
+                    : Row(
+                        children: [
+                          // VIP Checkbox
+                          Expanded(
+                            child: _buildCategoryCheckbox(
+                              'vip',
+                              Colors.green,
+                              'VIP',
+                              smallFontSize,
+                            ),
+                          ),
+                          // Email Checkbox
+                          Expanded(
+                            child: _buildCategoryCheckbox(
+                              'email',
+                              Colors.orange,
+                              'Email',
+                              smallFontSize,
+                            ),
+                          ),
+                          // Complain Checkbox
+                          Expanded(
+                            child: _buildCategoryCheckbox(
+                              'complain',
+                              Colors.yellow,
+                              'Complain',
+                              smallFontSize,
+                            ),
+                          ),
+                        ],
+                      ),
+              ],
             ),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildCategoryCheckbox(
+    String category,
+    Color color,
+    String label,
+    double fontSize,
+  ) {
+    return CheckboxListTile(
+      activeColor: Colors.deepOrangeAccent,
+      contentPadding: EdgeInsets.zero,
+      dense: true,
+      title: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 10,
+            height: 10,
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          ),
+          SizedBox(width: 8),
+          Flexible(
+            child: Text(
+              label,
+              style: TextStyle(fontSize: fontSize),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
+      ),
+      value: _selectedTables.isEmpty
+          ? false
+          : _selectedTables.isNotEmpty &&
+                _selectedTables.every(
+                  (tableId) => (_tableCategories[tableId] ?? <String>{})
+                      .contains(category),
+                ),
+      tristate: true,
+      onChanged: _selectedTables.isEmpty
+          ? null
+          : (bool? value) {
+              setState(() {
+                for (var tableId in _selectedTables) {
+                  _tableCategories.putIfAbsent(tableId, () => <String>{});
+                  if (value == true) {
+                    _tableCategories[tableId]!.add(category);
+                  } else {
+                    _tableCategories[tableId]!.remove(category);
+                  }
+                  // Remove empty sets
+                  if (_tableCategories[tableId]!.isEmpty) {
+                    _tableCategories.remove(tableId);
+                  }
+                }
+                // Clear selection after assigning categories
+                _selectedTables.clear();
+              });
+              _saveBreakfastState();
+            },
     );
   }
 
@@ -755,117 +831,103 @@ class _RestaurantHomePageState extends State<RestaurantHomePage> {
         ),
       ),
       title: !isMobilePortrait && _breakfastStarted
-          ? _buildResponsiveTabs(
-              screenWidth,
-              isTinyScreen,
-              isSmallTablet,
-              isLargeTablet,
+          ? SizedBox(
+              width: double.infinity,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildResponsiveTabs(
+                    screenWidth,
+                    isTinyScreen,
+                    isSmallTablet,
+                    isLargeTablet,
+                  ),
+                ],
+              ),
             )
           : null,
       actions: [
-        // Search bar
-        Container(
-          margin: EdgeInsets.symmetric(horizontal: padding * 0.5),
-          constraints: BoxConstraints(
-            maxWidth: searchWidth,
-            minWidth: isTinyScreen ? 60 : 100,
+        // Mobile: Expandable search, Desktop: Regular search
+        if (isMobilePortrait)
+          _buildMobileSearch(isTinyScreen, iconSize, iconButtonSize, padding)
+        else
+          _buildDesktopSearch(
+            isTinyScreen,
+            searchWidth,
+            iconSize,
+            iconButtonSize,
+            padding,
           ),
-          height: iconButtonSize - 2,
-          decoration: BoxDecoration(
-            color: Colors.grey[200],
-            borderRadius: BorderRadius.circular(6),
-          ),
-          child: Center(
-            child: TextField(
-              controller: _searchController,
-              textAlign: TextAlign.start,
-              keyboardType: TextInputType.numberWithOptions(
-                decimal: true,
-                signed: true,
-              ),
-              inputFormatters: [
-                FilteringTextInputFormatter.allow(RegExp(r'[0-9+\-.,]')),
-              ],
-              textAlignVertical: TextAlignVertical.center,
-              decoration: InputDecoration(
-                hintText: isTinyScreen ? '' : 'Search',
-                hintStyle: TextStyle(fontSize: 11),
-                prefixIcon: Icon(Icons.search, size: iconSize * 0.85),
-                prefixIconConstraints: BoxConstraints(
-                  minWidth: iconSize * 1.8,
-                  minHeight: iconButtonSize - 2,
-                ),
-                border: InputBorder.none,
-                contentPadding: EdgeInsets.zero,
-                isDense: true,
-              ),
-              style: TextStyle(fontSize: 12),
-              onChanged: (value) => setState(() {}),
-            ),
-          ),
-        ),
 
-        // Report button
-        Container(
-          margin: EdgeInsets.symmetric(horizontal: padding * 0.5),
-          width: iconButtonSize + 2,
-          height: iconButtonSize + 2,
-          decoration: BoxDecoration(
-            color: Colors.blue,
-            borderRadius: BorderRadius.circular(6),
-          ),
-          child: IconButton(
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (context) => const ReportScreen()),
-              );
-            },
-            icon: Icon(
-              Icons.bar_chart,
-              color: Colors.white,
-              size: iconSize * 0.9,
+        // Only show other elements when search is not expanded (mobile) or always (desktop)
+        if (!isMobilePortrait || !_isSearchExpanded) ...[
+          // Category filter chips (only when breakfast started) - hide on mobile since they're shown below tabs
+          if (_breakfastStarted && !isMobilePortrait)
+            _buildCategoryFilterChipsForAppBar(),
+
+          // Report button
+          Container(
+            margin: EdgeInsets.symmetric(horizontal: padding * 0.5),
+            width: iconButtonSize + 2,
+            height: iconButtonSize + 2,
+            decoration: BoxDecoration(
+              color: Colors.blue,
+              borderRadius: BorderRadius.circular(6),
             ),
-            padding: EdgeInsets.zero,
-            splashRadius: 20,
-          ),
-        ),
-        // Start Breakfast / Reset button
-        Container(
-          margin: EdgeInsets.only(right: padding, left: padding * 0.5),
-          constraints: BoxConstraints(
-            minWidth: isTinyScreen ? 80 : 120,
-            maxWidth: isTinyScreen ? 100 : 150,
-          ),
-          height: iconButtonSize,
-          child: ElevatedButton(
-            onPressed: () {
-              if (_breakfastStarted) {
-                _showResetConfirmation();
-              } else {
-                _startBreakfast();
-              }
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: _breakfastStarted ? Colors.red : Colors.green,
-              foregroundColor: Colors.white,
-              padding: EdgeInsets.symmetric(horizontal: padding * 0.5),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(6),
+            child: IconButton(
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const ReportScreen()),
+                );
+              },
+              icon: Icon(
+                Icons.bar_chart,
+                color: Colors.white,
+                size: iconSize * 0.9,
               ),
-              minimumSize: Size(0, 0),
-            ),
-            child: Text(
-              _breakfastStarted ? 'Reset' : 'Start Breakfast',
-              style: TextStyle(
-                fontSize: isTinyScreen ? 10 : 12,
-                fontWeight: FontWeight.w600,
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+              padding: EdgeInsets.zero,
+              splashRadius: 20,
             ),
           ),
-        ),
+          // Start Breakfast / Reset button
+          Container(
+            margin: EdgeInsets.only(right: padding, left: padding * 0.5),
+            constraints: BoxConstraints(
+              minWidth: isTinyScreen ? 40 : 80,
+              maxWidth: isTinyScreen ? 50 : 100,
+            ),
+            height: iconButtonSize,
+            child: ElevatedButton(
+              onPressed: () {
+                if (_breakfastStarted) {
+                  _showResetConfirmation();
+                } else {
+                  _startBreakfast();
+                }
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: _breakfastStarted ? Colors.red : Colors.green,
+                foregroundColor: Colors.white,
+                // padding: EdgeInsets.symmetric(horizontal:_breakfastStarted ?  0 : padding * 0.5),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                minimumSize: Size(0, 0),
+              ),
+              child: Text(
+                _breakfastStarted ? 'Reset' : 'Start', // Start Breakfast
+                style: TextStyle(
+                  fontSize: isTinyScreen ? 10 : 12,
+                  fontWeight: FontWeight.w600,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ),
+        ],
       ],
     );
   }
@@ -969,31 +1031,485 @@ class _RestaurantHomePageState extends State<RestaurantHomePage> {
     final padding = _getResponsivePadding(context, 16);
     final verticalPadding = _getResponsivePadding(context, 12);
 
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          padding: EdgeInsets.symmetric(
+            horizontal: padding,
+            vertical: verticalPadding,
+          ),
+          decoration: BoxDecoration(
+            color: Colors.grey[300],
+            boxShadow: [
+              BoxShadow(
+                color: Colors.grey.withOpacity(0.1),
+                spreadRadius: 1,
+                blurRadius: 2,
+                offset: const Offset(0, 1),
+              ),
+            ],
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              _buildModeButton('Not Arrived', selectedMode == 'Not Arrived'),
+              SizedBox(width: padding * 0.5),
+              _buildModeButton('Waiting', selectedMode == 'Waiting'),
+              SizedBox(width: padding * 0.5),
+              _buildModeButton('Seated', selectedMode == 'Seated'),
+            ],
+          ),
+        ),
+        if (_breakfastStarted) ...[
+          SizedBox(height: padding * 0.75),
+          _buildCategoryFilterChips(),
+          Container(
+            margin: EdgeInsets.only(top: padding * 0.75),
+            child: DottedLine(
+              dashColor: Colors.grey[400]!,
+              dashLength: 5,
+              dashGapLength: 3,
+              lineThickness: 1,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildMobileSearch(
+    bool isTinyScreen,
+    double iconSize,
+    double iconButtonSize,
+    double padding,
+  ) {
+    final screenWidth = MediaQuery.of(context).size.width;
+    if (!_isSearchExpanded) {
+      // Show search icon when collapsed
+      return Container(
+        margin: EdgeInsets.symmetric(horizontal: padding * 0.5),
+        width: iconButtonSize + 2,
+        height: iconButtonSize + 2,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(color: Colors.deepOrangeAccent, width: 1),
+        ),
+        child: IconButton(
+          onPressed: () {
+            setState(() {
+              _isSearchExpanded = true;
+            });
+            // Focus on search field after expansion
+            Future.delayed(Duration(milliseconds: 100), () {
+              FocusScope.of(context).requestFocus(FocusNode());
+            });
+          },
+          icon: Icon(
+            Icons.search,
+            color: Colors.deepOrangeAccent,
+            size: iconSize * 0.85,
+          ),
+          padding: EdgeInsets.zero,
+          splashRadius: 20,
+        ),
+      );
+    } else {
+      // Show expanded search bar - calculate available width
+      // Account for leading icon, padding, and margins
+      final availableWidth =
+          screenWidth -
+          (iconButtonSize + (padding * 2)) - // leading
+          (padding * 2) - // margins
+          20; // extra buffer
+      return Container(
+        margin: EdgeInsets.symmetric(horizontal: padding * 0.5),
+        width: availableWidth > 200 ? availableWidth : screenWidth * 0.7,
+        height: iconButtonSize - 2,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(color: Colors.deepOrangeAccent, width: 1),
+        ),
+        child: TextField(
+          controller: _searchController,
+          autofocus: true,
+          textAlign: TextAlign.start,
+          keyboardType: TextInputType.numberWithOptions(
+            decimal: true,
+            signed: true,
+          ),
+          inputFormatters: [
+            FilteringTextInputFormatter.allow(RegExp(r'[0-9+\-.,]')),
+          ],
+          textAlignVertical: TextAlignVertical.center,
+          decoration: InputDecoration(
+            hintText: 'Search',
+            hintStyle: TextStyle(fontSize: 11),
+            prefixIcon: Icon(
+              Icons.search,
+              size: iconSize * 0.85,
+              color: Colors.deepOrangeAccent,
+            ),
+            suffixIcon: IconButton(
+              icon: Icon(Icons.close, size: iconSize * 0.85),
+              onPressed: () {
+                setState(() {
+                  _isSearchExpanded = false;
+                  _searchController.clear();
+                });
+                FocusScope.of(context).unfocus();
+              },
+              padding: EdgeInsets.zero,
+              constraints: BoxConstraints(
+                minWidth: iconSize * 1.5,
+                minHeight: iconButtonSize - 2,
+              ),
+            ),
+            prefixIconConstraints: BoxConstraints(
+              minWidth: iconSize * 1.8,
+              minHeight: iconButtonSize - 2,
+            ),
+            border: InputBorder.none,
+            contentPadding: EdgeInsets.zero,
+            isDense: true,
+          ),
+          style: TextStyle(fontSize: 12),
+          onChanged: (value) => setState(() {}),
+        ),
+      );
+    }
+  }
+
+  Widget _buildDesktopSearch(
+    bool isTinyScreen,
+    double searchWidth,
+    double iconSize,
+    double iconButtonSize,
+    double padding,
+  ) {
     return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: padding,
-        vertical: verticalPadding,
+      margin: EdgeInsets.symmetric(horizontal: padding * 0.5),
+      constraints: BoxConstraints(
+        maxWidth: searchWidth,
+        minWidth: isTinyScreen ? 60 : 100,
       ),
+      height: iconButtonSize - 2,
       decoration: BoxDecoration(
-        color: Colors.grey[300],
-        boxShadow: [
-          BoxShadow(
-            color: Colors.grey.withOpacity(0.1),
-            spreadRadius: 1,
-            blurRadius: 2,
-            offset: const Offset(0, 1),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: Colors.deepOrangeAccent, width: 1),
+      ),
+      child: Center(
+        child: TextField(
+          controller: _searchController,
+          textAlign: TextAlign.start,
+          keyboardType: TextInputType.numberWithOptions(
+            decimal: true,
+            signed: true,
+          ),
+          inputFormatters: [
+            FilteringTextInputFormatter.allow(RegExp(r'[0-9+\-.,]')),
+          ],
+          textAlignVertical: TextAlignVertical.center,
+          decoration: InputDecoration(
+            hintText: isTinyScreen ? '' : 'Search',
+            hintStyle: TextStyle(fontSize: 11),
+            prefixIcon: Icon(
+              Icons.search,
+              size: iconSize * 0.85,
+              color: Colors.deepOrangeAccent,
+            ),
+            prefixIconConstraints: BoxConstraints(
+              minWidth: iconSize * 1.8,
+              minHeight: iconButtonSize - 2,
+            ),
+            border: InputBorder.none,
+            contentPadding: EdgeInsets.zero,
+            isDense: true,
+          ),
+          style: TextStyle(fontSize: 12),
+          onChanged: (value) => setState(() {}),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCategoryFilterChipsForAppBar() {
+    final screenWidth = MediaQuery.of(context).size.width;
+    final isSmallScreen = screenWidth < 600;
+    final padding = _getResponsivePadding(context, 8);
+    final fontSize = _getResponsiveFontSize(context, isSmallScreen ? 10 : 12);
+
+    return Container(
+      margin: EdgeInsets.symmetric(horizontal: padding * 0.5),
+      child: Wrap(
+        spacing: padding * 0.5,
+        runSpacing: padding * 0.5,
+        alignment: WrapAlignment.center,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          FilterChip(
+            backgroundColor: Colors.white,
+            label: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: isSmallScreen ? 8 : 10,
+                  height: isSmallScreen ? 8 : 10,
+                  decoration: BoxDecoration(
+                    color: Colors.green,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                // SizedBox(width: 4),
+                // Flexible(
+                //   child: Text(
+                //     'VIP',
+                //     style: TextStyle(fontSize: fontSize),
+                //     overflow: TextOverflow.ellipsis,
+                //   ),
+                // ),
+              ],
+            ),
+            padding: EdgeInsets.symmetric(horizontal: isSmallScreen ? 2 : 4),
+            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            selected: _activeCategoryFilters.contains('vip'),
+            onSelected: (bool selected) {
+              setState(() {
+                if (selected) {
+                  _activeCategoryFilters.add('vip');
+                } else {
+                  _activeCategoryFilters.remove('vip');
+                }
+              });
+              _saveBreakfastState();
+            },
+            selectedColor: Colors.green.withOpacity(0.2),
+            showCheckmark: false,
+          ),
+          FilterChip(
+            backgroundColor: Colors.white,
+            label: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: isSmallScreen ? 8 : 10,
+                  height: isSmallScreen ? 8 : 10,
+                  decoration: BoxDecoration(
+                    color: Colors.orange,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                // SizedBox(width: 4),
+                // Flexible(
+                //   child: Text(
+                //     'Email',
+                //     style: TextStyle(fontSize: fontSize),
+                //     overflow: TextOverflow.ellipsis,
+                //   ),
+                // ),
+              ],
+            ),
+            padding: EdgeInsets.symmetric(horizontal: isSmallScreen ? 2 : 4),
+            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            selected: _activeCategoryFilters.contains('email'),
+            onSelected: (bool selected) {
+              setState(() {
+                if (selected) {
+                  _activeCategoryFilters.add('email');
+                } else {
+                  _activeCategoryFilters.remove('email');
+                }
+              });
+              _saveBreakfastState();
+            },
+            selectedColor: Colors.orange.withOpacity(0.2),
+            showCheckmark: false,
+          ),
+          FilterChip(
+            backgroundColor: Colors.white,
+            label: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: isSmallScreen ? 8 : 10,
+                  height: isSmallScreen ? 8 : 10,
+                  decoration: BoxDecoration(
+                    color: Colors.yellow,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                // SizedBox(width: 4),
+                // Flexible(
+                //   child: Text(
+                //     'Complain',
+                //     style: TextStyle(fontSize: fontSize),
+                //     overflow: TextOverflow.ellipsis,
+                //   ),
+                // ),
+              ],
+            ),
+            padding: EdgeInsets.symmetric(horizontal: isSmallScreen ? 2 : 4),
+            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            selected: _activeCategoryFilters.contains('complain'),
+            onSelected: (bool selected) {
+              setState(() {
+                if (selected) {
+                  _activeCategoryFilters.add('complain');
+                } else {
+                  _activeCategoryFilters.remove('complain');
+                }
+              });
+              _saveBreakfastState();
+            },
+            selectedColor: Colors.yellow.withOpacity(0.2),
+            showCheckmark: false,
           ),
         ],
       ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          _buildModeButton('Not Arrived', selectedMode == 'Not Arrived'),
-          SizedBox(width: padding * 0.5),
-          _buildModeButton('Waiting', selectedMode == 'Waiting'),
-          SizedBox(width: padding * 0.5),
-          _buildModeButton('Seated', selectedMode == 'Seated'),
-        ],
+    );
+  }
+
+  Widget _buildCategoryFilterChips() {
+    final screenWidth = MediaQuery.of(context).size.width;
+    final isSmallScreen = screenWidth < 600;
+    final padding = _getResponsivePadding(context, 8);
+    final fontSize = _getResponsiveFontSize(context, isSmallScreen ? 10 : 12);
+
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.symmetric(
+        horizontal: padding * 0.5,
+        vertical: padding * 0.25,
+      ),
+      child: Center(
+        child: Wrap(
+          spacing: padding * 0.5,
+          runSpacing: padding * 0.5,
+          alignment: WrapAlignment.center,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            FilterChip(
+              backgroundColor: Colors.white,
+              label: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: isSmallScreen ? 6 : 8,
+                    height: isSmallScreen ? 6 : 8,
+                    decoration: BoxDecoration(
+                      color: Colors.green,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  SizedBox(width: 4),
+                  Flexible(
+                    child: Text(
+                      'VIP',
+                      style: TextStyle(fontSize: fontSize),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+              padding: EdgeInsets.symmetric(horizontal: isSmallScreen ? 4 : 8),
+              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              selected: _activeCategoryFilters.contains('vip'),
+              onSelected: (bool selected) {
+                setState(() {
+                  if (selected) {
+                    _activeCategoryFilters.add('vip');
+                  } else {
+                    _activeCategoryFilters.remove('vip');
+                  }
+                });
+                _saveBreakfastState();
+              },
+              selectedColor: Colors.green.withOpacity(0.2),
+              showCheckmark: false,
+            ),
+            FilterChip(
+              backgroundColor: Colors.white,
+              label: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: isSmallScreen ? 6 : 8,
+                    height: isSmallScreen ? 6 : 8,
+                    decoration: BoxDecoration(
+                      color: Colors.orange,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  SizedBox(width: 4),
+                  Flexible(
+                    child: Text(
+                      'Email',
+                      style: TextStyle(fontSize: fontSize),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+              padding: EdgeInsets.symmetric(horizontal: isSmallScreen ? 4 : 8),
+              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              selected: _activeCategoryFilters.contains('email'),
+              onSelected: (bool selected) {
+                setState(() {
+                  if (selected) {
+                    _activeCategoryFilters.add('email');
+                  } else {
+                    _activeCategoryFilters.remove('email');
+                  }
+                });
+                _saveBreakfastState();
+              },
+              selectedColor: Colors.orange.withOpacity(0.2),
+              showCheckmark: false,
+            ),
+            FilterChip(
+              backgroundColor: Colors.white,
+              label: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: isSmallScreen ? 6 : 8,
+                    height: isSmallScreen ? 6 : 8,
+                    decoration: BoxDecoration(
+                      color: Colors.yellow,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  SizedBox(width: 4),
+                  Flexible(
+                    child: Text(
+                      'Complain',
+                      style: TextStyle(fontSize: fontSize),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+              padding: EdgeInsets.symmetric(horizontal: isSmallScreen ? 4 : 8),
+              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              selected: _activeCategoryFilters.contains('complain'),
+              onSelected: (bool selected) {
+                setState(() {
+                  if (selected) {
+                    _activeCategoryFilters.add('complain');
+                  } else {
+                    _activeCategoryFilters.remove('complain');
+                  }
+                });
+                _saveBreakfastState();
+              },
+              selectedColor: Colors.yellow.withOpacity(0.2),
+              showCheckmark: false,
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1060,6 +1576,17 @@ class _RestaurantHomePageState extends State<RestaurantHomePage> {
               normalizedSearch.toLowerCase(),
             ) &&
             !table.id.toLowerCase().contains(searchQuery)) {
+          return false;
+        }
+      }
+
+      // Filter by category filters (OR logic - show if table has ANY selected filter)
+      if (_activeCategoryFilters.isNotEmpty && _breakfastStarted) {
+        final tableCategories = _tableCategories[table.id] ?? <String>{};
+        // Check if table has at least one of the active filter categories
+        if (!_activeCategoryFilters.any(
+          (filter) => tableCategories.contains(filter),
+        )) {
           return false;
         }
       }
@@ -1419,14 +1946,16 @@ class _RestaurantHomePageState extends State<RestaurantHomePage> {
     // Check if table is selected
     final isSelected = _selectedTables.contains(table.id);
 
-    // Get category color
-    final category = _tableCategories[table.id];
+    // Get categories for this table
+    final tableCategories = _tableCategories[table.id] ?? <String>{};
+
+    // Determine primary category color for border/background (use first category found)
     Color? categoryColor;
-    if (category == 'vip') {
+    if (tableCategories.contains('vip')) {
       categoryColor = Colors.green;
-    } else if (category == 'email') {
+    } else if (tableCategories.contains('email')) {
       categoryColor = Colors.orange;
-    } else if (category == 'complain') {
+    } else if (tableCategories.contains('complain')) {
       categoryColor = Colors.yellow;
     }
 
@@ -1447,50 +1976,101 @@ class _RestaurantHomePageState extends State<RestaurantHomePage> {
           _showTableDialog(table);
         }
       },
-      child: Container(
-        decoration: BoxDecoration(
-          color: categoryColor != null
-              ? categoryColor.withOpacity(0.2)
-              : (isSelected ? Colors.blue.withOpacity(0.2) : Colors.grey[100]),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: isSelected
-                ? Colors.blue
-                : (categoryColor ?? Colors.grey[300]!),
-            width: isSelected ? 3 : 2,
-          ),
-        ),
-        child: isOccupied
-            ? _buildOccupiedCard(
-                table,
-                cardPadding,
-                smallPadding,
-                iconSize,
-                fontSize,
-                smallFontSize,
-                tinyFontSize,
-                spacing,
-              )
-            : isReserved
-            ? _buildReservedCard(
-                table,
-                cardPadding,
-                smallPadding,
-                iconSize,
-                fontSize,
-                smallFontSize,
-                tinyFontSize,
-                spacing,
-              )
-            : _buildAvailableCard(
-                table,
-                cardPadding,
-                smallPadding,
-                fontSize,
-                iconSize,
-                addButtonSize,
-                isSelected,
+      child: Stack(
+        children: [
+          Container(
+            decoration: BoxDecoration(
+              color: categoryColor != null
+                  ? categoryColor.withOpacity(0.2)
+                  : (isSelected
+                        ? Colors.blue.withOpacity(0.2)
+                        : Colors.grey[100]),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: isSelected
+                    ? Colors.blue
+                    : (categoryColor ?? Colors.grey[300]!),
+                width: isSelected ? 3 : 2,
               ),
+            ),
+            child: isOccupied
+                ? _buildOccupiedCard(
+                    table,
+                    cardPadding,
+                    smallPadding,
+                    iconSize,
+                    fontSize,
+                    smallFontSize,
+                    tinyFontSize,
+                    spacing,
+                  )
+                : isReserved
+                ? _buildReservedCard(
+                    table,
+                    cardPadding,
+                    smallPadding,
+                    iconSize,
+                    fontSize,
+                    smallFontSize,
+                    tinyFontSize,
+                    spacing,
+                  )
+                : _buildAvailableCard(
+                    table,
+                    cardPadding,
+                    smallPadding,
+                    fontSize,
+                    iconSize,
+                    addButtonSize,
+                    isSelected,
+                  ),
+          ),
+          // Category dots on right side (vertical)
+          if (tableCategories.isNotEmpty)
+            Positioned(
+              right: 9,
+              top: 0,
+              bottom: 0,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  if (tableCategories.contains('vip'))
+                    Container(
+                      margin: EdgeInsets.only(bottom: 2),
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: Colors.green,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Colors.black, width: 0.5),
+                      ),
+                    ),
+                  if (tableCategories.contains('email'))
+                    Container(
+                      margin: EdgeInsets.only(bottom: 2),
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: Colors.orange,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Colors.black, width: 0.5),
+                      ),
+                    ),
+                  if (tableCategories.contains('complain'))
+                    Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: Colors.yellow,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Colors.black, width: 0.5),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -1952,6 +2532,7 @@ class _RestaurantHomePageState extends State<RestaurantHomePage> {
       _breakfastStarted = false;
       _selectedTables.clear();
       _tableCategories.clear();
+      _activeCategoryFilters.clear();
       for (int i = 0; i < tables.length; i++) {
         tables[i] = Table(
           id: tables[i].id,
@@ -1980,9 +2561,17 @@ class _RestaurantHomePageState extends State<RestaurantHomePage> {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool('breakfast_started', _breakfastStarted);
       await prefs.setStringList('selected_tables', _selectedTables.toList());
+      await prefs.setStringList(
+        'active_category_filters',
+        _activeCategoryFilters.toList(),
+      );
 
-      // Save categories as JSON
-      final categoriesJson = jsonEncode(_tableCategories);
+      // Save categories as JSON (convert Set<String> to List<String> for each table)
+      final categoriesMap = <String, List<String>>{};
+      _tableCategories.forEach((tableId, categories) {
+        categoriesMap[tableId] = categories.toList();
+      });
+      final categoriesJson = jsonEncode(categoriesMap);
       await prefs.setString('table_categories', categoriesJson);
     } catch (e) {
       print('Error saving breakfast state: $e');
@@ -1995,15 +2584,29 @@ class _RestaurantHomePageState extends State<RestaurantHomePage> {
       final breakfastStarted = prefs.getBool('breakfast_started') ?? false;
       final selectedList = prefs.getStringList('selected_tables') ?? [];
       final selectedTables = selectedList.toSet();
+      final activeFiltersList =
+          prefs.getStringList('active_category_filters') ?? [];
+      final activeFilters = activeFiltersList.toSet();
 
-      // Load categories from JSON
-      Map<String, String> tableCategories = {};
+      // Load categories from JSON (convert List<String> back to Set<String> for each table)
+      Map<String, Set<String>> tableCategories = {};
       final categoriesJson = prefs.getString('table_categories');
       if (categoriesJson != null) {
         try {
-          tableCategories = Map<String, String>.from(
+          final categoriesMap = Map<String, dynamic>.from(
             jsonDecode(categoriesJson),
           );
+          categoriesMap.forEach((tableId, categoriesList) {
+            if (categoriesList is List) {
+              // Handle new format: Map<String, List<String>>
+              tableCategories[tableId] = (categoriesList)
+                  .map((e) => e.toString())
+                  .toSet();
+            } else if (categoriesList is String) {
+              // Handle old format: Map<String, String> - migrate to new format
+              tableCategories[tableId] = {categoriesList};
+            }
+          });
         } catch (e) {
           print('Error parsing categories JSON: $e');
         }
@@ -2015,6 +2618,7 @@ class _RestaurantHomePageState extends State<RestaurantHomePage> {
           _breakfastStarted = breakfastStarted;
           _selectedTables = selectedTables;
           _tableCategories = tableCategories;
+          _activeCategoryFilters = activeFilters;
         });
       }
     } catch (e) {
