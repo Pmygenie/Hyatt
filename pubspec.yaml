@@ -99,13 +99,16 @@ flutter:
 flutter_launcher_icons:
   android: true
   ios: true
-  image_path: "assets/app_icon.png"
+  # 1. This creates 'ic_launcher.png' (Standard/Legacy)
+  image_path: "assets/ic_launcher_foreground.png" 
+
+  # 2. This creates 'ic_launcher_round.png'
   adaptive_icon_background: "#FFFFFF" 
-  adaptive_icon_foreground: "assets/app_logo.png"
-  min_sdk_android: 21
-  windows:
+  
+  # 3. This creates 'ic_launcher_foreground.png' (Adaptive)
+  adaptive_icon_foreground: "assets/ic_launcher_foreground.png" 
+  
+  # Ensures both square and round icons are generated for Android
+  web:
     generate: true
-    image_path: "assets/app_icon.png"
-  # Remove adaptive icons to prevent stretching - standard icons work better
-  # adaptive_icon_background: "#FFFFFF"
-  # adaptive_icon_foreground: "assets/app_logo.png"
+    image_path: "assets/ic_launcher_foreground.png"
