@@ -1946,7 +1946,7 @@ class _RestaurantHomePageState extends State<RestaurantHomePage> {
             // Section 6: Dynamic Tables (NR)
             if (_breakfastStarted && dynamicTables.isNotEmpty) ...[
               // Divider above NR section (only no filter)
-              if (selectedMode == null) buildDivider(),
+              if (selectedMode == null || selectedMode == 'Not Arrived') buildDivider(),
               // NR Section Header (only no filter)
               if (selectedMode == null)
                 Text(
