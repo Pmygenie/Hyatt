@@ -311,6 +311,9 @@ class _RestaurantHomePageState extends State<RestaurantHomePage> {
     bool needsSave = false;
     setState(() {
       for (int i = 0; i < tables.length; i++) {
+        // Skip dynamic tables - they should keep their custom names
+        if (tables[i].isDynamic) continue;
+
         final oldId = tables[i].id;
         final newId = _formatRoomId(oldId);
         if (oldId != newId) {
@@ -423,9 +426,10 @@ class _RestaurantHomePageState extends State<RestaurantHomePage> {
           tables = tableDataList.map((jsonString) {
             Map<String, dynamic> data = jsonDecode(jsonString);
 
-            // Format the ID to ensure it's in the new format (R#001, R#134, etc.)
+            // Preserve original ID for dynamic tables, format regular tables
             final loadedId = data['id'] as String;
-            final formattedId = _formatRoomId(loadedId);
+            final isDynamic = data['isDynamic'] ?? false;
+            final formattedId = isDynamic ? loadedId : _formatRoomId(loadedId);
 
             return Table(
               id: formattedId,
@@ -1946,7 +1950,8 @@ class _RestaurantHomePageState extends State<RestaurantHomePage> {
             // Section 6: Dynamic Tables (NR)
             if (_breakfastStarted && dynamicTables.isNotEmpty) ...[
               // Divider above NR section (only no filter)
-              if (selectedMode == null || selectedMode == 'Not Arrived') buildDivider(),
+              if (selectedMode == null || selectedMode == 'Not Arrived')
+                buildDivider(),
               // NR Section Header (only no filter)
               if (selectedMode == null)
                 Text(
