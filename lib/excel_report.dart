@@ -3,8 +3,11 @@ import 'package:path_provider/path_provider.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:open_file/open_file.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'report_screen.dart';
+import 'package:flutter/services.dart';
 
+const MethodChannel _channel = MethodChannel('com.example.hyatt/media_store');
 // Helper function to format time
 String _formatTime(int seconds) {
   final hours = seconds ~/ 3600;
@@ -265,33 +268,87 @@ Future<void> exportDayWiseReportToExcel({
   }
 }
 
-// Helper to save and open file
+// Helper to save and open file (Hybrid approach for all Android versions)
 Future<void> _saveAndOpenFile(
   BuildContext context,
   Excel excel,
   String fileName,
 ) async {
   try {
-    final output = await getDownloadsDirectory();
-    if (output == null) {
-      throw Exception('Downloads directory not found');
+    final bytes = excel.encode();
+    if (bytes == null) {
+      throw Exception('Failed to encode Excel file');
     }
 
-    final file = File('${output.path}/$fileName');
-    await file.writeAsBytes(excel.encode()!);
+    print(
+      'Bytes length before save: ${bytes.length}',
+    ); // Verify bytes are not empty
 
-    print('File saved to: ${file.path}');
+    String? fileUri;
 
-    _showSuccessSnackBar(context, 'Report downloaded: $fileName');
-
-    // Open file automatically
-    final result = await OpenFile.open(file.path);
-    if (result.type != ResultType.done) {
-      print('Could not open file: ${result.message}');
+    if (Platform.isAndroid) {
+      // Use MediaStore via MethodChannel for Android
+      final result = await _channel.invokeMethod<String>('saveToDownloads', {
+        'bytes': bytes,
+        'fileName': fileName,
+        'mimeType':
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      });
+      fileUri = result;
+    } else {
+      // Non-Android (e.g., iOS) - use your original app directory logic
+      final output = await getDownloadsDirectory();
+      if (output != null) {
+        final file = File('${output.path}/$fileName');
+        await file.writeAsBytes(bytes);
+        fileUri = file.path;
+      }
     }
+
+    if (fileUri != null && fileUri.isNotEmpty) {
+      print('✅ File saved successfully to: $fileUri');
+      _showSuccessSnackBar(context, 'Report saved to Downloads folder!');
+
+      // Add delay for MediaStore to finalize
+      await Future.delayed(const Duration(milliseconds: 500));
+
+      // Open file using MethodChannel (replace OpenFile)
+      try {
+        await _channel.invokeMethod('openFile', {'uri': fileUri});
+      } catch (e) {
+        print('⚠️ Error opening file: $e');
+        _showErrorSnackBar(
+          context,
+          'Report saved! Open it manually from Downloads.',
+        );
+      }
+    } else {
+      throw Exception('Failed to save file - no valid URI returned');
+    }
+  } catch (e, stackTrace) {
+    print('❌ Error saving file: $e');
+    print('Stack trace: $stackTrace');
+    _showErrorSnackBar(context, 'Failed to save report. Please try again.');
+  }
+}
+
+// Get Android API version
+Future<int> _getAndroidVersion() async {
+  try {
+    // For Android, check SDK version
+    if (Platform.isAndroid) {
+      // Parse SDK version from Platform.version
+      // Platform.version format: "SDK 29" or similar
+      final versionString = Platform.version;
+      final sdkMatch = RegExp(r'SDK (\d+)').firstMatch(versionString);
+      if (sdkMatch != null) {
+        return int.parse(sdkMatch.group(1)!);
+      }
+    }
+    return 29; // Default to 29 if unable to determine
   } catch (e) {
-    print('Error saving file: $e');
-    rethrow;
+    print('Error getting Android version: $e');
+    return 29; // Default to modern approach
   }
 }
 
