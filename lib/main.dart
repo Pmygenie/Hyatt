@@ -51,6 +51,8 @@ class Table {
   int? adult;
   int? children;
   String? locationType; // "indoor" or "outdoor"
+  String? comments; // Waiting comments
+  bool isDynamic; // Flag for dynamically added tables
 
   Table({
     required this.id,
@@ -67,6 +69,8 @@ class Table {
     this.adult,
     this.children,
     this.locationType,
+    this.comments,
+    this.isDynamic = false,
   });
 }
 
@@ -325,6 +329,8 @@ class _RestaurantHomePageState extends State<RestaurantHomePage> {
             adult: tables[i].adult,
             children: tables[i].children,
             locationType: tables[i].locationType,
+            comments: tables[i].comments,
+            isDynamic: tables[i].isDynamic,
           );
           needsSave = true;
         }
@@ -393,6 +399,8 @@ class _RestaurantHomePageState extends State<RestaurantHomePage> {
           'adult': table.adult,
           'children': table.children,
           'locationType': table.locationType,
+          'comments': table.comments,
+          'isDynamic': table.isDynamic,
         };
         tableDataList.add(jsonEncode(tableData));
       }
@@ -438,6 +446,8 @@ class _RestaurantHomePageState extends State<RestaurantHomePage> {
               adult: data['adult'],
               children: data['children'],
               locationType: data['locationType'],
+              comments: data['comments'],
+              isDynamic: data['isDynamic'] ?? false,
             );
           }).toList();
         });
@@ -1594,6 +1604,14 @@ class _RestaurantHomePageState extends State<RestaurantHomePage> {
       return true;
     }).toList();
 
+    // Separate regular and dynamic tables
+    List<Table> regularTables = filteredTables
+        .where((table) => !table.isDynamic)
+        .toList();
+    List<Table> dynamicTables = filteredTables
+        .where((table) => table.isDynamic)
+        .toList();
+
     // Helper function to extract numeric part from table ID
     int extractNumber(String id) {
       final numericPart = id.replaceAll(RegExp(r'[^0-9]'), '');
@@ -1637,10 +1655,10 @@ class _RestaurantHomePageState extends State<RestaurantHomePage> {
       return totalSeconds;
     }
 
-    // Sort tables based on selected mode
+    // Sort regular tables based on selected mode
     if (selectedMode == 'Waiting') {
       // Sort by waiting time - longest waiting first
-      filteredTables.sort((a, b) {
+      regularTables.sort((a, b) {
         // Calculate waiting time in seconds for both tables
         int aSeconds = 0;
         int bSeconds = 0;
@@ -1671,16 +1689,16 @@ class _RestaurantHomePageState extends State<RestaurantHomePage> {
         return extractNumber(a.id).compareTo(extractNumber(b.id));
       });
     } else if (selectedMode == 'Not Arrived') {
-      filteredTables.sort((a, b) {
+      regularTables.sort((a, b) {
         return extractNumber(a.id).compareTo(extractNumber(b.id));
       });
     } else if (selectedMode == 'Seated') {
-      filteredTables.sort((a, b) {
+      regularTables.sort((a, b) {
         return extractNumber(a.id).compareTo(extractNumber(b.id));
       });
     } else {
       // When no mode is selected, sort by status: Empty first, then Reserved, then Occupied
-      filteredTables.sort((a, b) {
+      regularTables.sort((a, b) {
         // First, sort by status priority: available (0) < reserved (1) < occupied (2)
         int statusPriority(TableStatus status) {
           switch (status) {
@@ -1748,7 +1766,7 @@ class _RestaurantHomePageState extends State<RestaurantHomePage> {
       [], // Section 5: R#403 to R#439
     ];
 
-    for (var table in filteredTables) {
+    for (var table in regularTables) {
       final numericPart = table.id.replaceAll(RegExp(r'[^0-9]'), '');
       final number = int.tryParse(numericPart) ?? 0;
 
@@ -1924,8 +1942,168 @@ class _RestaurantHomePageState extends State<RestaurantHomePage> {
             ],
             // Section 5: R#403 to R#439
             if (sections[4].isNotEmpty) buildSectionGrid(sections[4]),
+
+            // Section 6: Dynamic Tables (NR)
+            if (_breakfastStarted && dynamicTables.isNotEmpty) ...[
+              // Divider above NR section (only no filter)
+              if (selectedMode == null) buildDivider(),
+              // NR Section Header (only no filter)
+              if (selectedMode == null)
+                Text(
+                  'NR',
+                  style: TextStyle(
+                    fontSize: _getResponsiveFontSize(context, 18),
+                    fontWeight: FontWeight.bold,
+                    color: Colors.grey[700],
+                  ),
+                ),
+              SizedBox(height: padding * 0.5),
+              // Dynamic tables grid (always show when dynamic tables exist)
+              GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                // padding: EdgeInsets.symmetric(horizontal: padding),
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: crossAxisCount,
+                  crossAxisSpacing: spacing,
+                  mainAxisSpacing: spacing,
+                  childAspectRatio: childAspectRatio,
+                ),
+                itemCount: dynamicTables.length,
+                itemBuilder: (context, index) {
+                  return _buildTableCard(dynamicTables[index]);
+                },
+              ),
+            ],
+
+            // Add Table Button (only visible in Not Arrived or no filter)
+            if (_breakfastStarted && (selectedMode == null)) ...[
+              // SizedBox(height: padding),
+              // Divider above Add Table button
+              buildDivider(),
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: padding),
+                child: _buildAddDynamicTableButton(),
+              ),
+            ],
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildAddDynamicTableButton() {
+    return GestureDetector(
+      onTap: () => _showAddDynamicTableDialog(),
+      child: Container(
+        height: 100,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: Colors.grey.shade400, width: 2),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.add_business_outlined, color: Colors.grey),
+            Text(
+              "Add Extra Table",
+              style: TextStyle(color: Colors.grey, fontWeight: FontWeight.bold),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showAddDynamicTableDialog() {
+    TextEditingController nameController = TextEditingController();
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: Colors.white,
+        title: Text("Extra Table Name"),
+        titleTextStyle: const TextStyle(
+          color: Colors.black,
+          fontWeight: FontWeight.bold,
+          fontSize: 20,
+        ),
+        content: SizedBox(
+          width: double.maxFinite, // Add this to fix layout issue
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Dotted line divider
+              DottedLine(
+                dashColor: Colors.grey.shade400,
+                dashLength: 5,
+                dashGapLength: 3,
+                lineThickness: 1,
+              ),
+              const SizedBox(height: 16),
+
+              TextField(
+                controller: nameController,
+                decoration: InputDecoration(
+                  hintText: "Enter Table No. or Name (Default: WC)",
+                  hintStyle: TextStyle(color: Colors.grey[500]),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(color: Colors.grey[300]!),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(color: Colors.grey[300]!),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(color: Colors.grey[300]!),
+                  ),
+                  errorBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(color: Colors.grey[300]!),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text("Cancel", style: TextStyle(color: Colors.black)),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.deepOrangeAccent,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+              ),
+            ),
+            onPressed: () {
+              String name = nameController.text.trim();
+              if (name.isEmpty) {
+                int wcCount =
+                    tables.where((t) => t.id.startsWith("WC")).length + 1;
+                name = "WC-$wcCount";
+              }
+              setState(() {
+                tables.add(
+                  Table(
+                    id: name,
+                    status: TableStatus.available,
+                    isDynamic: true,
+                  ),
+                );
+              });
+              _saveTableState();
+              Navigator.pop(context);
+            },
+            child: Text("Add", style: TextStyle(color: Colors.white)),
+          ),
+        ],
       ),
     );
   }
@@ -2102,7 +2280,7 @@ class _RestaurantHomePageState extends State<RestaurantHomePage> {
                   Icon(Icons.people, size: iconSize, color: Colors.grey[700]),
                   SizedBox(width: 3),
                   Text(
-                    '${table.adult ?? 0}',
+                    '${(table.adult ?? 0) + (table.children ?? 0)}',
                     style: TextStyle(
                       fontSize: smallFontSize,
                       fontWeight: FontWeight.w600,
@@ -2123,19 +2301,30 @@ class _RestaurantHomePageState extends State<RestaurantHomePage> {
             ],
           ),
 
-          // Table Number - below person icon
-          if (table.tableNumber != null && table.tableNumber!.isNotEmpty) ...[
+          // Table Number - below person icon (with comment indicator if comment exists)
+          if ((table.tableNumber != null && table.tableNumber!.isNotEmpty) ||
+              (table.comments != null && table.comments!.isNotEmpty)) ...[
             SizedBox(height: smallPadding * 0.5),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Text(
-                table.tableNumber!,
-                style: TextStyle(
-                  fontSize: tinyFontSize,
-                  color: Colors.grey[700],
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                if (table.tableNumber != null && table.tableNumber!.isNotEmpty)
+                  Text(
+                    table.tableNumber!,
+                    style: TextStyle(
+                      fontSize: tinyFontSize,
+                      color: Colors.grey[700],
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                // Comment indicator icon (only show if comment exists)
+                if (table.comments != null && table.comments!.isNotEmpty)
+                  Icon(
+                    Icons.comment,
+                    size: iconSize * 0.8,
+                    color: Colors.grey[700],
+                  ),
+              ],
             ),
           ],
 
@@ -2236,7 +2425,7 @@ class _RestaurantHomePageState extends State<RestaurantHomePage> {
                   Icon(Icons.people, size: iconSize, color: Colors.grey[700]),
                   SizedBox(width: 3),
                   Text(
-                    '${table.adult ?? 0}',
+                    '${(table.adult ?? 0) + (table.children ?? 0)}',
                     style: TextStyle(
                       fontSize: smallFontSize,
                       fontWeight: FontWeight.w600,
@@ -2257,19 +2446,30 @@ class _RestaurantHomePageState extends State<RestaurantHomePage> {
             ],
           ),
 
-          // Table Number - below person icon
-          if (table.tableNumber != null && table.tableNumber!.isNotEmpty) ...[
+          // Table Number - below person icon (with comment indicator if comment exists)
+          if ((table.tableNumber != null && table.tableNumber!.isNotEmpty) ||
+              (table.comments != null && table.comments!.isNotEmpty)) ...[
             SizedBox(height: smallPadding * 0.5),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Text(
-                table.tableNumber!,
-                style: TextStyle(
-                  fontSize: tinyFontSize,
-                  color: Colors.grey[700],
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                if (table.tableNumber != null && table.tableNumber!.isNotEmpty)
+                  Text(
+                    table.tableNumber!,
+                    style: TextStyle(
+                      fontSize: tinyFontSize,
+                      color: Colors.grey[700],
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                // Comment indicator icon (only show if comment exists)
+                if (table.comments != null && table.comments!.isNotEmpty)
+                  Icon(
+                    Icons.comment,
+                    size: iconSize * 0.8,
+                    color: Colors.grey[700],
+                  ),
+              ],
             ),
           ],
 
@@ -2455,6 +2655,7 @@ class _RestaurantHomePageState extends State<RestaurantHomePage> {
           adult: null,
           children: null,
           locationType: null,
+          comments: null,
         );
       }
     });
@@ -2533,6 +2734,8 @@ class _RestaurantHomePageState extends State<RestaurantHomePage> {
       _selectedTables.clear();
       _tableCategories.clear();
       _activeCategoryFilters.clear();
+      // Remove all dynamic tables and reset regular tables
+      tables.removeWhere((table) => table.isDynamic);
       for (int i = 0; i < tables.length; i++) {
         tables[i] = Table(
           id: tables[i].id,
@@ -2549,6 +2752,8 @@ class _RestaurantHomePageState extends State<RestaurantHomePage> {
           adult: null,
           children: null,
           locationType: null,
+          comments: null,
+          isDynamic: false,
         );
       }
     });
@@ -2649,23 +2854,31 @@ class _RestaurantHomePageState extends State<RestaurantHomePage> {
               }
 
               setState(() {
-                // Create a new table instance to ensure proper state update
-                tables[index] = Table(
-                  id: updatedTable.id,
-                  status: updatedTable.status,
-                  guests: updatedTable.guests,
-                  items: updatedTable.items,
-                  elapsedTime: updatedTable.elapsedTime,
-                  billAmount: updatedTable.billAmount,
-                  reservationTime: updatedTable.reservationTime,
-                  occupiedTime: updatedTable.occupiedTime,
-                  tableNumber: updatedTable.tableNumber,
-                  waitingStartTime: updatedTable.waitingStartTime,
-                  waitingTime: updatedTable.waitingTime,
-                  adult: updatedTable.adult,
-                  children: updatedTable.children,
-                  locationType: updatedTable.locationType,
-                );
+                // If dynamic table is being closed/cleared, remove it from the list
+                if (updatedTable.isDynamic &&
+                    updatedTable.status == TableStatus.available) {
+                  tables.removeAt(index);
+                } else {
+                  // Create a new table instance to ensure proper state update
+                  tables[index] = Table(
+                    id: updatedTable.id,
+                    status: updatedTable.status,
+                    guests: updatedTable.guests,
+                    items: updatedTable.items,
+                    elapsedTime: updatedTable.elapsedTime,
+                    billAmount: updatedTable.billAmount,
+                    reservationTime: updatedTable.reservationTime,
+                    occupiedTime: updatedTable.occupiedTime,
+                    tableNumber: updatedTable.tableNumber,
+                    waitingStartTime: updatedTable.waitingStartTime,
+                    waitingTime: updatedTable.waitingTime,
+                    adult: updatedTable.adult,
+                    children: updatedTable.children,
+                    locationType: updatedTable.locationType,
+                    comments: updatedTable.comments,
+                    isDynamic: updatedTable.isDynamic,
+                  );
+                }
               });
               _saveTableState(); // Save immediately after update
             }
@@ -2759,7 +2972,9 @@ class _TableDialogState extends State<_TableDialog> {
   late TextEditingController _tableNumberController;
   late TextEditingController _adultController;
   late TextEditingController _childrenController;
+  late TextEditingController _commentController;
   late Table _currentTable;
+  bool _showCommentError = false;
   String? _selectedLocation; // "indoor" or "outdoor" or null
 
   @override
@@ -2780,6 +2995,8 @@ class _TableDialogState extends State<_TableDialog> {
       adult: widget.table.adult,
       children: widget.table.children,
       locationType: widget.table.locationType,
+      comments: widget.table.comments,
+      isDynamic: widget.table.isDynamic,
     );
     _selectedLocation = widget.table.locationType;
     _personsController = TextEditingController(
@@ -2794,6 +3011,17 @@ class _TableDialogState extends State<_TableDialog> {
     _childrenController = TextEditingController(
       text: widget.table.children?.toString() ?? '',
     );
+    _commentController = TextEditingController(
+      text: widget.table.comments ?? '',
+    );
+    // Add listener to clear error when user starts typing
+    _commentController.addListener(() {
+      if (_showCommentError && _commentController.text.trim().isNotEmpty) {
+        setState(() {
+          _showCommentError = false;
+        });
+      }
+    });
   }
 
   @override
@@ -2802,6 +3030,7 @@ class _TableDialogState extends State<_TableDialog> {
     _tableNumberController.dispose();
     _adultController.dispose();
     _childrenController.dispose();
+    _commentController.dispose();
     super.dispose();
   }
 
@@ -2838,409 +3067,460 @@ class _TableDialogState extends State<_TableDialog> {
         constraints: BoxConstraints(maxWidth: maxDialogWidth),
         child: Padding(
           padding: EdgeInsets.all(dialogPadding),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Header with Room name and close icon
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Room ${_currentTable.id}',
-                    style: TextStyle(
-                      fontSize: titleFontSize,
-                      fontWeight: FontWeight.bold,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Header with Room name and close icon
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Room ${_currentTable.id}',
+                      style: TextStyle(
+                        fontSize: titleFontSize,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
-                  ),
-                  IconButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: Icon(Icons.close),
-                    padding: EdgeInsets.zero,
-                    constraints: BoxConstraints(),
-                    iconSize: _getDialogFontSize(context, 24),
-                  ),
-                ],
-              ),
-              SizedBox(height: dialogSpacing * 0.5),
-              // Dotted line divider
-              DottedLine(
-                dashColor: Colors.grey[400]!,
-                dashLength: 5,
-                dashGapLength: 3,
-                lineThickness: 1,
-              ),
-              SizedBox(height: dialogSpacing),
-              TextField(
-                controller: _tableNumberController,
-                style: TextStyle(fontSize: _getDialogFontSize(context, 16)),
-                decoration: InputDecoration(
-                  labelText: 'Table Number',
-                  labelStyle: TextStyle(
-                    fontSize: _getDialogFontSize(context, 14),
-                    color: Colors.black,
-                  ),
-                  border: OutlineInputBorder(
-                    borderSide: BorderSide(color: Colors.black, width: 1),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderSide: BorderSide(color: Colors.black, width: 1),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderSide: BorderSide(color: Colors.black, width: 2),
-                  ),
-                  errorBorder: OutlineInputBorder(
-                    borderSide: BorderSide(color: Colors.black, width: 1),
-                  ),
-                  focusedErrorBorder: OutlineInputBorder(
-                    borderSide: BorderSide(color: Colors.black, width: 2),
-                  ),
-                  hintText: 'Enter table number',
-                  hintStyle: TextStyle(
-                    fontSize: _getDialogFontSize(context, 14),
-                    color: Colors.black,
-                  ),
+                    IconButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      icon: Icon(Icons.close),
+                      padding: EdgeInsets.zero,
+                      constraints: BoxConstraints(),
+                      iconSize: _getDialogFontSize(context, 24),
+                    ),
+                  ],
                 ),
-              ),
-              SizedBox(height: fieldSpacing),
-              // TextField(
-              //   controller: _personsController,
-              //   style: TextStyle(fontSize: _getDialogFontSize(context, 16)),
-              //   decoration: InputDecoration(
-              //     labelText: 'Number of Guests',
-              //     labelStyle: TextStyle(
-              //       fontSize: _getDialogFontSize(context, 14),
-              //       color: Colors.black,
-              //     ),
-              //     border: OutlineInputBorder(
-              //       borderSide: BorderSide(color: Colors.black, width: 1),
-              //     ),
-              //     enabledBorder: OutlineInputBorder(
-              //       borderSide: BorderSide(color: Colors.black, width: 1),
-              //     ),
-              //     focusedBorder: OutlineInputBorder(
-              //       borderSide: BorderSide(color: Colors.black, width: 2),
-              //     ),
-              //     errorBorder: OutlineInputBorder(
-              //       borderSide: BorderSide(color: Colors.black, width: 1),
-              //     ),
-              //     focusedErrorBorder: OutlineInputBorder(
-              //       borderSide: BorderSide(color: Colors.black, width: 2),
-              //     ),
-              //     hintText: 'Enter number of guests',
-              //     hintStyle: TextStyle(
-              //       fontSize: _getDialogFontSize(context, 14),
-              //       color: Colors.black,
-              //     ),
-              //   ),
-              //   keyboardType: TextInputType.number,
-              //   enabled: isEmpty || isReserved,
-              // ),
-              // SizedBox(height: fieldSpacing),
-              TextField(
-                controller: _adultController,
-                style: TextStyle(fontSize: _getDialogFontSize(context, 16)),
-                decoration: InputDecoration(
-                  labelText: 'Adult',
-                  labelStyle: TextStyle(
-                    fontSize: _getDialogFontSize(context, 14),
-                    color: Colors.black,
-                  ),
-                  border: OutlineInputBorder(
-                    borderSide: BorderSide(color: Colors.black, width: 1),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderSide: BorderSide(color: Colors.black, width: 1),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderSide: BorderSide(color: Colors.black, width: 2),
-                  ),
-                  errorBorder: OutlineInputBorder(
-                    borderSide: BorderSide(color: Colors.black, width: 1),
-                  ),
-                  focusedErrorBorder: OutlineInputBorder(
-                    borderSide: BorderSide(color: Colors.black, width: 2),
-                  ),
-                  hintText: 'Enter number of adults',
-                  hintStyle: TextStyle(
-                    fontSize: _getDialogFontSize(context, 14),
-                    color: Colors.black,
-                  ),
+                SizedBox(height: dialogSpacing * 0.5),
+                // Dotted line divider
+                DottedLine(
+                  dashColor: Colors.grey[400]!,
+                  dashLength: 5,
+                  dashGapLength: 3,
+                  lineThickness: 1,
                 ),
-                keyboardType: TextInputType.number,
-                enabled: isEmpty || isReserved,
-              ),
-              SizedBox(height: fieldSpacing),
-              TextField(
-                controller: _childrenController,
-                style: TextStyle(fontSize: _getDialogFontSize(context, 16)),
-                decoration: InputDecoration(
-                  labelText: 'Children',
-                  labelStyle: TextStyle(
-                    fontSize: _getDialogFontSize(context, 14),
-                    color: Colors.black,
-                  ),
-                  border: OutlineInputBorder(
-                    borderSide: BorderSide(color: Colors.black, width: 1),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderSide: BorderSide(color: Colors.black, width: 1),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderSide: BorderSide(color: Colors.black, width: 2),
-                  ),
-                  errorBorder: OutlineInputBorder(
-                    borderSide: BorderSide(color: Colors.black, width: 1),
-                  ),
-                  focusedErrorBorder: OutlineInputBorder(
-                    borderSide: BorderSide(color: Colors.black, width: 2),
-                  ),
-                  hintText: 'Enter number of children',
-                  hintStyle: TextStyle(
-                    fontSize: _getDialogFontSize(context, 14),
-                    color: Colors.black,
-                  ),
-                ),
-                keyboardType: TextInputType.number,
-                enabled: isEmpty || isReserved,
-              ),
-              SizedBox(height: fieldSpacing),
-              // Radio buttons for Indoor/Outdoor
-              Row(
-                children: [
-                  Text(
-                    'Location:',
-                    style: TextStyle(
+                SizedBox(height: dialogSpacing),
+                TextField(
+                  controller: _tableNumberController,
+                  style: TextStyle(fontSize: _getDialogFontSize(context, 16)),
+                  decoration: InputDecoration(
+                    labelText: 'Table Number',
+                    labelStyle: TextStyle(
                       fontSize: _getDialogFontSize(context, 14),
-                      fontWeight: FontWeight.w500,
+                      color: Colors.black,
+                    ),
+                    border: OutlineInputBorder(
+                      borderSide: BorderSide(color: Colors.black, width: 1),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderSide: BorderSide(color: Colors.black, width: 1),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderSide: BorderSide(color: Colors.black, width: 2),
+                    ),
+                    errorBorder: OutlineInputBorder(
+                      borderSide: BorderSide(color: Colors.black, width: 1),
+                    ),
+                    focusedErrorBorder: OutlineInputBorder(
+                      borderSide: BorderSide(color: Colors.black, width: 2),
+                    ),
+                    hintText: 'Enter table number',
+                    hintStyle: TextStyle(
+                      fontSize: _getDialogFontSize(context, 14),
+                      color: Colors.black,
                     ),
                   ),
-                  SizedBox(width: fieldSpacing),
-                  Radio<String>(
-                    value: 'indoor',
-                    groupValue: _selectedLocation,
-                    onChanged: (String? value) {
-                      setState(() {
-                        _selectedLocation = value;
-                      });
-                    },
+                ),
+                SizedBox(height: fieldSpacing),
+                // TextField(
+                //   controller: _personsController,
+                //   style: TextStyle(fontSize: _getDialogFontSize(context, 16)),
+                //   decoration: InputDecoration(
+                //     labelText: 'Number of Guests',
+                //     labelStyle: TextStyle(
+                //       fontSize: _getDialogFontSize(context, 14),
+                //       color: Colors.black,
+                //     ),
+                //     border: OutlineInputBorder(
+                //       borderSide: BorderSide(color: Colors.black, width: 1),
+                //     ),
+                //     enabledBorder: OutlineInputBorder(
+                //       borderSide: BorderSide(color: Colors.black, width: 1),
+                //     ),
+                //     focusedBorder: OutlineInputBorder(
+                //       borderSide: BorderSide(color: Colors.black, width: 2),
+                //     ),
+                //     errorBorder: OutlineInputBorder(
+                //       borderSide: BorderSide(color: Colors.black, width: 1),
+                //     ),
+                //     focusedErrorBorder: OutlineInputBorder(
+                //       borderSide: BorderSide(color: Colors.black, width: 2),
+                //     ),
+                //     hintText: 'Enter number of guests',
+                //     hintStyle: TextStyle(
+                //       fontSize: _getDialogFontSize(context, 14),
+                //       color: Colors.black,
+                //     ),
+                //   ),
+                //   keyboardType: TextInputType.number,
+                //   enabled: isEmpty || isReserved,
+                // ),
+                // SizedBox(height: fieldSpacing),
+                TextField(
+                  controller: _adultController,
+                  style: TextStyle(fontSize: _getDialogFontSize(context, 16)),
+                  decoration: InputDecoration(
+                    labelText: 'Adult',
+                    labelStyle: TextStyle(
+                      fontSize: _getDialogFontSize(context, 14),
+                      color: Colors.black,
+                    ),
+                    border: OutlineInputBorder(
+                      borderSide: BorderSide(color: Colors.black, width: 1),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderSide: BorderSide(color: Colors.black, width: 1),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderSide: BorderSide(color: Colors.black, width: 2),
+                    ),
+                    errorBorder: OutlineInputBorder(
+                      borderSide: BorderSide(color: Colors.black, width: 1),
+                    ),
+                    focusedErrorBorder: OutlineInputBorder(
+                      borderSide: BorderSide(color: Colors.black, width: 2),
+                    ),
+                    hintText: 'Enter number of adults',
+                    hintStyle: TextStyle(
+                      fontSize: _getDialogFontSize(context, 14),
+                      color: Colors.black,
+                    ),
                   ),
-                  Text(
-                    'Indoor',
-                    style: TextStyle(fontSize: _getDialogFontSize(context, 14)),
+                  keyboardType: TextInputType.number,
+                  enabled: isEmpty || isReserved,
+                ),
+                SizedBox(height: fieldSpacing),
+                TextField(
+                  controller: _childrenController,
+                  style: TextStyle(fontSize: _getDialogFontSize(context, 16)),
+                  decoration: InputDecoration(
+                    labelText: 'Children',
+                    labelStyle: TextStyle(
+                      fontSize: _getDialogFontSize(context, 14),
+                      color: Colors.black,
+                    ),
+                    border: OutlineInputBorder(
+                      borderSide: BorderSide(color: Colors.black, width: 1),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderSide: BorderSide(color: Colors.black, width: 1),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderSide: BorderSide(color: Colors.black, width: 2),
+                    ),
+                    errorBorder: OutlineInputBorder(
+                      borderSide: BorderSide(color: Colors.black, width: 1),
+                    ),
+                    focusedErrorBorder: OutlineInputBorder(
+                      borderSide: BorderSide(color: Colors.black, width: 2),
+                    ),
+                    hintText: 'Enter number of children',
+                    hintStyle: TextStyle(
+                      fontSize: _getDialogFontSize(context, 14),
+                      color: Colors.black,
+                    ),
                   ),
-                  SizedBox(width: fieldSpacing),
-                  Radio<String>(
-                    value: 'outdoor',
-                    groupValue: _selectedLocation,
-                    onChanged: (String? value) {
-                      setState(() {
-                        _selectedLocation = value;
-                      });
-                    },
-                  ),
-                  Text(
-                    'Outdoor',
-                    style: TextStyle(fontSize: _getDialogFontSize(context, 14)),
+                  keyboardType: TextInputType.number,
+                  enabled: isEmpty || isReserved,
+                ),
+                // Comments field (only for waiting and occupied tables)
+                if (isOccupied || isReserved) ...[
+                  SizedBox(height: fieldSpacing),
+                  TextField(
+                    controller: _commentController,
+                    style: TextStyle(fontSize: _getDialogFontSize(context, 16)),
+                    decoration: InputDecoration(
+                      labelText: 'Comment',
+                      errorText: _showCommentError
+                          ? 'Please enter a comment before closing'
+                          : null,
+                      errorStyle: TextStyle(color: Colors.red, fontSize: 12),
+                      labelStyle: TextStyle(
+                        fontSize: _getDialogFontSize(context, 14),
+                        color: Colors.black,
+                      ),
+                      border: OutlineInputBorder(
+                        borderSide: BorderSide(color: Colors.black, width: 1),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderSide: BorderSide(color: Colors.black, width: 1),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderSide: BorderSide(color: Colors.black, width: 2),
+                      ),
+                      errorBorder: OutlineInputBorder(
+                        borderSide: BorderSide(color: Colors.red, width: 1),
+                      ),
+                      focusedErrorBorder: OutlineInputBorder(
+                        borderSide: BorderSide(color: Colors.black, width: 2),
+                      ),
+                      hintText: 'e.g., No response after 3 calls',
+                      hintStyle: TextStyle(
+                        fontSize: _getDialogFontSize(context, 14),
+                        color: Colors.grey,
+                      ),
+                      filled: isOccupied,
+                      fillColor: isOccupied
+                          ? Colors.grey[200]
+                          : Colors.transparent,
+                    ),
+                    maxLines: 1,
+                    enabled: isReserved, // Only editable for waiting tables
                   ),
                 ],
-              ),
-              SizedBox(height: dialogSpacing * 1.2),
-              if (isEmpty) ...[
+                SizedBox(height: fieldSpacing),
+                // Radio buttons for Indoor/Outdoor
                 Row(
                   children: [
-                    Expanded(
-                      child: ElevatedButton(
-                        onPressed: () => _handleReserve(),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor:
-                              Colors.yellow[700], // Changed to yellow
-                          foregroundColor: Colors.white,
-                          padding: EdgeInsets.symmetric(
-                            vertical: _getDialogPadding(context, 12),
-                          ),
-                        ),
-                        child: Text(
-                          'Reserve',
-                          style: TextStyle(
-                            fontSize: _getDialogFontSize(context, 16),
-                          ),
-                        ),
+                    Text(
+                      'Location:',
+                      style: TextStyle(
+                        fontSize: _getDialogFontSize(context, 14),
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
-                    SizedBox(width: buttonSpacing),
-                    Expanded(
-                      child: ElevatedButton(
-                        onPressed: () => _handleAssign(),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.green, // Already green
-                          foregroundColor: Colors.white,
-                          padding: EdgeInsets.symmetric(
-                            vertical: _getDialogPadding(context, 12),
-                          ),
-                        ),
-                        child: Text(
-                          'Assign',
-                          style: TextStyle(
-                            fontSize: _getDialogFontSize(context, 16),
-                          ),
-                        ),
+                    SizedBox(width: fieldSpacing),
+                    Radio<String>(
+                      value: 'indoor',
+                      groupValue: _selectedLocation,
+                      onChanged: (String? value) {
+                        setState(() {
+                          _selectedLocation = value;
+                        });
+                      },
+                    ),
+                    Text(
+                      'Indoor',
+                      style: TextStyle(
+                        fontSize: _getDialogFontSize(context, 14),
+                      ),
+                    ),
+                    SizedBox(width: fieldSpacing),
+                    Radio<String>(
+                      value: 'outdoor',
+                      groupValue: _selectedLocation,
+                      onChanged: (String? value) {
+                        setState(() {
+                          _selectedLocation = value;
+                        });
+                      },
+                    ),
+                    Text(
+                      'Outdoor',
+                      style: TextStyle(
+                        fontSize: _getDialogFontSize(context, 14),
                       ),
                     ),
                   ],
                 ),
-              ] else if (isReserved) ...[
-                Row(
-                  children: [
-                    Expanded(
-                      child: ElevatedButton(
-                        onPressed: () => _handleAssign(),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.green, // Already green
-                          foregroundColor: Colors.white,
-                          padding: EdgeInsets.symmetric(
-                            vertical: _getDialogPadding(context, 12),
+                SizedBox(height: dialogSpacing * 1.2),
+                if (isEmpty) ...[
+                  Row(
+                    children: [
+                      Expanded(
+                        child: ElevatedButton(
+                          onPressed: () => _handleReserve(),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor:
+                                Colors.yellow[700], // Changed to yellow
+                            foregroundColor: Colors.white,
+                            padding: EdgeInsets.symmetric(
+                              vertical: _getDialogPadding(context, 12),
+                            ),
                           ),
-                        ),
-                        child: Text(
-                          'Assign',
-                          style: TextStyle(
-                            fontSize: _getDialogFontSize(context, 16),
-                          ),
-                        ),
-                      ),
-                    ),
-                    SizedBox(width: buttonSpacing),
-                    Expanded(
-                      child: ElevatedButton(
-                        onPressed: () => _handleClose(),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.red,
-                          foregroundColor: Colors.white,
-                          padding: EdgeInsets.symmetric(
-                            vertical: _getDialogPadding(context, 12),
-                          ),
-                        ),
-                        child: Text(
-                          'Close',
-                          style: TextStyle(
-                            fontSize: _getDialogFontSize(context, 16),
+                          child: Text(
+                            'Reserve',
+                            style: TextStyle(
+                              fontSize: _getDialogFontSize(context, 16),
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
-              ] else if (isOccupied) ...[
-                // Row(
-                //   children: [
-                //     Expanded(
-                //       child: ElevatedButton(
-                //         onPressed: () => _handleClose(),
-                //         style: ElevatedButton.styleFrom(
-                //           backgroundColor: Colors.red,
-                //           foregroundColor: Colors.white,
-                //           padding: EdgeInsets.symmetric(
-                //             vertical: _getDialogPadding(context, 12),
-                //           ),
-                //         ),
-                //         child: Text(
-                //           'Close',
-                //           style: TextStyle(
-                //             fontSize: _getDialogFontSize(context, 16),
-                //           ),
-                //         ),
-                //       ),
-                //     ),
-                //     SizedBox(width: buttonSpacing),
-                //     Expanded(
-                //       child: ElevatedButton(
-                //         onPressed: () => _handleClear(),
-                //         style: ElevatedButton.styleFrom(
-                //           backgroundColor: Colors.grey,
-                //           foregroundColor: Colors.white,
-                //           padding: EdgeInsets.symmetric(
-                //             vertical: _getDialogPadding(context, 12),
-                //           ),
-                //         ),
-                //         child: Text(
-                //           'Clear',
-                //           style: TextStyle(
-                //             fontSize: _getDialogFontSize(context, 16),
-                //           ),
-                //         ),
-                //       ),
-                //     ),
-                //   ],
-                // ),
+                      SizedBox(width: buttonSpacing),
+                      Expanded(
+                        child: ElevatedButton(
+                          onPressed: () => _handleAssign(),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.green, // Already green
+                            foregroundColor: Colors.white,
+                            padding: EdgeInsets.symmetric(
+                              vertical: _getDialogPadding(context, 12),
+                            ),
+                          ),
+                          child: Text(
+                            'Assign',
+                            style: TextStyle(
+                              fontSize: _getDialogFontSize(context, 16),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ] else if (isReserved) ...[
+                  Row(
+                    children: [
+                      Expanded(
+                        child: ElevatedButton(
+                          onPressed: () => _handleAssign(),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.green, // Already green
+                            foregroundColor: Colors.white,
+                            padding: EdgeInsets.symmetric(
+                              vertical: _getDialogPadding(context, 12),
+                            ),
+                          ),
+                          child: Text(
+                            'Assign',
+                            style: TextStyle(
+                              fontSize: _getDialogFontSize(context, 16),
+                            ),
+                          ),
+                        ),
+                      ),
+                      SizedBox(width: buttonSpacing),
+                      Expanded(
+                        child: ElevatedButton(
+                          onPressed: () => _handleClose(),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.red,
+                            foregroundColor: Colors.white,
+                            padding: EdgeInsets.symmetric(
+                              vertical: _getDialogPadding(context, 12),
+                            ),
+                          ),
+                          child: Text(
+                            'Close',
+                            style: TextStyle(
+                              fontSize: _getDialogFontSize(context, 16),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ] else if (isOccupied) ...[
+                  // Row(
+                  //   children: [
+                  //     Expanded(
+                  //       child: ElevatedButton(
+                  //         onPressed: () => _handleClose(),
+                  //         style: ElevatedButton.styleFrom(
+                  //           backgroundColor: Colors.red,
+                  //           foregroundColor: Colors.white,
+                  //           padding: EdgeInsets.symmetric(
+                  //             vertical: _getDialogPadding(context, 12),
+                  //           ),
+                  //         ),
+                  //         child: Text(
+                  //           'Close',
+                  //           style: TextStyle(
+                  //             fontSize: _getDialogFontSize(context, 16),
+                  //           ),
+                  //         ),
+                  //       ),
+                  //     ),
+                  //     SizedBox(width: buttonSpacing),
+                  //     Expanded(
+                  //       child: ElevatedButton(
+                  //         onPressed: () => _handleClear(),
+                  //         style: ElevatedButton.styleFrom(
+                  //           backgroundColor: Colors.grey,
+                  //           foregroundColor: Colors.white,
+                  //           padding: EdgeInsets.symmetric(
+                  //             vertical: _getDialogPadding(context, 12),
+                  //           ),
+                  //         ),
+                  //         child: Text(
+                  //           'Clear',
+                  //           style: TextStyle(
+                  //             fontSize: _getDialogFontSize(context, 16),
+                  //           ),
+                  //         ),
+                  //       ),
+                  //     ),
+                  //   ],
+                  // ),
 
-                // In TableDialogState class, replace the isOccupied section:
-                Row(
-                  children: [
-                    // Reserve Button - Move back to reserved state
-                    Expanded(
-                      child: ElevatedButton(
-                        onPressed: handleReserveFromOccupied,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor:
-                              Colors.yellow[700], // Yellow for reserve
-                          foregroundColor: Colors.white,
-                          padding: EdgeInsets.symmetric(
-                            vertical: _getDialogPadding(context, 12),
+                  // In TableDialogState class, replace the isOccupied section:
+                  Row(
+                    children: [
+                      // Reserve Button - Move back to reserved state
+                      Expanded(
+                        child: ElevatedButton(
+                          onPressed: handleReserveFromOccupied,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor:
+                                Colors.yellow[700], // Yellow for reserve
+                            foregroundColor: Colors.white,
+                            padding: EdgeInsets.symmetric(
+                              vertical: _getDialogPadding(context, 12),
+                            ),
                           ),
-                        ),
-                        child: Text(
-                          'Reserve',
-                          style: TextStyle(
-                            fontSize: _getDialogFontSize(context, 16),
+                          child: Text(
+                            'Reserve',
+                            style: TextStyle(
+                              fontSize: _getDialogFontSize(context, 16),
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                    SizedBox(width: buttonSpacing),
+                      SizedBox(width: buttonSpacing),
 
-                    // Reassign Button - Keep occupied but reset
-                    Expanded(
-                      child: ElevatedButton(
-                        onPressed: handleReassign,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.green, // Green for reassign
-                          foregroundColor: Colors.white,
-                          padding: EdgeInsets.symmetric(
-                            vertical: _getDialogPadding(context, 12),
+                      // Reassign Button - Keep occupied but reset
+                      Expanded(
+                        child: ElevatedButton(
+                          onPressed: handleReassign,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.green, // Green for reassign
+                            foregroundColor: Colors.white,
+                            padding: EdgeInsets.symmetric(
+                              vertical: _getDialogPadding(context, 12),
+                            ),
                           ),
-                        ),
-                        child: Text(
-                          'Reassign',
-                          style: TextStyle(
-                            fontSize: _getDialogFontSize(context, 16),
-                          ),
-                        ),
-                      ),
-                    ),
-                    SizedBox(width: buttonSpacing),
-                    Expanded(
-                      child: ElevatedButton(
-                        onPressed: () => _handleClear(),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.grey,
-                          foregroundColor: Colors.white,
-                          padding: EdgeInsets.symmetric(
-                            vertical: _getDialogPadding(context, 12),
-                          ),
-                        ),
-                        child: Text(
-                          'Clear',
-                          style: TextStyle(
-                            fontSize: _getDialogFontSize(context, 16),
+                          child: Text(
+                            'Reassign',
+                            style: TextStyle(
+                              fontSize: _getDialogFontSize(context, 16),
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
+                      SizedBox(width: buttonSpacing),
+                      Expanded(
+                        child: ElevatedButton(
+                          onPressed: () => _handleClear(),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.grey,
+                            foregroundColor: Colors.white,
+                            padding: EdgeInsets.symmetric(
+                              vertical: _getDialogPadding(context, 12),
+                            ),
+                          ),
+                          child: Text(
+                            'Clear',
+                            style: TextStyle(
+                              fontSize: _getDialogFontSize(context, 16),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),
@@ -3263,6 +3543,7 @@ class _TableDialogState extends State<_TableDialog> {
       _currentTable.reservationTime = _getCurrentTime();
       _currentTable.waitingStartTime = DateTime.now();
       _currentTable.waitingTime = '0s';
+      _currentTable.comments = null; // Clear comments when reserving
     });
     await widget.onUpdate(_currentTable, false);
     if (mounted) {
@@ -3291,6 +3572,9 @@ class _TableDialogState extends State<_TableDialog> {
       _currentTable.billAmount = '₹0';
       _currentTable.waitingStartTime = null;
       _currentTable.waitingTime = null;
+      _currentTable.comments = _commentController.text.trim().isEmpty
+          ? null
+          : _commentController.text.trim();
     });
     await widget.onUpdate(_currentTable, wasReserved);
     if (mounted) {
@@ -3299,6 +3583,14 @@ class _TableDialogState extends State<_TableDialog> {
   }
 
   void _handleClose() async {
+    // Mandatory check only for Waiting (Reserved) tables
+    if (_currentTable.status == TableStatus.reserved &&
+        _commentController.text.trim().isEmpty) {
+      setState(() {
+        _showCommentError = true;
+      });
+      return; // Stop the closing process
+    }
     setState(() {
       _currentTable.status = TableStatus.available;
       _currentTable.guests = null;
@@ -3313,6 +3605,7 @@ class _TableDialogState extends State<_TableDialog> {
       _currentTable.adult = null;
       _currentTable.children = null;
       _currentTable.locationType = null;
+      _currentTable.comments = null;
     });
     await widget.onUpdate(_currentTable, false);
     if (mounted) {
@@ -3335,6 +3628,7 @@ class _TableDialogState extends State<_TableDialog> {
       _currentTable.adult = null;
       _currentTable.children = null;
       _currentTable.locationType = null;
+      _currentTable.comments = null;
     });
     await widget.onUpdate(_currentTable, false);
     if (mounted) {
