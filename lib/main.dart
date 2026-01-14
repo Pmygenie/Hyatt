@@ -1150,13 +1150,7 @@ class _RestaurantHomePageState extends State<RestaurantHomePage> {
           controller: _searchController,
           autofocus: true,
           textAlign: TextAlign.start,
-          keyboardType: TextInputType.numberWithOptions(
-            decimal: true,
-            signed: true,
-          ),
-          inputFormatters: [
-            FilteringTextInputFormatter.allow(RegExp(r'[0-9+\-.,]')),
-          ],
+          keyboardType: TextInputType.text,
           textAlignVertical: TextAlignVertical.center,
           decoration: InputDecoration(
             hintText: 'Search',
@@ -1219,13 +1213,14 @@ class _RestaurantHomePageState extends State<RestaurantHomePage> {
         child: TextField(
           controller: _searchController,
           textAlign: TextAlign.start,
-          keyboardType: TextInputType.numberWithOptions(
-            decimal: true,
-            signed: true,
-          ),
-          inputFormatters: [
-            FilteringTextInputFormatter.allow(RegExp(r'[0-9+\-.,]')),
-          ],
+          // keyboardType: TextInputType.numberWithOptions(
+          //   decimal: true,
+          //   signed: true,
+          // ),
+          // inputFormatters: [
+          //   FilteringTextInputFormatter.allow(RegExp(r'[0-9+\-.,]')),
+          // ],
+          keyboardType: TextInputType.text,
           textAlignVertical: TextAlignVertical.center,
           decoration: InputDecoration(
             hintText: isTinyScreen ? '' : 'Search',
