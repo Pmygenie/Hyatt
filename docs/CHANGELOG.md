@@ -46,6 +46,18 @@ Each entry includes:
   if table status is not `available`. No audit log.
 - **Risk register link**: N/A (new capability).
 
+### Δ-03 — Documentation hierarchy standardization
+
+- **Reason / customer approval**: Customer requested standardized documentation
+  ecosystem for multi-agent development. Approved 2026-02.
+- **Flutter behaviour**: N/A (infrastructure change).
+- **Migration behaviour**: Introduced document hierarchy with explicit
+  responsibilities: `README.md` (entrypoint), `PRD.md` (product baseline),
+  `AGENT_HANDOFF.md` (operational continuity), `SOURCE_OF_TRUTH.md`
+  (document ownership). Clear separation between long-term stable knowledge
+  and short-term operational state.
+- **Risk register link**: N/A (process improvement).
+
 ## Implicit fixes (not Δ — they fix a bug that breaks parity itself)
 
 These are technical fixes to make the migration possible at all; they
