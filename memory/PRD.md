@@ -75,13 +75,50 @@ Full architecture: `/app/docs/12_react_architecture.md`,
 |------|-------|-------------|-------|
 | 2026-01-XX | **A — Project Understanding** | `/app/docs/*.md` (22 documents) | Full analysis + migration plan for React + FastAPI + MongoDB stack |
 |             |   | `/app/memory/PRD.md`         | This file |
+| 2026-01-XX | **B — Architecture Setup** ✅ | Backend & frontend skeletons + deps + Tailwind breakpoints | See §5.1 below |
+
+### 5.1 Phase B deliverables (detail)
+
+**Backend (`/app/backend`)**
+- New folders with `__init__.py`: `core/`, `models/`, `repositories/`, `services/`, `routers/`, `exports/`, `scripts/`, `tests/`.
+- `core/config.py` — `Settings` from env (no fallback defaults).
+- `core/db.py` — Motor `AsyncIOMotorClient` singleton + `ping()`.
+- `core/time.py` — `now_utc()` helper (timezone-aware).
+- `core/errors.py` — domain error codes (per docs §15 §4).
+- `routers/health.py` — `GET /api/healthz` (returns 200 if Mongo ping OK, 503 otherwise).
+- `server.py` rewritten — clean FastAPI app, lifespan hooks, CORS from env, `/api` prefix, `GET /api/` discovery root.
+- `ruff.toml` configured.
+- Deps installed (frozen to `requirements.txt`): `pydantic-settings`, `openpyxl`, `reportlab`, `python-dateutil`, `ruff`.
+
+**Frontend (`/app/frontend`)**
+- New folders with index files: `api/`, `store/`, `hooks/`, `utils/`, `pages/`, `constants/`, `components/{layout,grid,card,dialog,reports}/`.
+- `api/client.js` — axios instance using `REACT_APP_BACKEND_URL` + `/api`; `healthz()` + `apiRoot()` helpers.
+- `store/useAppStore.js` — Zustand root store with `tick` slice + `backendStatus`.
+- `utils/responsive.js` — port of Flutter `_getResponsiveFontSize/IconSize/Padding` + `_getCrossAxisCount` (per docs §09).
+- `utils/formatRoomId.js` — port of Flutter `_formatRoomId`.
+- `constants/sections.js` — the 5 hard-coded section ranges (per docs §06 §6).
+- `constants/categories.js` — VIP / Email / Complain enum + colours.
+- `pages/HomePage.jsx` — Phase B sanity view: hits `/api/healthz` + `/api/` and renders status.
+- `App.js` rewritten — `BrowserRouter` + `QueryClientProvider` (TanStack Query defaults: 10s `refetchInterval`-ready, focus refetch, 5s stale).
+- `tailwind.config.js` — custom breakpoints added (`xs 380`, `sm 600`, `md 840`, `lg 900`, `xl 1200`, `2xl 1600`, `3xl 2000`).
+- Deps installed: `zustand@5`, `@tanstack/react-query@5` (axios + react-router-dom + react-hook-form + zod were already present).
+
+**Validation (Phase B exit gates — all green)**
+- ✅ `curl /api/healthz` → `200 {"status":"ok"}`
+- ✅ `curl /api/` → `{"service":"mygenie-hostess","version":"0.1.0-phase-b","status":"ok"}`
+- ✅ `yarn build` → compiled (99 kB JS gz, 9 kB CSS gz)
+- ✅ `ruff /app/backend` → all checks pass
+- ✅ `eslint /app/frontend/src` → no issues
+- ✅ Browser screenshot at 1920×800 shows `backend-status=ok`, `version=0.1.0-phase-b` (verified via Playwright)
+- ✅ Skeleton runs under supervisor (both `backend` and `frontend` processes online)
+- ✅ No business logic introduced (per Phase B scope)
 
 ## 6. Prioritized backlog
 
 ### P0 (must do before any code lands)
 
-- [ ] User approval of `/app/docs/` (approval gate)
-- [ ] Phase B — Architecture Setup (skeleton + deps)
+- [x] User approval of `/app/docs/` (approval gate)
+- [x] Phase B — Architecture Setup (skeleton + deps)  ← **DONE**
 - [ ] Phase C — Database design & seed script
 - [ ] Phase D — Core table mutators API
 - [ ] Phase E — React foundation: read-only grid
