@@ -74,21 +74,53 @@
 ## 3. Layering rules
 
 ```
-HTTP   ─►  Router          (FastAPI route handlers; thin; validate body, call service)
-            │
-            ▼
-LOGIC  ─►  Service          (orchestration, transaction boundaries, validation)
-            │
-            ▼
-DATA   ─►  Repository       (one Motor collection each; no business logic)
-            │
-            ▼
-DB     ─►  MongoDB
+HTTP   ->  Router          (FastAPI route handlers; thin; validate body, call service)
+            |
+            v
+LOGIC  ->  Service          (orchestration, transaction boundaries, validation)
+            |
+            v
+PROVIDER-> TableProvider    (abstract interface — mode-agnostic)
+            |
+       +---------+----------+
+       |                     |
+       v                     v
+  LocalProvider         APIProvider (future)
+  (Motor/Mongo)         (Mongo cache + WS to POS)
+       |                     |
+       v                     v
+DATA   ->  Repository       (one Motor collection each; no business logic)
+            |
+            v
+DB     ->  MongoDB
 ```
 
-- Routers **must not** call Motor directly.
-- Services compose multiple repositories within a single endpoint.
+- Routers **must not** call Motor or providers directly.
+- Services compose providers and repositories within a single endpoint.
+- Services **never import Motor** — they talk to the provider interface only.
+- Providers implement the `TableProvider` protocol (see §3b).
 - Repositories return **domain models** (`Table`, etc.), never raw dicts.
+- Provider resolution happens at dependency injection time, based on
+  `table_source` config flag (see `/app/docs/21_dual_mode_architecture.md`).
+
+### 3b. Provider interface
+
+```python
+# providers/base.py
+from typing import Protocol
+
+class TableProvider(Protocol):
+    async def get_all(self, filters=None) -> list[TableDoc]: ...
+    async def get_by_code(self, code: str) -> TableDoc | None: ...
+    async def create(self, data: dict) -> TableDoc: ...
+    async def update(self, code: str, data: dict, expected_version: int) -> TableDoc: ...
+    async def delete(self, code: str, force: bool = False) -> bool: ...
+    async def update_status(self, code: str, new_status: str, expected_version: int, fields: dict) -> TableDoc: ...
+    async def bulk_import(self, records: list[dict]) -> BulkImportResult: ...
+```
+
+Phase D implements `LocalProvider`. Phase B (API/POS) implements `APIProvider`.
+The `TableService` is injected with whichever provider the config selects.
 
 ## 4. Pydantic foundation (per MongoDB adherence rules)
 

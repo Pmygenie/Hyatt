@@ -203,7 +203,7 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom';
 
 ```
 # /app/frontend/.env (already set by env)
-REACT_APP_BACKEND_URL=https://<preview-host>.preview.emergentagent.com
+REACT_APP_BACKEND_URL=https://mygenie-hostess.preview.emergentagent.com
 ```
 
 `api/client.ts`:

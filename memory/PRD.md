@@ -62,12 +62,19 @@ during migration**.
   `/app/backend`. All endpoints prefixed `/api`.
 - **Database**: MongoDB (collections: `tables`, `waiting_sessions`,
   `app_state`). DB name from `DB_NAME` env.
-- **Real-time**: Client-side timers + 10s REST polling. No WebSockets in v1.
+- **Real-time**: Client-side timers + 10s REST polling in v1. WebSocket
+  broadcast planned for future phases.
 - **Auth**: Deferred (Option A no-auth / Option B JWT — both documented).
+- **Dual-mode table source**: Provider/Strategy pattern with `table_source`
+  config flag (`"local"` | `"api"`). Phase D builds `LocalProvider`
+  (direct MongoDB). Future phase adds `APIProvider` (two-way WebSocket
+  sync with restaurant POS). Service layer and frontend are mode-agnostic.
+  Full spec: `/app/docs/21_dual_mode_architecture.md`.
 
 Full architecture: `/app/docs/12_react_architecture.md`,
 `/app/docs/13_python_backend_architecture.md`,
-`/app/docs/14_mongodb_schema.md`.
+`/app/docs/14_mongodb_schema.md`,
+`/app/docs/21_dual_mode_architecture.md`.
 
 ## 5. What's been implemented (with dates)
 
@@ -155,9 +162,11 @@ Full architecture: `/app/docs/12_react_architecture.md`,
 ### P0 (must do before any code lands)
 
 - [x] User approval of `/app/docs/` (approval gate)
-- [x] Phase B — Architecture Setup (skeleton + deps)  ← **DONE**
-- [ ] Phase C — Database design & seed script
-- [ ] Phase D — Core table mutators API
+- [x] Phase B — Architecture Setup (skeleton + deps)
+- [x] Phase C — Database design & seed script
+- [x] Dual-mode architecture documentation (§21)
+- [ ] Phase D — Core table mutators API + Provider pattern
+- [ ] Phase D' — Bulk table management (CRUD + CSV/XLSX import)
 - [ ] Phase E — React foundation: read-only grid
 
 ### P1 (after read-only is parity-correct)
@@ -172,10 +181,11 @@ Full architecture: `/app/docs/12_react_architecture.md`,
 - [ ] Phase J — Testing & validation (pytest + Playwright)
 - [ ] Phase K — Deployment preparation
 
-### Future (Δ ideas — not v1, captured for posterity)
+### Future (post-v1, captured for posterity)
 
 - Authentication (Option B JWT) — `/app/docs/17_authentication_strategy.md`
-- WebSocket / SSE live sync (replaces 10s polling)
+- **Mode B: API/POS two-way WebSocket sync** — `APIProvider` + POS adapter
+  layer. Full spec: `/app/docs/21_dual_mode_architecture.md`
 - Multi-tenant (`tenant_id` on every doc; per-tenant `app_state`)
 - Soft-undo for "Reset all" (5-second toast)
 - Capture waiting time when an occupied table is **Cleared** (fixes R-02)
@@ -213,11 +223,9 @@ logged in `/app/docs/CHANGELOG.md`.
 
 ## 9. Next action items (immediate)
 
-1. **Customer review** of `/app/docs/` — especially `00_overview.md`,
-   `02_business_workflows.md`, `03_table_state_machine.md`,
-   `15_api_blueprint.md`, `18_phased_migration_roadmap.md`.
-2. **Resolve auth** if blocker for Phase J (otherwise default to Option A).
-3. **Phase B kickoff** upon approval.
+1. **Phase D kickoff** — Implement provider pattern + core table mutators.
+2. **Phase D' kickoff** — CRUD + CSV/XLSX bulk import + `/admin/tables` page.
+3. **Phase E kickoff** — Frontend foundation (read-only grid).
 
 ---
 
@@ -225,6 +233,8 @@ logged in `/app/docs/CHANGELOG.md`.
 >
 > - All architecture decisions live under `/app/docs/`. Read `README.md`
 >   there before doing anything.
+> - **Dual-mode architecture**: Read `/app/docs/21_dual_mode_architecture.md`
+>   before touching the provider or service layer.
 > - The Flutter source is **not** in `/app/`; it's at
 >   `https://github.com/Pmygenie/Hyatt.git` branch `NR_section`.
 > - The `tables` collection uses **`code`** (not `id`) for the human-facing
@@ -232,3 +242,5 @@ logged in `/app/docs/CHANGELOG.md`.
 > - Use `version` (optimistic CC) on every table mutation.
 > - Waiting time sessions are append-only and survive resets.
 > - The mode tab + search query are **client-only** state — never persist.
+> - `TableService` must **never** import Motor directly — it talks to the
+>   `TableProvider` interface only.

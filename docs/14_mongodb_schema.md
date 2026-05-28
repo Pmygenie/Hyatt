@@ -242,7 +242,35 @@ Already detailed in §07. Reproduced compactly here:
 6. **No `users` collection** because the user has explicitly deferred auth
    (§17). The schema is designed so adding `tenant_id` later is additive.
 
-## 8. Operational notes
+## 8. Dual-mode fields (API/POS mode — future)
+
+When Mode B (API/POS two-way WebSocket sync) is implemented, the `tables`
+collection will gain additional fields. These are **not added in Phase D** —
+documented here for schema planning.
+
+```js
+// Additional fields on tables documents (API mode only)
+{
+  "pos_id": "ext-table-7B",            // External POS table identifier
+  "last_pos_sync": ISODate("..."),      // Last successful sync timestamp
+  "sync_status": "synced",             // "synced" | "pending" | "conflict" | "offline"
+  "pending_outbound": { ... }           // Queued action to push to POS (null when synced)
+}
+```
+
+The `app_state` singleton will also gain:
+
+```js
+{
+  "table_source": "local",              // "local" | "api" — runtime config flag
+  "pos_ws_url": null,                   // POS WebSocket URL (null in local mode)
+  "pos_connected": false                // Live connection status
+}
+```
+
+Full architecture: `/app/docs/21_dual_mode_architecture.md`
+
+## 9. Operational notes
 
 - **Backups**: `mongodump --uri="$MONGO_URL"` daily; `waiting_sessions` is
   append-only so incremental backups are simple.

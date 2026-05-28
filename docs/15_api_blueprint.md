@@ -194,7 +194,63 @@ GET /api/reports/day-wise/export?from=...&to=...&format=xlsx|csv|pdf
                                                     → 200 binary stream
 ```
 
-### 3.8 (Optional) Import legacy SharedPreferences dump
+### 3.8 Tables — CRUD (Phase D')
+
+Full CRUD for table management. Used by the manager-only `/admin/tables` page.
+
+```
+POST /api/tables
+  body: {
+    code: string,                    // REQUIRED, unique
+    section?: number | null,         // 0..4
+    sort_order?: number | null,
+    is_dynamic?: boolean,            // default false
+    categories?: Category[]          // default []
+  }
+                                     -> 201 Table
+                                     -> 409 if code already exists
+
+GET /api/tables/{code}               -> 200 Table | 404
+
+PUT /api/tables/{code}
+  body: {
+    section?: number | null,
+    sort_order?: number | null,
+    categories?: Category[]
+  }
+                                     -> 200 Table
+                                     -> 404 if not found
+
+DELETE /api/tables/{code}            -> 204 No Content
+                                     -> 404 if not found
+                                     -> 409 if status != "available" AND ?force != true
+   # Query param: ?force=true to delete regardless of status
+```
+
+### 3.9 Tables — Bulk Import (Phase D')
+
+```
+POST /api/tables/bulk-import
+  Content-Type: multipart/form-data
+  body: file (CSV or XLSX)
+   # Required columns: code
+   # Optional columns: section, sort_order, is_dynamic, categories
+   # Behaviour: upsert by code (existing tables updated, new ones created)
+                                     -> 200 {
+                                        imported: number,
+                                        updated: number,
+                                        skipped: number,
+                                        errors: Array<{
+                                          row: number,
+                                          code: string | null,
+                                          error: string
+                                        }>
+                                     }
+                                     -> 422 if file format unsupported
+                                     -> 422 if required columns missing
+```
+
+### 3.10 (Optional) Import legacy SharedPreferences dump
 
 ```
 POST /api/import/shared-preferences

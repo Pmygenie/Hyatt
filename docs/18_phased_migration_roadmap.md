@@ -69,27 +69,85 @@ code into pre-defined buckets.
 
 ---
 
-## Phase D — Core Table Management API
+## Phase D — Core Table Management API + Provider Pattern
 
-**Goal:** all mutators except categories work end-to-end.
+**Goal:** all mutators except categories work end-to-end, built on the
+dual-mode provider architecture (see `/app/docs/21_dual_mode_architecture.md`).
 
 **Deliverables**
-- `services/tables_service.py` (reserve, assign, close, clear, reassign,
-  reserve_from_occupied, add_dynamic).
-- `routers/tables.py` exposing the endpoints from §15 §3.4 + §3.5.
-- Optimistic CC via `version`.
-- `services/app_state_service.py` (get, patch, start_breakfast, reset).
-- `routers/app_state.py`.
-- Backend unit tests for the state-machine matrix (`tests/test_state_machine.py`).
+
+*Provider layer (dual-mode foundation):*
+- `providers/base.py` — `TableProvider` protocol (abstract interface).
+- `providers/local_provider.py` — `LocalProvider` implementation (direct MongoDB).
+- Provider resolution wired into FastAPI dependency injection.
+- `table_source` config flag added (default: `"local"`).
+
+*Service layer (mode-agnostic):*
+- `services/tables_service.py` — state-machine mutators (reserve, assign,
+  close, clear, reassign, reserve_from_occupied, add_dynamic). Talks ONLY
+  to the provider interface, never to MongoDB directly.
+- `services/app_state_service.py` — get, patch, start_breakfast, reset.
+
+*Router layer:*
+- `routers/tables.py` — endpoints from §15 §3.4 + §3.5.
+- `routers/app_state.py` — endpoints from §15 §3.2.
+- Optimistic CC via `version` field on all mutators.
+
+*Tests:*
+- `tests/test_state_machine.py` — state-machine matrix (happy path + 409).
+- `tests/test_provider.py` — LocalProvider unit tests.
 
 **Validation**
 - All 7 mutators tested for happy path + wrong-state 409.
 - `POST /api/app/reset` preserves `waiting_sessions`.
 - `POST /api/tables/{code}/assign` writes a `waiting_sessions` doc when
   previous status was `reserved`.
+- Provider interface is cleanly separated — service never imports Motor.
 
 **Exit gate**
 - Backend test suite green (pytest).
+- Adding a new provider implementation requires zero changes to services/routers.
+
+---
+
+## Phase D' — Bulk Table Management (CRUD + CSV/XLSX Import)
+
+**Goal:** managers can create, update, delete, and bulk-import tables.
+
+**Deliverables**
+
+*Backend:*
+- CRUD endpoints on `/api/tables`:
+  - `POST /api/tables` — create single table (already in Phase D for dynamic).
+  - `GET /api/tables/{code}` — read single table.
+  - `PUT /api/tables/{code}` — update table metadata.
+  - `DELETE /api/tables/{code}?force=true` — delete table (only if `status == available`, or `?force=true` to override).
+- `POST /api/tables/bulk-import` — CSV/XLSX upload endpoint.
+  - Accepts multipart file upload.
+  - Validates columns: `code`, `section`, `sort_order` (minimum required).
+  - Returns: `{ imported: N, skipped: N, errors: [...] }`.
+- `services/bulk_import_service.py` — parsing + validation + upsert logic.
+
+*Frontend:*
+- Manager-only `/admin/tables` page:
+  - Table list with search/filter.
+  - Add single table form.
+  - Edit table inline or via modal.
+  - Delete with confirmation (shows force-delete warning if not available).
+  - Bulk import: file upload widget with drag-and-drop.
+  - Import preview + error display before commit.
+- No audit log (per customer decision).
+
+**Validation**
+- CRUD operations tested via pytest.
+- CSV import with valid/invalid data tested.
+- XLSX import tested.
+- Deletion guard (`force=true`) tested.
+- Frontend: Playwright test for upload + preview + commit flow.
+
+**Exit gate**
+- Manager can upload a 200-row XLSX and see all tables in the grid.
+- Deleting an occupied table without `?force=true` returns 409.
 
 ---
 
@@ -258,20 +316,20 @@ ready.
 ## Roadmap Gantt sketch (informational)
 
 ```
-A  ▓
-B  ░▓
-C  ░░▓
-D  ░░░▓▓
-E  ░░░░░▓▓
-F  ░░░░░░░▓▓▓
-G  ░░░░░░░░░░▓
-H  ░░░░░░░░░░░▓▓
-I  ░░░░░░░░░░░░░▓▓
-J  ░░░░░░░░░░░░░░░▓
-K  ░░░░░░░░░░░░░░░░▓
-   1  2  3  4  5  6  7  8  9 10 11 12 13 14 15 16  (sessions)
+A   ▓
+B   ░▓
+C   ░░▓
+D   ░░░▓▓▓
+D'  ░░░░░░▓▓
+E   ░░░░░░░░▓▓
+F   ░░░░░░░░░░▓▓▓
+G   ░░░░░░░░░░░░░▓
+H   ░░░░░░░░░░░░░░▓▓
+I   ░░░░░░░░░░░░░░░░▓▓
+J   ░░░░░░░░░░░░░░░░░░▓
+K   ░░░░░░░░░░░░░░░░░░░▓
+    1  2  3  4  5  6  7  8  9 10 11 12 13 14 15 16 17 18 19  (sessions)
 ```
 
-The above assumes ~1-3 sessions per phase. The roadmap is intentionally
-**dependency-respecting** (D before E, F before G, etc.) but phases B-D
-can be parallelised across two engineers (backend / frontend foundation).
+Phase D' (Bulk Table Management) runs immediately after Phase D.
+They share the same provider infrastructure.

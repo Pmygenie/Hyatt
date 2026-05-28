@@ -21,7 +21,30 @@ Each entry includes:
 
 ## Δ Entries (in chronological order)
 
-_None yet._
+### Δ-01 — Dual-mode architecture (Local + API/POS)
+
+- **Reason / customer approval**: Customer requires future POS integration
+  via two-way WebSocket sync. Architecture must support both local
+  (direct table management) and API-driven modes via a configuration flag.
+  Approved 2026-02.
+- **Flutter behaviour**: Tables are hardcoded locally; no external data source.
+- **Migration behaviour**: Provider/Strategy pattern with two implementations:
+  `LocalProvider` (Phase D, now) and `APIProvider` (future). A `table_source`
+  config flag (`"local"` | `"api"`) selects the active provider. The service
+  layer and frontend are mode-agnostic.
+- **Risk register link**: N/A (new capability, not a parity break).
+- **Full spec**: `/app/docs/21_dual_mode_architecture.md`
+
+### Δ-02 — Phase D' Bulk Table Management (CRUD + CSV/XLSX)
+
+- **Reason / customer approval**: Customer chose Option γ (CRUD + bulk
+  CSV/XLSX import). Approved 2026-02.
+- **Flutter behaviour**: Tables are hardcoded in `main.dart` (lines 107-294).
+  No runtime CRUD for regular tables.
+- **Migration behaviour**: Full CRUD on `/api/tables` + CSV/XLSX bulk import.
+  Manager-only `/admin/tables` frontend page. Deletion requires `?force=true`
+  if table status is not `available`. No audit log.
+- **Risk register link**: N/A (new capability).
 
 ## Implicit fixes (not Δ — they fix a bug that breaks parity itself)
 
