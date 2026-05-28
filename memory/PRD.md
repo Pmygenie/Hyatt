@@ -76,6 +76,7 @@ Full architecture: `/app/docs/12_react_architecture.md`,
 | 2026-01-XX | **A — Project Understanding** | `/app/docs/*.md` (22 documents) | Full analysis + migration plan for React + FastAPI + MongoDB stack |
 |             |   | `/app/memory/PRD.md`         | This file |
 | 2026-01-XX | **B — Architecture Setup** ✅ | Backend & frontend skeletons + deps + Tailwind breakpoints | See §5.1 below |
+| 2026-01-XX | **C — Database Design & Seed** ✅ | Pydantic models, repositories, idempotent seed, schema validators, indexes, 18 passing tests | See §5.2 below |
 
 ### 5.1 Phase B deliverables (detail)
 
@@ -112,6 +113,42 @@ Full architecture: `/app/docs/12_react_architecture.md`,
 - ✅ Browser screenshot at 1920×800 shows `backend-status=ok`, `version=0.1.0-phase-b` (verified via Playwright)
 - ✅ Skeleton runs under supervisor (both `backend` and `frontend` processes online)
 - ✅ No business logic introduced (per Phase B scope)
+
+### 5.2 Phase C deliverables (detail)
+
+**Models (`/app/backend/models/`)**
+- `base.py` — `PyObjectId` (BeforeValidator), `BaseDocument` with `to_mongo`/`from_mongo`, `utc_now_factory`.
+- `enums.py` — `TableStatus`, `LocationType`, `Category`, `WaitingSessionType`.
+- `tables.py` — `TableDoc` with all 19 fields from docs §04, status+version, dedup-categories validator.
+- `waiting_sessions.py` — `WaitingSessionDoc` (append-only ledger, `seconds ≥ 1`).
+- `app_state.py` — `AppStateDoc` singleton (`_id="global"`).
+
+**Repositories (`/app/backend/repositories/`)**
+- `tables_repo.py` — `count`, `get_by_code`, `list_all`, `upsert_by_code`.
+- `waiting_sessions_repo.py` — `count`, `insert`, `find_between` (optional `table_code` filter).
+- `app_state_repo.py` — `get`, `ensure_default`, `patch`.
+
+**Seed script (`scripts/seed_v1.py`)**
+- Creates 3 collections with JSON-Schema validators (per docs §14).
+- Creates indexes: `code_unique`, `status_sort`, `is_dynamic`, `categories_multikey`, `table_ts`, `ts`.
+- Seeds the **exact 177 regular tables** (verified against Flutter source extraction).
+- Seeds the singleton `app_state` with defaults.
+- Re-applies validators (`collMod`) on existing collections — safe to rerun.
+- Idempotent via `$setOnInsert` upserts.
+
+**Tests (`/app/backend/tests/`) — 18 passing**
+- `conftest.py` — isolated `*_phase_c_tests` DB, auto-dropped after each test.
+- `test_seed.py` — 8 tests: count=177, section distribution `{0:25, 1:35, 2:39, 3:41, 4:37}`, canonical codes, singleton app_state, idempotency (re-seed inserts 0), indexes present, unique-code DuplicateKeyError, schema-validator rejects bad status.
+- `test_repositories.py` — 10 tests: round-trips for tables (get/list/upsert dynamic), app_state (default/patch/idempotent), waiting_sessions (insert/range query/zero-second rejection).
+
+**Validation (Phase C exit gates — all green)**
+- ✅ `python -m scripts.seed_v1` → `tables=177  waiting_sessions=0  app_state=1`
+- ✅ Re-running seed → `0 inserted, 177 already present` (idempotent)
+- ✅ `pytest tests/` → **18 passed**
+- ✅ ruff clean across `/app/backend`
+- ✅ `GET /api/healthz` still returns 200
+- ✅ Raw Mongo inspection confirms canonical doc shape: `{ _id: ObjectId, code: 'R#012', section: 0, sort_order: 12, status: 'available', version: 0, categories: [], created_at: ..., updated_at: ... }`
+- ✅ No business endpoints added (Phase D scope)
 
 ## 6. Prioritized backlog
 

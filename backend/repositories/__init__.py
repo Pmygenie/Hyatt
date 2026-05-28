@@ -1,4 +1,10 @@
-"""Repository layer: thin wrappers over Motor collections.
+"""Repositories barrel."""
+from repositories.app_state_repo import AppStateRepository
+from repositories.tables_repo import TablesRepository
+from repositories.waiting_sessions_repo import WaitingSessionsRepository
 
-Phase B: placeholder. Implementations land in Phase C/D.
-"""
+__all__ = [
+    "AppStateRepository",
+    "TablesRepository",
+    "WaitingSessionsRepository",
+]
