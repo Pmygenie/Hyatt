@@ -1656,18 +1656,17 @@ class _RestaurantHomePageState extends State<RestaurantHomePage> {
 
     // Sort regular tables based on selected mode
     if (selectedMode == 'Waiting') {
-      // Sort by waiting time - longest waiting first
-      regularTables.sort((a, b) {
-        // Calculate waiting time in seconds for both tables
+      // Rebuild filteredTables by combining ALL tables together
+      filteredTables = [...regularTables, ...dynamicTables];
+      // Sort the combined list by waiting time
+      filteredTables.sort((a, b) {
         int aSeconds = 0;
         int bSeconds = 0;
 
-        // If waitingStartTime exists, calculate current waiting duration
         if (a.waitingStartTime != null) {
           final duration = DateTime.now().difference(a.waitingStartTime!);
           aSeconds = duration.inSeconds;
         } else if (a.waitingTime != null) {
-          // Fallback to parsing waitingTime string
           aSeconds = parseWaitingTimeToSeconds(a.waitingTime);
         }
 
@@ -1675,7 +1674,6 @@ class _RestaurantHomePageState extends State<RestaurantHomePage> {
           final duration = DateTime.now().difference(b.waitingStartTime!);
           bSeconds = duration.inSeconds;
         } else if (b.waitingTime != null) {
-          // Fallback to parsing waitingTime string
           bSeconds = parseWaitingTimeToSeconds(b.waitingTime);
         }
 
@@ -1684,8 +1682,11 @@ class _RestaurantHomePageState extends State<RestaurantHomePage> {
           return bSeconds.compareTo(aSeconds);
         }
 
-        // If same waiting time, sort by ID
-        return extractNumber(a.id).compareTo(extractNumber(b.id));
+        // If same waiting time, sort by ID (use extractNumber for numeric IDs, string for dynamic)
+        if (!a.isDynamic && !b.isDynamic) {
+          return extractNumber(a.id).compareTo(extractNumber(b.id));
+        }
+        return a.id.compareTo(b.id);
       });
     } else if (selectedMode == 'Not Arrived') {
       regularTables.sort((a, b) {
