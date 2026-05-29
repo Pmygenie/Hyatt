@@ -64,9 +64,14 @@ None. Phase D is complete. Phase D' is next.
 ## Pending Work (Immediate)
 
 ### Phase D' — Bulk Table Management
-- CRUD endpoints on `/api/tables`
-- CSV/XLSX bulk import endpoint
-- Deletion guard (`?force=true`)
+- CRUD endpoints on `/api/tables` for **permanent tables only**
+  - `POST` (create): accepts `code`, `section`, `sort_order` only
+  - `PUT` (update): accepts `section`, `sort_order` only
+  - `DELETE`: with `?force=true` deletion guard
+  - `is_dynamic` and `categories` are EXCLUDED from CRUD payloads
+    (is_dynamic is operational — hostess creates dynamic tables during service;
+    categories are per-session — hostess assigns before each breakfast)
+- CSV/XLSX bulk import endpoint (columns: `code`, `section`, `sort_order`)
 - Manager-only `/admin/tables` frontend page
 
 ### Phase E — Frontend Foundation
@@ -85,6 +90,7 @@ None. Phase D is complete. Phase D' is next.
 5. Mode tab + search query are client-only state
 6. `ensure_utc()` must be used when comparing Mongo datetimes with `now_utc()`
 7. Categories bypass the provider (direct repo) — they're metadata, not state transitions
+8. **Phase D' design boundary**: Admin CRUD/import creates permanent tables only (`is_dynamic=false`, `categories=[]`). `is_dynamic` and `categories` are NOT part of admin payloads. Dynamic tables = hostess operational flow (Phase D `POST /api/tables` with `name`). Categories = hostess pre-breakfast flow (Phase D `POST /api/tables/categories/bulk`).
 
 ---
 

@@ -80,7 +80,7 @@
 - [x] Phase B — Architecture setup
 - [x] Phase C — Database design & seed
 - [x] Phase D — Core table mutators API + Provider pattern
-- [ ] Phase D' — Bulk table management (CRUD + CSV/XLSX)
+- [ ] Phase D' — Bulk table management (CRUD + CSV/XLSX, permanent tables only; `is_dynamic` and `categories` excluded from payloads)
 - [ ] Phase E — React foundation: read-only grid
 
 ### P1 — After grid parity

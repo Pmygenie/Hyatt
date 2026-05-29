@@ -38,12 +38,21 @@ Each entry includes:
 ### Δ-02 — Phase D' Bulk Table Management (CRUD + CSV/XLSX)
 
 - **Reason / customer approval**: Customer chose Option γ (CRUD + bulk
-  CSV/XLSX import). Approved 2026-02.
+  CSV/XLSX import). Approved 2026-02. Design refined 2026-05.
 - **Flutter behaviour**: Tables are hardcoded in `main.dart` (lines 107-294).
   No runtime CRUD for regular tables.
 - **Migration behaviour**: Full CRUD on `/api/tables` + CSV/XLSX bulk import.
   Manager-only `/admin/tables` frontend page. Deletion requires `?force=true`
   if table status is not `available`. No audit log.
+  **Design refinement (2026-05)**: `is_dynamic` and `categories` are excluded
+  from the CRUD/import payloads. Rationale: admin CRUD creates permanent
+  tables only (`is_dynamic` is always `false`); dynamic tables are an
+  operational concept (hostess creates them during service via the "+ Add
+  Extra Table" flow). Categories are per-session data (hostess assigns
+  before each breakfast, cleared on reset); they don't belong in a
+  floor-plan import. Both fields retain their existing write paths
+  (Phase D's `POST /api/tables` for dynamic creation, Phase D's
+  `POST /api/tables/categories/bulk` for category tagging).
 - **Risk register link**: N/A (new capability).
 
 ### Δ-03 — Documentation hierarchy standardization

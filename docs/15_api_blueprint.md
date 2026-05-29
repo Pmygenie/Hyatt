@@ -196,7 +196,11 @@ GET /api/reports/day-wise/export?from=...&to=...&format=xlsx|csv|pdf
 
 ### 3.8 Tables — CRUD (Phase D')
 
-Full CRUD for table management. Used by the manager-only `/admin/tables` page.
+Full CRUD for **permanent** table management. Used by the manager-only
+`/admin/tables` page. Creates only permanent tables (`is_dynamic=false`,
+`categories=[]`). Dynamic tables are created exclusively via the hostess
+operational flow (§3.5). Categories are assigned exclusively via the
+pre-breakfast tagging flow (§3.6).
 
 ```
 POST /api/tables
@@ -204,9 +208,9 @@ POST /api/tables
     code: string,                    // REQUIRED, unique
     section?: number | null,         // 0..4
     sort_order?: number | null,
-    is_dynamic?: boolean,            // default false
-    categories?: Category[]          // default []
   }
+   # Always creates: is_dynamic=false, categories=[], status=available, version=0
+   # is_dynamic and categories are NOT accepted in admin creation payload
                                      -> 201 Table
                                      -> 409 if code already exists
 
@@ -216,8 +220,9 @@ PUT /api/tables/{code}
   body: {
     section?: number | null,
     sort_order?: number | null,
-    categories?: Category[]
   }
+   # Only metadata fields are updatable. status, version, is_dynamic,
+   # categories, guest fields, and timing fields cannot be changed via PUT.
                                      -> 200 Table
                                      -> 404 if not found
 
@@ -234,8 +239,19 @@ POST /api/tables/bulk-import
   Content-Type: multipart/form-data
   body: file (CSV or XLSX)
    # Required columns: code
-   # Optional columns: section, sort_order, is_dynamic, categories
-   # Behaviour: upsert by code (existing tables updated, new ones created)
+   # Optional columns: section, sort_order
+   # NOT accepted: is_dynamic (always false), categories (always [])
+   #
+   # Rationale: Bulk import is an administrative/setup tool for permanent
+   # tables. is_dynamic is an operational concept (hostess creates temporary
+   # tables during service). categories are per-session data (hostess assigns
+   # before each breakfast, cleared on reset). Neither belongs in a floor-plan
+   # import.
+   #
+   # Behaviour: upsert by code
+   #   - New code: insert as permanent table (is_dynamic=false, status=available)
+   #   - Existing code: update section + sort_order ONLY
+   #     (status, version, categories, guest fields, timing — NEVER overwritten)
                                      -> 200 {
                                         imported: number,
                                         updated: number,

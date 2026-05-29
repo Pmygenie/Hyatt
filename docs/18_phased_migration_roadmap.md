@@ -112,20 +112,28 @@ dual-mode provider architecture (see `/app/docs/21_dual_mode_architecture.md`).
 
 ## Phase D' — Bulk Table Management (CRUD + CSV/XLSX Import)
 
-**Goal:** managers can create, update, delete, and bulk-import tables.
+**Goal:** managers can create, update, delete, and bulk-import **permanent** tables.
+
+**Design principle:** Admin CRUD manages the restaurant's physical floor plan
+(permanent tables). Operational/session-level concerns are excluded:
+- `is_dynamic` — always `false` in admin CRUD (dynamic tables are created
+  by the hostess during service via Phase D's add-dynamic flow)
+- `categories` — always `[]` in admin CRUD (categories are per-session data
+  assigned by the hostess before each breakfast via Phase D's bulk-category flow)
 
 **Deliverables**
 
 *Backend:*
 - CRUD endpoints on `/api/tables`:
-  - `POST /api/tables` — create single table (already in Phase D for dynamic).
-  - `GET /api/tables/{code}` — read single table.
-  - `PUT /api/tables/{code}` — update table metadata.
+  - `POST /api/tables` — create single permanent table (code, section, sort_order only).
+  - `GET /api/tables/{code}` — read single table (already exists from Phase D).
+  - `PUT /api/tables/{code}` — update table metadata (section, sort_order only).
   - `DELETE /api/tables/{code}?force=true` — delete table (only if `status == available`, or `?force=true` to override).
 - `POST /api/tables/bulk-import` — CSV/XLSX upload endpoint.
   - Accepts multipart file upload.
-  - Validates columns: `code`, `section`, `sort_order` (minimum required).
-  - Returns: `{ imported: N, skipped: N, errors: [...] }`.
+  - Accepted columns: `code` (required), `section`, `sort_order`.
+  - `is_dynamic` and `categories` columns are NOT accepted.
+  - Returns: `{ imported: N, updated: N, skipped: N, errors: [...] }`.
 - `services/bulk_import_service.py` — parsing + validation + upsert logic.
 
 *Frontend:*
