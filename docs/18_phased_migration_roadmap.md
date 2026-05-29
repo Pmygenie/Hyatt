@@ -162,22 +162,41 @@ dual-mode provider architecture (see `/app/docs/21_dual_mode_architecture.md`).
 ## Phase E — Frontend Foundation
 
 **Goal:** the React app boots, lists tables from the API, and renders the
-read-only grid with sections + NR.
+read-only grid with sections + NR, with correct card designs and category
+color coding matching the Flutter app exactly.
 
 **Deliverables**
 - Zustand store skeleton.
 - TanStack Query wiring (`useTables`, `useAppState`).
 - `<AppShell>`, `<AppBar>`, `<TableGrid>`, `<SectionGrid>`,
   `<DottedDivider>`, `<TableCard>` (read-only).
-- Responsive helpers (`utils/responsive.ts`) per §09.
+- Responsive helpers (`utils/responsive.js`) per §09.
 - Status-based rendering (`<AvailableCard>` / `<ReservedCard>` /
-  `<OccupiedCard>`).
-- Category dots on cards.
+  `<OccupiedCard>`) matching Flutter card format exactly.
+- Category-aware card coloring (background tint + border + dots).
+- `<CategoryDots>` component (vertical dots beside code badge).
+
+**Card design spec (no-category state):**
+- All three states share the same grey palette: bg `#F5F5F5`, border `#E0E0E0`.
+- Available: code badge (pill `#D0D0D0`) + "+" icon (circle `#BDBDBD`, white plus).
+- Reserved: header (👥 count + reservation time) + table_number + location +
+  code badge + waiting time + "Waiting" bar (black `#000` bg, white text).
+- Occupied: header (👥 count + elapsed min) + table_number + location +
+  code badge + "Clear" bar (grey `#888` bg, white text).
+- Badge, "+", text, "Waiting" bar, "Clear" bar colors NEVER change with categories.
+
+**Category color spec:**
+- VIP: bg `#C8E6C9`, border `#4CAF50`, dot green.
+- Email: bg `#FFE0B2`, border `#FF9800`, dot orange.
+- Complain: bg `#FFF9C4`, border `#FFEB3B`, dot yellow.
+- Priority: VIP > Email > Complain (highest wins for bg/border).
+- Pre-breakfast selection: blue border `#2196F3` overrides category border.
 
 **Validation**
-- Visiting `/` shows 177 cards in 5 sections, all available.
-- Playwright takes screenshots at 6 reference sizes (§09 §9) — column
-  counts match the table.
+- Visiting `/` shows 177 cards in 5 sections, all available (grey).
+- Cards with categories show correct tinted background + colored border + dots.
+- Responsive: correct column count at 6 reference sizes (§09 §9).
+- Card aspect ratio: 1.0 landscape, 0.85 portrait.
 
 **Exit gate**
 - Visual parity check against the Flutter app on iPad landscape +

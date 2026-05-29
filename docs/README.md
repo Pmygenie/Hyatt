@@ -51,6 +51,7 @@ They are the source of truth for technical implementation.
 | 16 | [Timer strategy](./16_realtime_timer_strategy.md) | Client timers + REST polling | Real-time approach |
 | 17 | [Auth strategy](./17_authentication_strategy.md) | No-auth vs JWT options (deferred) | Auth design |
 | 21 | [Dual-mode architecture](./21_dual_mode_architecture.md) | Local + API/POS provider pattern | Dual-mode design |
+| 22 | [Card design spec](./22_card_design_spec.md) | Card layouts, colors, category coding | Card visual design |
 
 ---
 
@@ -77,7 +78,7 @@ They are the source of truth for technical implementation.
 | If you need to... | Read these |
 |-------------------|-----------|
 | Implement a backend endpoint | `15_api_blueprint.md` + `13_python_backend_architecture.md` + `03_table_state_machine.md` |
-| Implement a frontend component | `12_react_architecture.md` + `20_component_mapping.md` + `09_responsive_ui.md` |
+| Implement a frontend component | `12_react_architecture.md` + `20_component_mapping.md` + `09_responsive_ui.md` + `22_card_design_spec.md` |
 | Set up or modify the DB | `14_mongodb_schema.md` + `07_persistence_storage.md` |
 | Understand a business workflow | `02_business_workflows.md` + `03_table_state_machine.md` |
 | Plan next phase | `18_phased_migration_roadmap.md` + `/app/memory/AGENT_HANDOFF.md` |

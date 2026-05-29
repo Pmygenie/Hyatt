@@ -87,7 +87,7 @@
 - [x] Phase C — Database design & seed
 - [x] Phase D — Core table mutators API + Provider pattern
 - [x] Phase D' — Bulk table management (CRUD + CSV/XLSX, permanent tables only)
-- [ ] Phase E — React foundation: read-only grid
+- [ ] Phase E — React foundation: read-only grid + card designs + category colors (spec: docs/22)
 
 ### P1 — After grid parity
 - [ ] Phase F — Reservation & seating workflow UI

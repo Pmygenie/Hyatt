@@ -49,18 +49,37 @@ counterpart. During code review, every PR can be checked against this table.
 
 | Flutter | React |
 |--------|-------|
-| `_buildTableCard` (line 2112) | `<TableCard code={…} />` (router) |
-| Category dots stack (line 2208-2249) | `<CategoryDots categories={…} />` |
-| Selection blue border / category-tinted background | className conditional in `<TableCard>` |
-| `_buildAvailableCard` (line 2555) | `<AvailableCard table={…} />` |
-| Available card "+" icon | `<Plus />` from lucide-react |
-| `_buildReservedCard` (line 2403) | `<ReservedCard table={…} />` |
-| Reserved card waiting time | `useWaitingDisplay(t.waitingStartTime)` |
-| `_buildOccupiedCard` (line 2258) | `<OccupiedCard table={…} />` |
-| Occupied card elapsed minutes | `useElapsedDisplay(t.occupiedTime)` |
-| `_buildBottomButtons` (line 2892) | `<CardFooterActions table={…} />` (inline Clear for occupied, "Waiting" badge for reserved) |
-| Person icon + count | `<UserIcon /> {(adult ?? 0) + (children ?? 0)}` |
-| Comment indicator | `<MessageSquareIcon />` shown when `t.comments` truthy |
+| `_buildTableCard` (line 2112) | `<TableCard code={…} />` (router + category color logic) |
+| Category dots stack (line 2208-2249) | `<CategoryDots categories={…} />` (vertical beside code badge) |
+| Category-tinted background (20% opacity) | `getCardColors(categories)` → background + border |
+| Category priority: VIP > Email > Complain | Highest-priority category sets card bg/border color |
+| Selection blue border / category-tinted background | className conditional in `<TableCard>` (blue `#2196F3` overrides) |
+| `_buildAvailableCard` (line 2555) | `<AvailableCard table={…} />` — code badge pill + "+" icon |
+| Available card "+" icon | Circle `#BDBDBD`, white `<Plus />` from lucide-react |
+| `_buildReservedCard` (line 2403) | `<ReservedCard table={…} />` — guest info + timer + "Waiting" bar |
+| Reserved "Waiting" label (black bg) | `<div>` with `#000000` bg, `#FFFFFF` text |
+| Reserved card waiting time | Computed from `waitingStartTime` (display only in Phase E; live timer in Phase G) |
+| `_buildOccupiedCard` (line 2258) | `<OccupiedCard table={…} />` — guest info + elapsed + "Clear" bar |
+| Occupied "Clear" button (grey bg) | `<div>` with `#888888` bg, `#FFFFFF` text |
+| Occupied card elapsed minutes | Computed from `occupiedTime` |
+| `_buildBottomButtons` (line 2892) | Inline in `<ReservedCard>` / `<OccupiedCard>` |
+| Person icon + count | `<Users />` icon + `{(adult ?? 0) + (children ?? 0)}` |
+| Comment indicator | `<MessageSquare />` shown when `t.comments` truthy |
+| No-category card: grey bg `#F5F5F5`, border `#E0E0E0` | Default card styling |
+| Code badge pill: grey `#D0D0D0` | Badge styling — NEVER changes with categories |
+| All card text: dark grey `#424242` | Text color — NEVER changes with categories |
+
+### 4.1 Category color mapping
+
+| Category | Dot color | Card background (tint) | Card border |
+|----------|-----------|----------------------|-------------|
+| VIP | `#4CAF50` green | `#C8E6C9` | `#4CAF50` |
+| Email | `#FF9800` orange | `#FFE0B2` | `#FF9800` |
+| Complain | `#FFEB3B` yellow | `#FFF9C4` | `#FFEB3B` |
+
+Priority for multi-category: VIP > Email > Complain (highest wins bg/border).
+Dots: one per assigned category, stacked vertically beside the code badge,
+always in priority order (green top, orange middle, yellow bottom).
 
 ## 5. Dialog (modal)
 

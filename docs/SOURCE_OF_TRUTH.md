@@ -94,6 +94,7 @@ TIER 4 — REFERENCE (stable, long-term)
 | `16_realtime_timer_strategy.md` | Timer and polling strategy |
 | `17_authentication_strategy.md` | Auth options (deferred) |
 | `21_dual_mode_architecture.md` | Local vs API/POS dual-mode provider pattern |
+| `22_card_design_spec.md` | Card layouts, colors, category color coding, visual parity spec |
 | **Does NOT contain** | Implementation progress, task status, operational state |
 | **Updated when** | Architecture decisions change, new patterns introduced |
 | **Source of truth for** | Technical design, module responsibilities, API contracts, DB schema |
@@ -127,6 +128,7 @@ TIER 4 — REFERENCE (stable, long-term)
 | What is the DB schema? | `docs/14_mongodb_schema.md` |
 | What is the backend architecture? | `docs/13_python_backend_architecture.md` |
 | What is the frontend architecture? | `docs/12_react_architecture.md` |
+| What should cards look like? | `docs/22_card_design_spec.md` |
 | How does dual-mode work? | `docs/21_dual_mode_architecture.md` |
 | What are the migration phases? | `docs/18_phased_migration_roadmap.md` |
 | What phase are we in? | `AGENT_HANDOFF.md` |

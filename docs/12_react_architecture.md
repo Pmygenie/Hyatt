@@ -141,7 +141,11 @@
 - Subscribes to `state.tables[code]` and `state.tick`.
 - Renders one of `<AvailableCard>` / `<ReservedCard>` / `<OccupiedCard>`
   based on status.
-- Overlays `<CategoryDots categories={t.categories} />` on the right.
+- Applies **category-aware colors** to card background and border:
+  - No category: `#F5F5F5` background, `#E0E0E0` border.
+  - Priority: VIP (green) > Email (orange) > Complain (yellow).
+  - Highest-priority category determines card background tint and border color.
+- Overlays `<CategoryDots categories={t.categories} />` beside the code badge.
 - `onClick`:
   - If `!breakfastStarted && status == "available"` → toggle multi-select.
   - If `breakfastStarted` → open `<TableDialog code={code} />`.

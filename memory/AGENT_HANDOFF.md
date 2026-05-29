@@ -70,8 +70,17 @@ None. Phase D' is complete. Phase E (Frontend Foundation) is next.
 - TanStack Query wiring (`useTables`, `useAppState`)
 - `<AppShell>`, `<AppBar>`, `<TableGrid>`, `<SectionGrid>`, `<DottedDivider>`, `<TableCard>` (read-only)
 - Responsive helpers per docs/09
-- Status-based rendering (Available/Reserved/Occupied cards)
-- Category dots on cards
+- Status-based card rendering matching Flutter exactly (see docs/22_card_design_spec.md):
+  - Available: grey bg, code badge pill (#D0D0D0) + "+" icon circle (#BDBDBD)
+  - Reserved: grey bg, guest info + timer + "Waiting" bar (black #000)
+  - Occupied: grey bg, guest info + elapsed + "Clear" bar (grey #888)
+- Category-aware card coloring:
+  - VIP → green tint #C8E6C9 + green border #4CAF50 + green dot
+  - Email → orange tint #FFE0B2 + orange border #FF9800 + orange dot
+  - Complain → yellow tint #FFF9C4 + yellow border #FFEB3B + yellow dot
+  - Priority: VIP > Email > Complain (highest wins bg/border)
+  - Badge, "+", text, bars NEVER change with categories
+- Category dots beside code badge (vertical stack, priority order)
 
 ### Phase F — Reservation & Seating Workflow (UI)
 - `<TableDialog>` with 6 forms
@@ -93,6 +102,7 @@ None. Phase D' is complete. Phase E (Frontend Foundation) is next.
 7. Categories bypass the provider (direct repo) — they're metadata, not state transitions
 8. **Phase D' design boundary**: Admin CRUD/import creates permanent tables only. `is_dynamic` and `categories` are NOT part of admin payloads. Dynamic tables = hostess operational flow. Categories = hostess pre-breakfast flow.
 9. Dynamic table creation route is `POST /api/tables/dynamic` (not `POST /api/tables`)
+10. **Card design**: Badge (#D0D0D0), "+" icon (#BDBDBD), all text (#424242), "Waiting" bar (#000), "Clear" bar (#888) NEVER change color with categories. Only card background and border change. Full spec: `/app/docs/22_card_design_spec.md`.
 
 ---
 

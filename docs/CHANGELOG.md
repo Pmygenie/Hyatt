@@ -96,3 +96,16 @@ traceability but not counted as Δ.
   semantics.
 
 (End of file. New entries appended below.)
+
+### Δ-04 — Card design specification (colors and category coding)
+
+- **Reason / customer approval**: Customer provided Flutter reference
+  screenshots and specified exact card format, color coding, and category
+  priority rules. Approved 2026-05.
+- **Flutter behaviour**: Cards use a grey palette when no category is assigned.
+  Category assignment tints the card background and adds a colored border
+  (priority: VIP green > Email orange > Complain yellow). Internal elements
+  (badge, "+", text, "Waiting" bar, "Clear" bar) never change color.
+- **Migration behaviour**: Exact parity. Full spec in
+  `/app/docs/22_card_design_spec.md`.
+- **Risk register link**: N/A (visual parity, no behaviour change).
