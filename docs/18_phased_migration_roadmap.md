@@ -1,0 +1,335 @@
+# 18 — Phased Migration Roadmap
+
+> The migration is **incremental**. The Flutter app remains the source of
+> truth until cutover (end of Phase J). Each phase has clear deliverables,
+> validation checkpoints, and an exit gate.
+
+## Phase A — Project Understanding ✅ (this phase)
+
+**Status:** COMPLETE upon user approval of `/app/docs/`.
+
+**Deliverables**
+- This entire `/app/docs/` documentation set (~22 files).
+- User decisions captured (intake §1 of `README.md`).
+- Risk register (§11).
+- Approval gate.
+
+**Exit gate**
+- ✅ User approves Phase 1 docs to proceed to Phase B.
+- ✅ Any additional questions from the user are documented as Δ tickets.
+
+---
+
+## Phase B — Architecture Setup
+
+**Goal:** lay down the empty project structure so subsequent phases ship
+code into pre-defined buckets.
+
+**Deliverables**
+- `/app/backend/server.py` minimal FastAPI app with `GET /api/healthz`.
+- `/app/backend/{core,models,repositories,services,routers,scripts}/__init__.py`.
+- `/app/frontend/src/{api,store,hooks,utils,pages,components}` empty
+  folders + index files.
+- Tailwind config extended for custom breakpoints (§09).
+- ESLint + Prettier + Ruff configured.
+- `package.json` deps installed (`zustand`, `@tanstack/react-query`,
+  `react-router-dom`, `react-hook-form`, `zod`, `axios`).
+- `requirements.txt` deps (`fastapi`, `motor`, `pydantic-settings`,
+  `openpyxl`, `reportlab`, `python-dateutil`).
+
+**Validation**
+- `curl ${API}/api/healthz` returns `200`.
+- `yarn build` succeeds with no errors.
+
+**Exit gate**
+- Skeleton runs locally under supervisor; no business logic.
+
+---
+
+## Phase C — Database Design (& seed script)
+
+**Goal:** the persistence layer is live.
+
+**Deliverables**
+- `scripts/seed_v1.py` writes 177 tables + singleton `app_state`,
+  idempotent.
+- Schema validators + indexes per §14.
+- `core/db.py` with Motor client.
+- `BaseDocument` + `PyObjectId` in `models/base.py`.
+- `repositories/*.py` for `tables`, `app_state`, `waiting_sessions`.
+
+**Validation**
+- `python -m backend.scripts.seed_v1` → MongoDB has 177 tables, 1 app_state
+  doc, no waiting_sessions.
+- Re-running the seed is a no-op (idempotent).
+- `db.tables.count_documents({})` = 177.
+
+**Exit gate**
+- Seeded DB available; repositories pass round-trip unit tests.
+
+---
+
+## Phase D — Core Table Management API + Provider Pattern
+
+**Goal:** all mutators except categories work end-to-end, built on the
+dual-mode provider architecture (see `/app/docs/21_dual_mode_architecture.md`).
+
+**Deliverables**
+
+*Provider layer (dual-mode foundation):*
+- `providers/base.py` — `TableProvider` protocol (abstract interface).
+- `providers/local_provider.py` — `LocalProvider` implementation (direct MongoDB).
+- Provider resolution wired into FastAPI dependency injection.
+- `table_source` config flag added (default: `"local"`).
+
+*Service layer (mode-agnostic):*
+- `services/tables_service.py` — state-machine mutators (reserve, assign,
+  close, clear, reassign, reserve_from_occupied, add_dynamic). Talks ONLY
+  to the provider interface, never to MongoDB directly.
+- `services/app_state_service.py` — get, patch, start_breakfast, reset.
+
+*Router layer:*
+- `routers/tables.py` — endpoints from §15 §3.4 + §3.5.
+- `routers/app_state.py` — endpoints from §15 §3.2.
+- Optimistic CC via `version` field on all mutators.
+
+*Tests:*
+- `tests/test_state_machine.py` — state-machine matrix (happy path + 409).
+- `tests/test_provider.py` — LocalProvider unit tests.
+
+**Validation**
+- All 7 mutators tested for happy path + wrong-state 409.
+- `POST /api/app/reset` preserves `waiting_sessions`.
+- `POST /api/tables/{code}/assign` writes a `waiting_sessions` doc when
+  previous status was `reserved`.
+- Provider interface is cleanly separated — service never imports Motor.
+
+**Exit gate**
+- Backend test suite green (pytest).
+- Adding a new provider implementation requires zero changes to services/routers.
+
+---
+
+## Phase D' — Bulk Table Management (CRUD + CSV/XLSX Import)
+
+**Goal:** managers can create, update, delete, and bulk-import tables.
+
+**Deliverables**
+
+*Backend:*
+- CRUD endpoints on `/api/tables`:
+  - `POST /api/tables` — create single table (already in Phase D for dynamic).
+  - `GET /api/tables/{code}` — read single table.
+  - `PUT /api/tables/{code}` — update table metadata.
+  - `DELETE /api/tables/{code}?force=true` — delete table (only if `status == available`, or `?force=true` to override).
+- `POST /api/tables/bulk-import` — CSV/XLSX upload endpoint.
+  - Accepts multipart file upload.
+  - Validates columns: `code`, `section`, `sort_order` (minimum required).
+  - Returns: `{ imported: N, skipped: N, errors: [...] }`.
+- `services/bulk_import_service.py` — parsing + validation + upsert logic.
+
+*Frontend:*
+- Manager-only `/admin/tables` page:
+  - Table list with search/filter.
+  - Add single table form.
+  - Edit table inline or via modal.
+  - Delete with confirmation (shows force-delete warning if not available).
+  - Bulk import: file upload widget with drag-and-drop.
+  - Import preview + error display before commit.
+- No audit log (per customer decision).
+
+**Validation**
+- CRUD operations tested via pytest.
+- CSV import with valid/invalid data tested.
+- XLSX import tested.
+- Deletion guard (`force=true`) tested.
+- Frontend: Playwright test for upload + preview + commit flow.
+
+**Exit gate**
+- Manager can upload a 200-row XLSX and see all tables in the grid.
+- Deleting an occupied table without `?force=true` returns 409.
+
+---
+
+## Phase E — Frontend Foundation
+
+**Goal:** the React app boots, lists tables from the API, and renders the
+read-only grid with sections + NR.
+
+**Deliverables**
+- Zustand store skeleton.
+- TanStack Query wiring (`useTables`, `useAppState`).
+- `<AppShell>`, `<AppBar>`, `<TableGrid>`, `<SectionGrid>`,
+  `<DottedDivider>`, `<TableCard>` (read-only).
+- Responsive helpers (`utils/responsive.ts`) per §09.
+- Status-based rendering (`<AvailableCard>` / `<ReservedCard>` /
+  `<OccupiedCard>`).
+- Category dots on cards.
+
+**Validation**
+- Visiting `/` shows 177 cards in 5 sections, all available.
+- Playwright takes screenshots at 6 reference sizes (§09 §9) — column
+  counts match the table.
+
+**Exit gate**
+- Visual parity check against the Flutter app on iPad landscape +
+  iPhone portrait.
+
+---
+
+## Phase F — Reservation & Seating Workflow (UI)
+
+**Goal:** all dialogs work; the full state machine round-trips.
+
+**Deliverables**
+- `<TableDialog>` shell + 6 forms (Reserve/Assign/Close/Clear/Reassign/
+  Reserve-from-Occupied).
+- `<AddDynamicTableDialog>`.
+- Optimistic-update mutations + 409 handling toast.
+- Inline "Clear" button on occupied cards.
+- `<CategoryMultiSelectPanel>` (pre-breakfast tagging).
+- `<ResetButton>` confirmation flow.
+
+**Validation**
+- Playwright suite walks every transition in §03 §3.
+
+**Exit gate**
+- Hostess can do a full breakfast service in the React app.
+
+---
+
+## Phase G — Timers & State Sync
+
+**Goal:** the cosmetic ticker + the 10s polling are in place.
+
+**Deliverables**
+- `<TimerProvider>` mounting one `setInterval(1000)`.
+- Card-level `useMemo` for elapsed/waiting display strings.
+- `refetchInterval: 10_000` on `useTables`.
+- `refetchOnWindowFocus: true`.
+
+**Validation**
+- A reserved card visibly counts up second by second.
+- Reloading the page continues the timer from the persisted start.
+- Two browser tabs converge within ~12s.
+
+**Exit gate**
+- No visible UI jank with 200 cards on a mid-range tablet.
+
+---
+
+## Phase H — Search, Filtering & Categories
+
+**Goal:** all three filter dimensions and the bulk-categories endpoint work
+exactly per §06.
+
+**Deliverables**
+- `<SearchField>` (desktop + expanding mobile).
+- `<CategoryFilterChips>` (compact in AppBar, full on mobile).
+- `useFilteredTables()` memoised selector.
+- `POST /api/tables/categories/bulk`.
+- `services/categories_service.py`.
+
+**Validation**
+- The 9 test cases listed in §06 §9 all pass.
+
+**Exit gate**
+- Hostess can replicate any filter view from the Flutter app.
+
+---
+
+## Phase I — Reports & Export
+
+**Goal:** the report screen + 3 export formats.
+
+**Deliverables**
+- `/api/reports/{current-date,day-wise}` GETs.
+- `/api/reports/.../export?format={xlsx,csv,pdf}`.
+- `<ReportPage>` with 2 tabs.
+- `<DateRangePicker>` with cross-validation.
+- `<SummaryCards>` (Avg / Max / Min).
+- `<CurrentDateTable>`, `<DayWiseTable>`.
+- `<ExportButtons>`.
+
+**Validation**
+- Seed 50 sessions; verify the report sums correctly.
+- Open the generated XLSX in LibreOffice; verify orange Room cells + blank
+  gap rows + indented session rows.
+- CSV opens cleanly in Excel.
+- PDF renders a clean A4 layout.
+
+**Exit gate**
+- Report data exactly matches a hand-calculated reference.
+
+---
+
+## Phase J — Testing & Validation
+
+**Goal:** automated tests block any regression.
+
+**Deliverables**
+- Backend `pytest` suite covering every endpoint + every transition.
+- Frontend `vitest` unit tests for `formatRoomId`, filtering, time
+  formatting.
+- Playwright E2E suite covering 12 critical user journeys.
+- CI checklist in `/app/docs/CI.md`.
+
+**Validation**
+- All tests green in CI.
+- Manual UAT with the hostess team on staging.
+
+**Exit gate**
+- < 1 critical bug open; user signs off.
+
+---
+
+## Phase K — Deployment Preparation
+
+**Goal:** the platform's "Save to GitHub" + native deployment workflow is
+ready.
+
+**Deliverables**
+- Production `.env.example` (no secrets committed).
+- Mongo backup/restore drill documented.
+- Smoke-test playbook (manual + automated).
+- Rollback plan: keep Flutter APK available for 4 weeks post-cutover.
+
+**Validation**
+- Deploy to staging; cypress smoke pass.
+- Deploy to prod via the platform's native deployment.
+
+**Exit gate**
+- Live in production with sub-1% error rate over 7 days.
+
+---
+
+## Cross-phase artefacts
+
+| Artefact | Maintained from phase |
+|---------|----------------------|
+| `/app/memory/PRD.md` | A onwards (this finish) |
+| `/app/docs/CHANGELOG.md` | B onwards (Δ log) |
+| `/app/docs/CI.md` | J |
+| `/app/docs/runbook.md` | K |
+| `/app/memory/test_credentials.md` | only if auth Option B |
+
+## Roadmap Gantt sketch (informational)
+
+```
+A   ▓
+B   ░▓
+C   ░░▓
+D   ░░░▓▓▓
+D'  ░░░░░░▓▓
+E   ░░░░░░░░▓▓
+F   ░░░░░░░░░░▓▓▓
+G   ░░░░░░░░░░░░░▓
+H   ░░░░░░░░░░░░░░▓▓
+I   ░░░░░░░░░░░░░░░░▓▓
+J   ░░░░░░░░░░░░░░░░░░▓
+K   ░░░░░░░░░░░░░░░░░░░▓
+    1  2  3  4  5  6  7  8  9 10 11 12 13 14 15 16 17 18 19  (sessions)
+```
+
+Phase D' (Bulk Table Management) runs immediately after Phase D.
+They share the same provider infrastructure.
