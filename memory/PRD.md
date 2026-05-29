@@ -61,6 +61,7 @@
 | 2026-05-29 | D | Provider layer + Service layer + Router layer (14 endpoints) |
 | 2026-05-29 | D' | CRUD (create/update/delete) + CSV/XLSX bulk import (4 new endpoints) |
 | 2026-05-29 | E | **Frontend foundation: read-only grid + card designs + category colors** |
+| 2026-05-29 | F | **Reservation & seating workflow UI: 3 dialog variants + dynamic table creation + category multi-select + lifecycle controls** |
 
 ### Phase E Details:
 - Zustand store + TanStack Query wiring (useTables, useAppState)
@@ -71,6 +72,34 @@
 - CategoryDots component (vertical dots beside code badge)
 - Responsive grid: 2-14 columns based on viewport + orientation
 - Card design spec documented in docs/22_card_design_spec.md
+
+### Phase F Details:
+- **TableDialog shell** + 3 status-specific forms (AvailableForm, ReservedForm, OccupiedForm)
+  - Header: "Room Number" label + table `code` (top-left), close icon (top-right)
+  - Body fields: Table Number, Adult, Children, (Comment when relevant), Location radio (Indoor/Outdoor)
+  - Reserved/Occupied dialogs **pre-fill** with current reservation data (decision #2)
+  - Reserve-from-Occupied behaves as **same-party edit** (decision #3)
+  - Comment field is **single-line input** (decision #1)
+- **Card click handlers**:
+  - Pre-breakfast tap → toggle selection (blue `#2196F3` border overrides category border)
+  - Post-breakfast tap → open status-aware TableDialog
+  - Inline `Clear` button on OccupiedCard → direct clear mutation (no dialog)
+- **CategoryMultiSelectPanel** (pre-breakfast):
+  - Mounts when `selectedCodes.length > 0` AND `breakfast_started === false`
+  - Tristate checkboxes for VIP/Email/Complain (checked iff every selected table has it; indeterminate otherwise)
+  - Single bulk API call per toggle: `POST /api/tables/categories/bulk`
+- **AddDynamicTableDialog** + "+ Add Extra Table" footer button
+  - Visibility: breakfast started AND no filters active (Phase H filters not yet active)
+  - Empty input → backend assigns `WC-{N+1}` (PRD #7)
+  - Custom names supported (e.g., `Bar-1`, `Table Smith`)
+- **Lifecycle controls** in AppBar:
+  - `StartBreakfastButton` (yellow) → `POST /api/app/start-breakfast`
+  - `ResetButton` (with AlertDialog confirm) → `POST /api/app/reset`; copy clarifies "Reports remain intact" (waiting_sessions preserved)
+- **Optimistic mutations** with `If-Match: <version>` header (PRD §4 optimistic CC)
+  - 409 Conflict → toast "Table state changed — refreshing" + invalidate `['tables']`
+  - Sonner toast wired globally in `App.js`
+- **Selection store** (`useSelectionStore`) — local-only client state, cleared on Start Breakfast and Reset
+- Zero backend changes (all 14 endpoints from Phase D/D' consumed as-is)
 
 ---
 
@@ -85,7 +114,7 @@
 - [x] Phase E — React foundation: read-only grid + card designs + category colors (spec: docs/22)
 
 ### P1 — After grid parity
-- [ ] Phase F — Reservation & seating workflow UI
+- [x] Phase F — Reservation & seating workflow UI
 - [ ] Phase G — Timers & state sync
 - [ ] Phase H — Search, filtering, categories
 
@@ -103,6 +132,6 @@
 
 ## 7. Next Tasks (Priority Order)
 
-1. **Phase F**: Reservation & seating dialogs (TableDialog + 6 forms + AddDynamicTableDialog)
-2. **Phase G**: Timers & state sync (1s client tick + 10s REST polling)
-3. **Phase H**: Search, filtering, categories (mode tabs + search field + filter chips)
+1. **Phase G**: Timers & state sync (1s client tick + 10s REST polling)
+2. **Phase H**: Search, filtering, categories (mode tabs + search field + filter chips)
+3. **Phase I**: Reports & export

@@ -67,6 +67,19 @@ Each entry includes:
   and short-term operational state.
 - **Risk register link**: N/A (process improvement).
 
+### Δ-04 — Card design specification (colors and category coding)
+
+- **Reason / customer approval**: Customer provided Flutter reference
+  screenshots and specified exact card format, color coding, and category
+  priority rules. Approved 2026-05.
+- **Flutter behaviour**: Cards use a grey palette when no category is assigned.
+  Category assignment tints the card background and adds a colored border
+  (priority: VIP green > Email orange > Complain yellow). Internal elements
+  (badge, "+", text, "Waiting" bar, "Clear" bar) never change color.
+- **Migration behaviour**: Exact parity. Full spec in
+  `/app/docs/22_card_design_spec.md`.
+- **Risk register link**: N/A (visual parity, no behaviour change).
+
 ## Implicit fixes (not Δ — they fix a bug that breaks parity itself)
 
 These are technical fixes to make the migration possible at all; they
@@ -97,15 +110,56 @@ traceability but not counted as Δ.
 
 (End of file. New entries appended below.)
 
-### Δ-04 — Card design specification (colors and category coding)
+### Δ-05 — Phase F dialog UI specification (locked decisions)
 
-- **Reason / customer approval**: Customer provided Flutter reference
-  screenshots and specified exact card format, color coding, and category
-  priority rules. Approved 2026-05.
-- **Flutter behaviour**: Cards use a grey palette when no category is assigned.
-  Category assignment tints the card background and adds a colored border
-  (priority: VIP green > Email orange > Complain yellow). Internal elements
-  (badge, "+", text, "Waiting" bar, "Clear" bar) never change color.
-- **Migration behaviour**: Exact parity. Full spec in
-  `/app/docs/22_card_design_spec.md`.
-- **Risk register link**: N/A (visual parity, no behaviour change).
+- **Reason / customer approval**: Customer provided dialog UX specification
+  and answered five clarification questions during Phase F kickoff.
+  Approved 2026-05-29.
+- **Flutter behaviour**: Single dialog implementation in `_TableDialogState`
+  (main.dart) routes by status with mixed inline conditionals.
+- **Migration behaviour** — locked design decisions:
+  1. **Close form comment** is a single-line `<Input>` (not multi-line textarea).
+  2. **Reserved/Occupied dialogs pre-fill** with the table's current
+     reservation data (adult, children, comments, location_type, table_number).
+  3. **Reserve-from-Occupied** is treated as a same-party edit: the form
+     pre-fills with the seated party's data so the hostess only adjusts what
+     changed. Backend behaviour unchanged (still clears `occupied_time` and
+     sets fresh `reservation_time`).
+  4. **Location** field maps to existing `location_type: "indoor" | "outdoor"`
+     enum — no backend payload change.
+  5. **"Room Number"** label in dialog header displays the table's `code`
+     (e.g. `R#012`, `T-12`). No new `room_number` field is introduced; the
+     existing free-text `table_number` payload field continues to absorb the
+     hostess's table-label entry.
+- **Risk register link**: N/A (UX specification, no behaviour change).
+- **Implementation**: `frontend/src/components/dialog/` (TableDialog +
+  AvailableForm + ReservedForm + OccupiedForm + DialogFieldGroup +
+  AddDynamicTableDialog).
+
+### Δ-06 — Optimistic concurrency via If-Match header
+
+- **Reason / customer approval**: Required by PRD §4 (optimistic CC).
+  Approved as part of Phase F implementation 2026-05-29.
+- **Flutter behaviour**: Single-device app, no concurrency concerns.
+- **Migration behaviour**: All Phase F mutations send `If-Match: <version>`
+  HTTP header carrying the table's current version. Backend already enforces
+  this in Phase D's service layer. On `409 Conflict` the frontend shows a
+  toast `"Table state changed — refreshing"` and invalidates the `['tables']`
+  query so the user sees the latest state. No silent retry — surface
+  conflicts to the hostess.
+- **Risk register link**: Mitigates R-CC-01 (concurrent multi-device edits;
+  only relevant once Mode B / API provider is added but applied uniformly).
+
+### Δ-07 — Pre-breakfast tap semantics
+
+- **Reason / customer approval**: Customer specification 2026-05-29 +
+  pre-existing Flutter parity (`docs/02_business_workflows.md §2.2`).
+- **Flutter behaviour**: Same — tap pre-breakfast toggles selection; tap
+  post-breakfast opens dialog.
+- **Migration behaviour**: Identical UX. Selection state lives in a
+  client-only Zustand store (`useSelectionStore`) and is cleared on
+  `Start Breakfast` and `Reset`. Selection blue border `#2196F3` overrides
+  category border colour while selected (background tint preserved).
+- **Risk register link**: N/A (parity).
+
+(End of file. New entries appended below.)

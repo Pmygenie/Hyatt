@@ -24,14 +24,18 @@ full-stack web application.
 | A | Project Understanding & Docs | COMPLETE |
 | B | Architecture Setup | COMPLETE |
 | C | Database Design & Seed | COMPLETE |
-| D | Core Table Management API | NOT STARTED |
-| D' | Bulk Table Management | NOT STARTED |
-| E | Frontend Foundation | NOT STARTED |
-| F-K | (see roadmap) | NOT STARTED |
+| D | Core Table Management API | COMPLETE |
+| D' | Bulk Table Management | COMPLETE |
+| E | Frontend Foundation | COMPLETE |
+| F | Reservation & Seating Workflow (UI) | COMPLETE |
+| G | Timers & State Sync | NOT STARTED |
+| H | Search, Filtering, Categories | NOT STARTED |
+| I-K | (see roadmap) | NOT STARTED |
 
-**Current state**: Phases A-C complete. Backend skeleton + DB seeded with
-177 tables. All 18 tests passing. Phase D implementation approved,
-awaiting execution.
+**Current state**: Phases A–F complete. Backend + DB + grid + dialogs +
+mutations + lifecycle controls are all live and functional. Hostess can
+run a full breakfast service in the React app. Phase G (timers + 10s
+polling) is next.
 
 ---
 

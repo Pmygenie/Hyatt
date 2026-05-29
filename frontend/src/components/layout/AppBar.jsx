@@ -1,6 +1,13 @@
 import { BarChart3 } from "lucide-react";
+import useAppStore from "@/store/useAppStore";
+import {
+  StartBreakfastButton,
+  ResetButton,
+} from "@/components/controls/LifecycleButtons";
 
 export default function AppBar() {
+  const breakfastStarted = useAppStore((s) => s.appState?.breakfast_started);
+
   return (
     <header
       data-testid="app-bar"
@@ -21,6 +28,7 @@ export default function AppBar() {
       </div>
 
       <div className="flex items-center gap-2">
+        {breakfastStarted ? <ResetButton /> : <StartBreakfastButton />}
         <button
           data-testid="report-btn"
           className="flex items-center justify-center rounded-lg p-2 hover:bg-gray-100 transition-colors"

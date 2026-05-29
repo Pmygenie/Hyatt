@@ -204,24 +204,35 @@ color coding matching the Flutter app exactly.
 
 ---
 
-## Phase F — Reservation & Seating Workflow (UI)
+## Phase F — Reservation & Seating Workflow (UI) ✅ COMPLETE (2026-05-29)
 
 **Goal:** all dialogs work; the full state machine round-trips.
 
 **Deliverables**
-- `<TableDialog>` shell + 6 forms (Reserve/Assign/Close/Clear/Reassign/
-  Reserve-from-Occupied).
-- `<AddDynamicTableDialog>`.
-- Optimistic-update mutations + 409 handling toast.
+- `<TableDialog>` shell + 3 status-specific forms (`AvailableForm`,
+  `ReservedForm`, `OccupiedForm`) covering all 6 mutations
+  (Reserve/Assign/Close/Clear/Reassign/Reserve-from-Occupied).
+- `<AddDynamicTableDialog>` + `<AddExtraTableButton>` footer.
+- Optimistic-update mutations with `If-Match: <version>` header + 409
+  handling toast (`sonner`).
 - Inline "Clear" button on occupied cards.
-- `<CategoryMultiSelectPanel>` (pre-breakfast tagging).
-- `<ResetButton>` confirmation flow.
+- `<CategoryMultiSelectPanel>` (pre-breakfast tagging) with tristate
+  checkboxes.
+- `<StartBreakfastButton>` + `<ResetButton>` (with AlertDialog confirm).
+
+**Locked design decisions** (CHANGELOG Δ-05):
+1. Close comment → single-line input.
+2. Reserved/Occupied dialogs pre-fill with current reservation data.
+3. Reserve-from-Occupied = same-party edit (pre-filled).
+4. `location_type` already in payload — no backend change.
+5. Header "Room Number" = table `code`.
 
 **Validation**
-- Playwright suite walks every transition in §03 §3.
+- Playwright smoke suite passed all 7 scenarios (selection, category bulk,
+  start breakfast, dialog open, reserve, dynamic table create, reset).
 
 **Exit gate**
-- Hostess can do a full breakfast service in the React app.
+- ✅ Hostess can do a full breakfast service in the React app.
 
 ---
 

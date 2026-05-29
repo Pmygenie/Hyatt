@@ -1,7 +1,7 @@
 import { Users } from "lucide-react";
 import { formatElapsedMin } from "@/utils/time";
 
-export default function OccupiedCard({ table }) {
+export default function OccupiedCard({ table, onClearClick }) {
   const guestCount = (table.adult || 0) + (table.children || 0);
   const elapsedDisplay = formatElapsedMin(table.occupied_time);
   const locationLabel = table.location_type === "indoor" ? "IN" : table.location_type === "outdoor" ? "OUT" : null;
@@ -54,7 +54,16 @@ export default function OccupiedCard({ table }) {
       {/* Clear bar */}
       <div
         data-testid={`clear-bar-${table.code}`}
-        className="mt-auto flex items-center justify-center rounded-lg py-1.5"
+        role={onClearClick ? "button" : undefined}
+        tabIndex={onClearClick ? 0 : undefined}
+        onClick={onClearClick}
+        onKeyDown={(e) => {
+          if (onClearClick && (e.key === "Enter" || e.key === " ")) {
+            e.preventDefault();
+            onClearClick(e);
+          }
+        }}
+        className={`mt-auto flex items-center justify-center rounded-lg py-1.5 ${onClearClick ? "cursor-pointer hover:opacity-90" : ""}`}
         style={{ backgroundColor: "#888888" }}
       >
         <span className="text-sm font-bold text-white">Clear</span>

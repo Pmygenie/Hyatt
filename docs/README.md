@@ -52,6 +52,7 @@ They are the source of truth for technical implementation.
 | 17 | [Auth strategy](./17_authentication_strategy.md) | No-auth vs JWT options (deferred) | Auth design |
 | 21 | [Dual-mode architecture](./21_dual_mode_architecture.md) | Local + API/POS provider pattern | Dual-mode design |
 | 22 | [Card design spec](./22_card_design_spec.md) | Card layouts, colors, category coding | Card visual design |
+| 23 | [Phase F dialog spec](./23_phase_f_dialog_spec.md) | TableDialog, AddDynamicTableDialog, click routing, optimistic CC | Phase F UI design |
 
 ---
 
