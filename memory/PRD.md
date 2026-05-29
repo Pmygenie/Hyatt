@@ -59,23 +59,18 @@
 | 2026-01 | C | Pydantic models, repositories, idempotent seed (177 tables), 18 tests |
 | 2026-02 | Docs | Dual-mode architecture, CHANGELOG, roadmap update |
 | 2026-05-29 | D | Provider layer + Service layer + Router layer (14 endpoints) |
-| 2026-05-29 | D' | **CRUD (create/update/delete) + CSV/XLSX bulk import (4 new endpoints)** |
+| 2026-05-29 | D' | CRUD (create/update/delete) + CSV/XLSX bulk import (4 new endpoints) |
+| 2026-05-29 | E | **Frontend foundation: read-only grid + card designs + category colors** |
 
-### Phase D Details:
-- `TableProvider` protocol + `LocalProvider` (MongoDB-direct)
-- `TablesService` with 7 state-machine mutators
-- `AppStateService` (get, patch, start_breakfast, reset)
-- `CategoriesService` (bulk add/remove)
-- 14 REST endpoints (7 mutators + 2 queries + 4 app state + 1 categories)
-- Decisions: D1 (remove ge=0), D2-D4 (preserve comments/items/bill), D5-D6 (correct payloads)
-
-### Phase D' Details:
-- Admin CRUD: `POST /api/tables` (create permanent), `PUT /api/tables/{code}`, `DELETE /api/tables/{code}`
-- Bulk import: `POST /api/tables/bulk-import` (CSV/XLSX)
-- Design boundary: `is_dynamic` and `categories` excluded from admin payloads
-  - Dynamic tables = hostess operational flow (Phase D `POST /api/tables/dynamic`)
-  - Categories = hostess pre-breakfast flow (Phase D `POST /api/tables/categories/bulk`)
-- Dynamic table creation moved to `POST /api/tables/dynamic`
+### Phase E Details:
+- Zustand store + TanStack Query wiring (useTables, useAppState)
+- API client layer (axios with REACT_APP_BACKEND_URL)
+- AppShell + AppBar + TableGrid + SectionGrid + DottedDivider
+- 3 card types: AvailableCard (badge + plus), ReservedCard (guest info + Waiting bar), OccupiedCard (guest info + Clear bar)
+- Category-aware coloring: VIP=green, Email=orange, Complain=yellow with priority rule
+- CategoryDots component (vertical dots beside code badge)
+- Responsive grid: 2-14 columns based on viewport + orientation
+- Card design spec documented in docs/22_card_design_spec.md
 
 ---
 
@@ -87,7 +82,7 @@
 - [x] Phase C — Database design & seed
 - [x] Phase D — Core table mutators API + Provider pattern
 - [x] Phase D' — Bulk table management (CRUD + CSV/XLSX, permanent tables only)
-- [ ] Phase E — React foundation: read-only grid + card designs + category colors (spec: docs/22)
+- [x] Phase E — React foundation: read-only grid + card designs + category colors (spec: docs/22)
 
 ### P1 — After grid parity
 - [ ] Phase F — Reservation & seating workflow UI
@@ -103,13 +98,11 @@
 - Mode B: API/POS two-way WebSocket sync
 - Authentication (JWT)
 - Multi-tenant support
-- Soft-undo for Reset
-- Configurable sections/categories
 
 ---
 
 ## 7. Next Tasks (Priority Order)
 
-1. **Phase E**: Frontend foundation — Zustand store, TanStack Query, read-only grid with 5 sections
-2. **Phase F**: Reservation & seating dialogs
-3. **Phase G**: Timers & state sync
+1. **Phase F**: Reservation & seating dialogs (TableDialog + 6 forms + AddDynamicTableDialog)
+2. **Phase G**: Timers & state sync (1s client tick + 10s REST polling)
+3. **Phase H**: Search, filtering, categories (mode tabs + search field + filter chips)

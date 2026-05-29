@@ -1,12 +1,12 @@
 # Agent Handoff — Operational Continuity
 
-> Last updated: 2026-05-29 (Phase D' implementation complete)
+> Last updated: 2026-05-29 (Phase E implementation complete)
 
 ---
 
 ## Current Phase
 
-**Phase D' — Bulk Table Management (CRUD + CSV/XLSX Import)**
+**Phase E — Frontend Foundation**
 **Status**: COMPLETE
 
 ---
@@ -21,73 +21,73 @@
 | 2026-02 | Docs | Dual-mode architecture (doc 21), CHANGELOG deltas, roadmap update |
 | 2026-05-29 | D | Provider layer, service layer, router layer (14 endpoints) |
 | 2026-05-29 | D' | Admin CRUD (create/update/delete) + CSV/XLSX bulk import (4 new endpoints) |
+| 2026-05-29 | E | Frontend foundation: read-only grid, 3 card types, category colors, responsive |
 
 ---
 
 ## Active Task
 
-None. Phase D' is complete. Phase E (Frontend Foundation) is next.
+None. Phase E is complete. Phase F (Reservation & Seating UI) is next.
 
 ---
 
-## Completed: Phase D' Details
+## Completed: Phase E Details
 
-### New Endpoints
-- `POST /api/tables` — Admin create permanent table (code, section, sort_order)
-- `PUT /api/tables/{code}` — Update metadata (section, sort_order only)
-- `DELETE /api/tables/{code}?force=true` — Delete with force guard
-- `POST /api/tables/bulk-import` — CSV/XLSX upload (upsert by code)
+### API Layer
+- `api/client.js` — Axios instance with REACT_APP_BACKEND_URL/api base
+- `api/tables.js` — listTables(), getTable()
+- `api/appState.js` — getAppState()
 
-### Design Boundary (key decision)
-- `is_dynamic` and `categories` are **excluded** from all admin CRUD/import payloads
-- Dynamic tables: created by hostess during service (`POST /api/tables/dynamic`)
-- Categories: assigned by hostess before breakfast (`POST /api/tables/categories/bulk`)
-- Admin CRUD always creates permanent tables (is_dynamic=false, categories=[])
+### Store + Hooks
+- `store/useAppStore.js` — Zustand root store (tables map, appState)
+- `hooks/useTables.js` — TanStack Query for GET /api/tables
+- `hooks/useAppState.js` — TanStack Query for GET /api/app/state
 
-### Route Change from Phase D
-- Dynamic table creation moved from `POST /api/tables` to `POST /api/tables/dynamic`
-- `POST /api/tables` now serves admin creation (requires `code` in payload)
+### Components
+- `layout/AppShell.jsx` — Outer wrapper (header + content)
+- `layout/AppBar.jsx` — Top bar with logo + report icon
+- `grid/TableGrid.jsx` — Section grouping + dividers + NR section
+- `grid/SectionGrid.jsx` — Responsive CSS grid (useCols hook)
+- `grid/DottedDivider.jsx` — Dashed line between sections
+- `card/TableCard.jsx` — Status router + category color application
+- `card/AvailableCard.jsx` — Code badge pill + "+" icon
+- `card/ReservedCard.jsx` — Guest info + timer + "Waiting" bar (black)
+- `card/OccupiedCard.jsx` — Guest info + elapsed + "Clear" bar (grey)
+- `card/CategoryDots.jsx` — Vertical colored dots beside badge
 
-### Files Created
-- `services/bulk_import_service.py` — CSV/XLSX parsing + validation + upsert
+### Utils
+- `utils/categories.js` — getCardColors(), getCategoryDots(), priority logic
+- `utils/sections.js` — bucketBySection(), section ranges
+- `utils/time.js` — formatElapsedMin(), formatWaiting(), formatClockTime()
+- `utils/responsive.js` — useCols(), useIsLandscape()
 
-### Files Modified
-- `routers/tables.py` — Added PUT, DELETE, admin create, bulk import endpoints
-- `services/tables_service.py` — Added `create_permanent()`, `update_table()`, `delete_table()` 
-- `models/payloads.py` — Added `AdminTableCreatePayload`, `TableUpdatePayload`
-
-### Docs Updated
-- `docs/15_api_blueprint.md` §3.8-3.9 — Corrected CRUD/import payloads
-- `docs/CHANGELOG.md` Δ-02 — Added design refinement note
-- `docs/18_phased_migration_roadmap.md` Phase D' — Updated deliverables
+### Pages
+- `pages/HomePage.jsx` — Main page with loading/error states
 
 ---
 
 ## Pending Work (Immediate)
 
-### Phase E — Frontend Foundation
-- Zustand store skeleton
-- TanStack Query wiring (`useTables`, `useAppState`)
-- `<AppShell>`, `<AppBar>`, `<TableGrid>`, `<SectionGrid>`, `<DottedDivider>`, `<TableCard>` (read-only)
-- Responsive helpers per docs/09
-- Status-based card rendering matching Flutter exactly (see docs/22_card_design_spec.md):
-  - Available: grey bg, code badge pill (#D0D0D0) + "+" icon circle (#BDBDBD)
-  - Reserved: grey bg, guest info + timer + "Waiting" bar (black #000)
-  - Occupied: grey bg, guest info + elapsed + "Clear" bar (grey #888)
-- Category-aware card coloring:
-  - VIP → green tint #C8E6C9 + green border #4CAF50 + green dot
-  - Email → orange tint #FFE0B2 + orange border #FF9800 + orange dot
-  - Complain → yellow tint #FFF9C4 + yellow border #FFEB3B + yellow dot
-  - Priority: VIP > Email > Complain (highest wins bg/border)
-  - Badge, "+", text, bars NEVER change with categories
-- Category dots beside code badge (vertical stack, priority order)
-
 ### Phase F — Reservation & Seating Workflow (UI)
-- `<TableDialog>` with 6 forms
+- `<TableDialog>` shell + 6 forms (Reserve/Assign/Close/Clear/Reassign/Reserve-from-Occupied)
 - `<AddDynamicTableDialog>`
-- Inline "Clear" button on occupied cards
+- Click handlers: pre-breakfast tap = toggle selection, post-breakfast tap = open dialog
+- Inline "Clear" button on occupied cards (functional)
 - `<CategoryMultiSelectPanel>` (pre-breakfast)
-- `<ResetButton>` confirmation
+- Start/Reset buttons (functional)
+- `<ResetButton>` confirmation dialog
+- Optimistic-update mutations + 409 handling
+
+### Phase G — Timers & State Sync
+- `<TimerProvider>` with 1s setInterval
+- Card-level timer display (waiting time, elapsed time)
+- 10s REST polling (refetchInterval)
+
+### Phase H — Search, Filtering, Categories
+- Status mode tabs (Not Arrived / Waiting / Seated)
+- Search field (expanding mobile, desktop)
+- Category filter chips (OR logic)
+- "Waiting" mode horizontal scroll layout
 
 ---
 
@@ -100,28 +100,9 @@ None. Phase D' is complete. Phase E (Frontend Foundation) is next.
 5. Mode tab + search query are client-only state
 6. `ensure_utc()` must be used when comparing Mongo datetimes with `now_utc()`
 7. Categories bypass the provider (direct repo) — they're metadata, not state transitions
-8. **Phase D' design boundary**: Admin CRUD/import creates permanent tables only. `is_dynamic` and `categories` are NOT part of admin payloads. Dynamic tables = hostess operational flow. Categories = hostess pre-breakfast flow.
+8. **Phase D' design boundary**: Admin CRUD/import creates permanent tables only. `is_dynamic` and `categories` are NOT part of admin payloads.
 9. Dynamic table creation route is `POST /api/tables/dynamic` (not `POST /api/tables`)
 10. **Card design**: Badge (#D0D0D0), "+" icon (#BDBDBD), all text (#424242), "Waiting" bar (#000), "Clear" bar (#888) NEVER change color with categories. Only card background and border change. Full spec: `/app/docs/22_card_design_spec.md`.
-
----
-
-## Files in Focus
-
-| File | Status |
-|------|--------|
-| `backend/providers/base.py` | Phase D |
-| `backend/providers/local_provider.py` | Phase D |
-| `backend/services/tables_service.py` | Phase D + D' |
-| `backend/services/app_state_service.py` | Phase D |
-| `backend/services/categories_service.py` | Phase D |
-| `backend/services/bulk_import_service.py` | **Phase D' (NEW)** |
-| `backend/routers/tables.py` | Phase D + D' |
-| `backend/routers/app_state.py` | Phase D |
-| `backend/routers/categories.py` | Phase D |
-| `backend/models/payloads.py` | Phase D + D' |
-| `backend/core/time.py` | Phase D (ensure_utc) |
-| `backend/server.py` | Phase D (registered routers) |
 
 ---
 
