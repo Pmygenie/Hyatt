@@ -37,9 +37,32 @@ class ClosePayload(BaseModel):
 
 
 class DynamicTablePayload(BaseModel):
-    """Used by: POST /api/tables (add dynamic table)."""
+    """Used by: POST /api/tables (add dynamic table — hostess operational flow)."""
 
     name: Optional[str] = None
+
+
+class AdminTableCreatePayload(BaseModel):
+    """Used by: POST /api/tables (admin create — permanent table).
+
+    Distinguished from DynamicTablePayload by the presence of `code`.
+    is_dynamic and categories are excluded — see design doc.
+    """
+
+    code: str = Field(..., min_length=1)
+    section: Optional[int] = Field(default=None, ge=0, le=4)
+    sort_order: Optional[int] = Field(default=None, ge=0)
+
+
+class TableUpdatePayload(BaseModel):
+    """Used by: PUT /api/tables/{code}. Metadata-only update.
+
+    Only section and sort_order can be changed.
+    status, version, is_dynamic, categories, guest fields, timing — cannot.
+    """
+
+    section: Optional[int] = Field(default=None, ge=0, le=4)
+    sort_order: Optional[int] = Field(default=None, ge=0)
 
 
 class BulkCategoryPayload(BaseModel):

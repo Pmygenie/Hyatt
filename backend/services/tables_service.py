@@ -377,6 +377,94 @@ class TablesService:
 
         return await self.provider.create(doc_data)
 
+    async def create_permanent(
+        self,
+        code: str,
+        section: Optional[int] = None,
+        sort_order: Optional[int] = None,
+    ) -> TableDoc:
+        """Create a permanent table (admin CRUD). Always is_dynamic=false, categories=[]."""
+        now = now_utc()
+        code = code.strip()
+        if not code:
+            raise HTTPException(
+                status_code=422,
+                detail={"error": ErrorCode.validation_error, "detail": "Code is required"},
+            )
+
+        existing = await self.provider.get_by_code(code)
+        if existing is not None:
+            raise HTTPException(
+                status_code=409,
+                detail={
+                    "error": ErrorCode.code_conflict,
+                    "detail": f"Table with code '{code}' already exists",
+                },
+            )
+
+        doc_data = TableDoc(
+            code=code,
+            is_dynamic=False,
+            section=section,
+            sort_order=sort_order,
+            status=TableStatus.available,
+            version=0,
+            categories=[],
+            created_at=now,
+            updated_at=now,
+        ).to_mongo()
+
+        return await self.provider.create(doc_data)
+
+    async def update_table(
+        self,
+        code: str,
+        section: Optional[int] = None,
+        sort_order: Optional[int] = None,
+    ) -> TableDoc:
+        """Update table metadata (section, sort_order only). Admin CRUD."""
+        table = await self._get_current(code)
+
+        updates = {}
+        # Only update fields that were explicitly provided (not None)
+        if section is not None:
+            updates["section"] = section
+        if sort_order is not None:
+            updates["sort_order"] = sort_order
+
+        if not updates:
+            return table
+
+        updates["updated_at"] = now_utc()
+        await self.provider.col.update_one(
+            {"code": code},
+            {"$set": updates},
+        )
+        return await self._get_current(code)
+
+    async def delete_table(self, code: str, force: bool = False) -> None:
+        """Delete a table. Requires force=true if not available."""
+        table = await self._get_current(code)
+
+        if table.status != TableStatus.available.value and table.status != "available" and not force:
+            raise HTTPException(
+                status_code=409,
+                detail={
+                    "error": ErrorCode.stale_or_invalid_state,
+                    "detail": (
+                        f"Table {code} is currently {table.status}. "
+                        "Use ?force=true to delete regardless of status."
+                    ),
+                },
+            )
+
+        deleted = await self.provider.delete(code)
+        if not deleted:
+            raise HTTPException(
+                status_code=404,
+                detail={"error": ErrorCode.not_found, "detail": f"Table {code} not found"},
+            )
+
     # ── Helpers ────────────────────────────────────────────────────────────
 
     async def _get_current(self, code: str) -> TableDoc:

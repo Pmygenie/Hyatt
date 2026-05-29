@@ -1,12 +1,12 @@
 # Agent Handoff — Operational Continuity
 
-> Last updated: 2026-05-29 (Phase D implementation complete)
+> Last updated: 2026-05-29 (Phase D' implementation complete)
 
 ---
 
 ## Current Phase
 
-**Phase D — Core Table Management API + Provider Pattern**
+**Phase D' — Bulk Table Management (CRUD + CSV/XLSX Import)**
 **Status**: COMPLETE
 
 ---
@@ -19,65 +19,66 @@
 | 2026-01 | B | Backend + frontend skeletons, deps, Tailwind config, health endpoints |
 | 2026-01 | C | Pydantic models, repositories, idempotent seed (177 tables), 18 passing tests |
 | 2026-02 | Docs | Dual-mode architecture (doc 21), CHANGELOG deltas, roadmap update |
-| 2026-05-29 | D | Provider layer, service layer, router layer (14 endpoints), all manually tested |
+| 2026-05-29 | D | Provider layer, service layer, router layer (14 endpoints) |
+| 2026-05-29 | D' | Admin CRUD (create/update/delete) + CSV/XLSX bulk import (4 new endpoints) |
 
 ---
 
 ## Active Task
 
-None. Phase D is complete. Phase D' is next.
+None. Phase D' is complete. Phase E (Frontend Foundation) is next.
 
 ---
 
-## Completed: Phase D Details
+## Completed: Phase D' Details
 
-### Provider Layer
-- `providers/base.py` — `TableProvider` protocol with `required_status` support
-- `providers/local_provider.py` — `LocalProvider` (MongoDB-direct, optimistic CC)
+### New Endpoints
+- `POST /api/tables` — Admin create permanent table (code, section, sort_order)
+- `PUT /api/tables/{code}` — Update metadata (section, sort_order only)
+- `DELETE /api/tables/{code}?force=true` — Delete with force guard
+- `POST /api/tables/bulk-import` — CSV/XLSX upload (upsert by code)
 
-### Service Layer
-- `services/tables_service.py` — 7 state-machine mutators + dynamic table add
-- `services/app_state_service.py` — get, patch, start_breakfast, reset
-- `services/categories_service.py` — bulk category add/remove
+### Design Boundary (key decision)
+- `is_dynamic` and `categories` are **excluded** from all admin CRUD/import payloads
+- Dynamic tables: created by hostess during service (`POST /api/tables/dynamic`)
+- Categories: assigned by hostess before breakfast (`POST /api/tables/categories/bulk`)
+- Admin CRUD always creates permanent tables (is_dynamic=false, categories=[])
 
-### Router Layer
-- `routers/tables.py` — Table queries + mutators (9 endpoints)
-- `routers/app_state.py` — App state (4 endpoints)
-- `routers/categories.py` — Bulk categories (1 endpoint)
+### Route Change from Phase D
+- Dynamic table creation moved from `POST /api/tables` to `POST /api/tables/dynamic`
+- `POST /api/tables` now serves admin creation (requires `code` in payload)
 
-### Models Added
-- `models/payloads.py` — Request/response DTOs (ReservePayload, AssignPayload, ClosePayload, etc.)
+### Files Created
+- `services/bulk_import_service.py` — CSV/XLSX parsing + validation + upsert
 
-### Key Decisions Applied
-- D1: Removed `ge=0` from guest fields (Flutter parity)
-- D2: Reassign preserves `items` and `bill_amount`
-- D3: Reassign preserves `comments` (not in payload)
-- D4: Reserve-from-occupied preserves `comments`
-- D5/D6: Reassign and reserve-from-occupied use `ReservePayload` (no comments)
+### Files Modified
+- `routers/tables.py` — Added PUT, DELETE, admin create, bulk import endpoints
+- `services/tables_service.py` — Added `create_permanent()`, `update_table()`, `delete_table()` 
+- `models/payloads.py` — Added `AdminTableCreatePayload`, `TableUpdatePayload`
 
-### Fixes Applied
-- `core/time.py`: Added `ensure_utc()` for MongoDB naive datetime handling
-- Provider: Added `required_status` parameter for atomic state+version checking
+### Docs Updated
+- `docs/15_api_blueprint.md` §3.8-3.9 — Corrected CRUD/import payloads
+- `docs/CHANGELOG.md` Δ-02 — Added design refinement note
+- `docs/18_phased_migration_roadmap.md` Phase D' — Updated deliverables
 
 ---
 
 ## Pending Work (Immediate)
 
-### Phase D' — Bulk Table Management
-- CRUD endpoints on `/api/tables` for **permanent tables only**
-  - `POST` (create): accepts `code`, `section`, `sort_order` only
-  - `PUT` (update): accepts `section`, `sort_order` only
-  - `DELETE`: with `?force=true` deletion guard
-  - `is_dynamic` and `categories` are EXCLUDED from CRUD payloads
-    (is_dynamic is operational — hostess creates dynamic tables during service;
-    categories are per-session — hostess assigns before each breakfast)
-- CSV/XLSX bulk import endpoint (columns: `code`, `section`, `sort_order`)
-- Manager-only `/admin/tables` frontend page
-
 ### Phase E — Frontend Foundation
 - Zustand store skeleton
-- TanStack Query wiring
-- Read-only table grid with sections
+- TanStack Query wiring (`useTables`, `useAppState`)
+- `<AppShell>`, `<AppBar>`, `<TableGrid>`, `<SectionGrid>`, `<DottedDivider>`, `<TableCard>` (read-only)
+- Responsive helpers per docs/09
+- Status-based rendering (Available/Reserved/Occupied cards)
+- Category dots on cards
+
+### Phase F — Reservation & Seating Workflow (UI)
+- `<TableDialog>` with 6 forms
+- `<AddDynamicTableDialog>`
+- Inline "Clear" button on occupied cards
+- `<CategoryMultiSelectPanel>` (pre-breakfast)
+- `<ResetButton>` confirmation
 
 ---
 
@@ -90,7 +91,8 @@ None. Phase D is complete. Phase D' is next.
 5. Mode tab + search query are client-only state
 6. `ensure_utc()` must be used when comparing Mongo datetimes with `now_utc()`
 7. Categories bypass the provider (direct repo) — they're metadata, not state transitions
-8. **Phase D' design boundary**: Admin CRUD/import creates permanent tables only (`is_dynamic=false`, `categories=[]`). `is_dynamic` and `categories` are NOT part of admin payloads. Dynamic tables = hostess operational flow (Phase D `POST /api/tables` with `name`). Categories = hostess pre-breakfast flow (Phase D `POST /api/tables/categories/bulk`).
+8. **Phase D' design boundary**: Admin CRUD/import creates permanent tables only. `is_dynamic` and `categories` are NOT part of admin payloads. Dynamic tables = hostess operational flow. Categories = hostess pre-breakfast flow.
+9. Dynamic table creation route is `POST /api/tables/dynamic` (not `POST /api/tables`)
 
 ---
 
@@ -98,16 +100,49 @@ None. Phase D is complete. Phase D' is next.
 
 | File | Status |
 |------|--------|
-| `backend/providers/base.py` | NEW (Phase D) |
-| `backend/providers/local_provider.py` | NEW (Phase D) |
-| `backend/services/tables_service.py` | NEW (Phase D) |
-| `backend/services/app_state_service.py` | NEW (Phase D) |
-| `backend/services/categories_service.py` | NEW (Phase D) |
-| `backend/routers/tables.py` | NEW (Phase D) |
-| `backend/routers/app_state.py` | NEW (Phase D) |
-| `backend/routers/categories.py` | NEW (Phase D) |
-| `backend/models/payloads.py` | NEW (Phase D) |
-| `backend/core/time.py` | MODIFIED (added ensure_utc) |
-| `backend/models/tables.py` | MODIFIED (removed ge=0) |
-| `backend/models/waiting_sessions.py` | MODIFIED (removed ge=0) |
-| `backend/server.py` | MODIFIED (registered new routers) |
+| `backend/providers/base.py` | Phase D |
+| `backend/providers/local_provider.py` | Phase D |
+| `backend/services/tables_service.py` | Phase D + D' |
+| `backend/services/app_state_service.py` | Phase D |
+| `backend/services/categories_service.py` | Phase D |
+| `backend/services/bulk_import_service.py` | **Phase D' (NEW)** |
+| `backend/routers/tables.py` | Phase D + D' |
+| `backend/routers/app_state.py` | Phase D |
+| `backend/routers/categories.py` | Phase D |
+| `backend/models/payloads.py` | Phase D + D' |
+| `backend/core/time.py` | Phase D (ensure_utc) |
+| `backend/server.py` | Phase D (registered routers) |
+
+---
+
+## API Endpoint Summary (18 total)
+
+### Table Queries (2)
+- `GET /api/tables` — List with filters
+- `GET /api/tables/{code}` — Get single
+
+### State Machine Mutators (7)
+- `POST /api/tables/{code}/reserve`
+- `POST /api/tables/{code}/assign`
+- `POST /api/tables/{code}/close`
+- `POST /api/tables/{code}/clear`
+- `POST /api/tables/{code}/reassign`
+- `POST /api/tables/{code}/reserve-from-occupied`
+- `POST /api/tables/dynamic` — Hostess dynamic table creation
+
+### Admin CRUD (3) — Phase D'
+- `POST /api/tables` — Create permanent table
+- `PUT /api/tables/{code}` — Update metadata
+- `DELETE /api/tables/{code}` — Delete (with ?force guard)
+
+### Bulk Import (1) — Phase D'
+- `POST /api/tables/bulk-import` — CSV/XLSX upload
+
+### Categories (1)
+- `POST /api/tables/categories/bulk`
+
+### App State (4)
+- `GET /api/app/state`
+- `PATCH /api/app/state`
+- `POST /api/app/start-breakfast`
+- `POST /api/app/reset`

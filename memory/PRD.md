@@ -58,7 +58,8 @@
 | 2026-01 | B | Backend + frontend skeletons, deps, health endpoints |
 | 2026-01 | C | Pydantic models, repositories, idempotent seed (177 tables), 18 tests |
 | 2026-02 | Docs | Dual-mode architecture, CHANGELOG, roadmap update |
-| 2026-05-29 | D | **Provider layer + Service layer + Router layer (14 endpoints)** |
+| 2026-05-29 | D | Provider layer + Service layer + Router layer (14 endpoints) |
+| 2026-05-29 | D' | **CRUD (create/update/delete) + CSV/XLSX bulk import (4 new endpoints)** |
 
 ### Phase D Details:
 - `TableProvider` protocol + `LocalProvider` (MongoDB-direct)
@@ -66,10 +67,15 @@
 - `AppStateService` (get, patch, start_breakfast, reset)
 - `CategoriesService` (bulk add/remove)
 - 14 REST endpoints (7 mutators + 2 queries + 4 app state + 1 categories)
-- Optimistic concurrency via version field + status validation
-- Waiting session recording (type=waiting and type=occupied)
-- Dynamic table lifecycle (create, auto-delete on close/clear/reset)
-- Decisions applied: D1 (remove ge=0), D2-D4 (reassign/res-from-occ preserve comments/items/bill), D5-D6 (correct payload types)
+- Decisions: D1 (remove ge=0), D2-D4 (preserve comments/items/bill), D5-D6 (correct payloads)
+
+### Phase D' Details:
+- Admin CRUD: `POST /api/tables` (create permanent), `PUT /api/tables/{code}`, `DELETE /api/tables/{code}`
+- Bulk import: `POST /api/tables/bulk-import` (CSV/XLSX)
+- Design boundary: `is_dynamic` and `categories` excluded from admin payloads
+  - Dynamic tables = hostess operational flow (Phase D `POST /api/tables/dynamic`)
+  - Categories = hostess pre-breakfast flow (Phase D `POST /api/tables/categories/bulk`)
+- Dynamic table creation moved to `POST /api/tables/dynamic`
 
 ---
 
@@ -80,7 +86,7 @@
 - [x] Phase B — Architecture setup
 - [x] Phase C — Database design & seed
 - [x] Phase D — Core table mutators API + Provider pattern
-- [ ] Phase D' — Bulk table management (CRUD + CSV/XLSX, permanent tables only; `is_dynamic` and `categories` excluded from payloads)
+- [x] Phase D' — Bulk table management (CRUD + CSV/XLSX, permanent tables only)
 - [ ] Phase E — React foundation: read-only grid
 
 ### P1 — After grid parity
@@ -104,6 +110,6 @@
 
 ## 7. Next Tasks (Priority Order)
 
-1. **Phase D'**: CRUD endpoints + CSV/XLSX bulk import + `/admin/tables` page
-2. **Phase E**: Frontend foundation — Zustand store, TanStack Query, read-only grid
-3. **Phase F**: Reservation & seating dialogs
+1. **Phase E**: Frontend foundation — Zustand store, TanStack Query, read-only grid with 5 sections
+2. **Phase F**: Reservation & seating dialogs
+3. **Phase G**: Timers & state sync
