@@ -14,6 +14,7 @@
 | [CHANGELOG.md](./CHANGELOG.md) | Approved behavioural changes (Δ entries) + implicit fixes (IF entries) |
 | [CONSTRAINTS.md](./CONSTRAINTS.md) | Runtime invariants the codebase must respect (C-NN entries) |
 | [discovery/](./discovery/README.md) | Per-phase Discovery & Analysis artefacts (Stage 2 outputs) |
+| [plans/](./plans/README.md) | Per-phase Implementation Plans (Stage 4 outputs) |
 
 ---
 

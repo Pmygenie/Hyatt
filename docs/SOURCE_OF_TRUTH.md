@@ -16,12 +16,14 @@ TIER 2 — CORE LIVING DOCUMENTS
   /app/memory/PRD.md                Product baseline (WHAT to build)
   /app/memory/AGENT_HANDOFF.md      Operational continuity (WHERE we are)
   /app/memory/UNKNOWNS.md           Open questions (Stage 2 register)
+  /app/memory/CR_LEDGER.md          Every CR with owner + approval + comments
 
 TIER 3 — GOVERNANCE
   /app/docs/SOURCE_OF_TRUTH.md      This file (document responsibilities)
   /app/docs/CHANGELOG.md            Approved behavioural changes (Δ + IF)
   /app/docs/CONSTRAINTS.md          Runtime invariants (Stage 2/3 register)
   /app/docs/discovery/              Per-phase Stage 2 (D&A) artefacts
+  /app/docs/plans/                  Per-phase Stage 4 (Planning) artefacts
 
 TIER 4 — REFERENCE (stable, long-term)
   /app/docs/00-11                   Analysis & planning docs
@@ -35,11 +37,14 @@ TIER 4 — REFERENCE (stable, long-term)
 ## CR governance flow (7 stages)
 
 Every change request — feature, bug, deviation, or architectural shift —
-walks the same seven stages. Each stage has a defined owner, input
-artefacts, and output artefacts.
+walks the same seven stages. **No "lite" flow exists** (governance rule
+Q5, decided 2026-05-29). The size of the change shows up in artefact
+complexity, not in stage skipping.
 
 ```
 1. Intake & Clarification     →  ask_human / chat (≤5 questions)
+                                 + CR-NNNN row created in CR_LEDGER.md
+                                 + owner field populated
 2. Discovery & Analysis       →  /app/docs/discovery/<phase>.md
                                  + appends to UNKNOWNS.md
                                  + proposes additions to CONSTRAINTS.md
@@ -47,14 +52,47 @@ artefacts, and output artefacts.
                                  + arch doc updates (12-23)
                                  + closes UNKNOWNS items
                                  + promotes proposed constraints
-4. Planning                   →  Slice list in AGENT_HANDOFF.md "Active Plan"
+                                 + ⚠️ MANDATORY ask_human approval gate
+                                   by owner (governance rule Q2)
+                                 + Approval comments captured in CR_LEDGER
+4. Planning                   →  /app/docs/plans/<phase>.md
+                                 + slice list with files + exit criteria
+                                 + test plan covering all 4 QA bars
+                                 + cannot start until Stage 3 gate passed
 5. Implementation             →  Source code only (no doc churn)
-6. QA / Validation            →  test_reports/iteration_N.json + lint
+6. QA / Validation            →  ⚠️ ALL FOUR BARS REQUIRED (rule Q3):
+                                   - Lint (eslint + ruff) clean
+                                   - Backend pytest green
+                                   - Frontend unit tests green
+                                   - Playwright E2E green
+                                 + waivers must be explicit in plan §7
 7. Handoff / Closure          →  AGENT_HANDOFF + PRD + README + roadmap
+                                 + CR_LEDGER.md status → CLOSED
+                                 + closure timestamp recorded
 ```
 
-The golden rule: **no behavioural change ships without a CHANGELOG Δ
-entry approved up front in Stage 3.**
+The golden rule: **no behavioural change ships without (a) a CR_LEDGER
+row with owner + approval, (b) a CHANGELOG Δ entry, and (c) the Stage
+3 → 4 owner sign-off captured.**
+
+---
+
+## Owner & approval discipline (governance rules Q2 + Q5)
+
+Every CR has exactly one **owner** — the human or named agent
+accountable end-to-end. The owner:
+
+1. Is set at **Stage 1** in `CR_LEDGER.md`. If unknown, value is `TBD`
+   and MUST be resolved before Stage 2 ends.
+2. Reviews the Stage 2 discovery doc.
+3. **Must be asked** (`ask_human`) at the Stage 3 → 4 boundary to
+   approve the locked decisions. Approval response is captured verbatim
+   in `CR_LEDGER.md` `Approval comments` field.
+4. Reviews QA results before Stage 7 closure.
+5. Signs off on closure.
+
+**No approval = no Stage 4 = no implementation.** Skipping the gate is
+itself a CR that needs its own ledger entry.
 
 ---
 

@@ -1,0 +1,236 @@
+# Change Request Ledger
+
+> **Append-only register of every change.** Every change — feature, bug,
+> deviation, or architectural shift — gets one row here from intake to
+> closure. Each row records the **owner**, **approval**, and **comments**.
+>
+> Per governance rule Q5 (set 2026-05-29): all 7 stages apply to every
+> change. There is no "lite" flow. The size of the change shows up in
+> the artefacts produced (a one-line fix produces minimal docs; a phase
+> produces full docs), but the **process** is identical.
+>
+> Owner: the human or named agent accountable for the change end-to-end.
+> Approval: the stage-3 sign-off that unblocks implementation.
+
+---
+
+## Format
+
+```
+### CR-NNNN — <one-line title>
+
+| Field | Value |
+|---|---|
+| Type | phase / feature / bug / deviation / arch / docs |
+| Owner | <name / role> |
+| Raised | YYYY-MM-DD |
+| Approved | YYYY-MM-DD by <name>  (Stage 3 gate) |
+| Closed | YYYY-MM-DD |
+| Status | INTAKE / DISCOVERY / DECISION / PLANNING / IMPLEMENTATION / QA / CLOSED / WITHDRAWN |
+| Discovery doc | /app/docs/discovery/<file>.md  (or "n/a — bug fix") |
+| Plan doc | /app/docs/plans/<file>.md  (or "n/a") |
+| CHANGELOG entries | Δ-NN, IF-NN, ... |
+| CONSTRAINTS introduced | C-NN, ... |
+| Owner comments | (free text — observations, surprises, follow-ups) |
+| Approval comments | (free text from owner at Stage 3 gate) |
+```
+
+---
+
+## Active register
+
+### CR-0001 — Phase A: Project Understanding & Documentation
+
+| Field | Value |
+|---|---|
+| Type | phase |
+| Owner | (retrofit — original owner not recorded) |
+| Raised | 2026-01 |
+| Approved | 2026-01 by customer |
+| Closed | 2026-01 |
+| Status | CLOSED |
+| Discovery doc | `/app/docs/discovery/phase_a_discovery.md` (retrofit) |
+| Plan doc | n/a (predates Stage 4 artefact convention) |
+| CHANGELOG entries | IF-01, IF-02 (post-hoc) |
+| CONSTRAINTS introduced | n/a (predates CONSTRAINTS register) |
+| Owner comments | Phase A produced 22 architecture/analysis docs (00-21). Code archaeology of `main.dart` was incomplete — `_TableDialogState` UX details and the dual waiting-time prefix bug were missed (recovered later as Δ-05 and IF-01). |
+| Approval comments | (retrofit — not captured) |
+
+### CR-0002 — Phase B: Architecture Setup
+
+| Field | Value |
+|---|---|
+| Type | phase |
+| Owner | (retrofit) |
+| Raised | 2026-02 |
+| Approved | 2026-02 by customer |
+| Closed | 2026-02 |
+| Status | CLOSED |
+| Discovery doc | `/app/docs/discovery/phase_b_discovery.md` (retrofit) |
+| Plan doc | n/a |
+| CHANGELOG entries | Δ-03 |
+| CONSTRAINTS introduced | n/a (predates CONSTRAINTS register) |
+| Owner comments | Skeletons + Tailwind + health endpoints. Δ-03 (doc hierarchy) was an in-flight realisation rather than a pre-locked decision — sign of D&A gap. |
+| Approval comments | (retrofit) |
+
+### CR-0003 — Phase C: Database Design & Seed
+
+| Field | Value |
+|---|---|
+| Type | phase |
+| Owner | (retrofit) |
+| Raised | 2026-02 |
+| Approved | 2026-02 by customer |
+| Closed | 2026-02 |
+| Status | CLOSED |
+| Discovery doc | `/app/docs/discovery/phase_c_discovery.md` (retrofit) |
+| Plan doc | n/a |
+| CHANGELOG entries | n/a |
+| CONSTRAINTS introduced | C-04, C-05, C-06, C-07 (registered today, predate the register) |
+| Owner comments | 177 tables seeded; 18 tests pass. Section ranges/sort_order extracted from Flutter without a citation in the seed script — would benefit from inline comments. |
+| Approval comments | (retrofit) |
+
+### CR-0004 — Phase D: Core Table Management API
+
+| Field | Value |
+|---|---|
+| Type | phase |
+| Owner | (retrofit) |
+| Raised | 2026-05 |
+| Approved | 2026-05 by customer |
+| Closed | 2026-05-29 |
+| Status | CLOSED |
+| Discovery doc | `/app/docs/discovery/phase_d_discovery.md` (retrofit) |
+| Plan doc | n/a |
+| CHANGELOG entries | Δ-01 (predates Phase D but realised here) |
+| CONSTRAINTS introduced | C-01, C-03, C-12 |
+| Owner comments | Provider/service/router layers. 14 endpoints. Optimistic CC field added at backend but client UX of 409 wasn't locked until Phase F (Δ-06). |
+| Approval comments | (retrofit) |
+
+### CR-0005 — Phase D': Bulk Table Management
+
+| Field | Value |
+|---|---|
+| Type | phase |
+| Owner | (retrofit) |
+| Raised | 2026-02 |
+| Approved | 2026-02 by customer (refined 2026-05) |
+| Closed | 2026-05-29 |
+| Status | CLOSED |
+| Discovery doc | `/app/docs/discovery/phase_d_prime_discovery.md` (retrofit) |
+| Plan doc | n/a |
+| CHANGELOG entries | Δ-02 (with 2026-05 refinement) |
+| CONSTRAINTS introduced | C-08, C-09 |
+| Owner comments | **Δ-02 refinement is the canonical example of a discovery gap**: original 2026-02 decision included `is_dynamic` and `categories` in admin payloads; only at 2026-05 did the team realise these belong to separate write paths. |
+| Approval comments | (retrofit) |
+
+### CR-0006 — Phase E: Frontend Foundation
+
+| Field | Value |
+|---|---|
+| Type | phase |
+| Owner | (retrofit) |
+| Raised | 2026-05 |
+| Approved | 2026-05 by customer |
+| Closed | 2026-05-29 |
+| Status | CLOSED |
+| Discovery doc | `/app/docs/discovery/phase_e_discovery.md` (retrofit) |
+| Plan doc | n/a |
+| CHANGELOG entries | Δ-04 |
+| CONSTRAINTS introduced | C-10 |
+| Owner comments | Card design spec (Δ-04) was created **during** Phase E rather than before — classic D&A gap. New `phase_e_discovery.md` documents what should have been locked first. |
+| Approval comments | (retrofit) |
+
+### CR-0007 — Phase F: Reservation & Seating Workflow UI
+
+| Field | Value |
+|---|---|
+| Type | phase |
+| Owner | E1 agent (this session) + customer |
+| Raised | 2026-05-29 |
+| Approved | 2026-05-29 by customer (5 design Qs answered before code) |
+| Closed | 2026-05-29 |
+| Status | CLOSED |
+| Discovery doc | `/app/docs/discovery/phase_f_discovery.md` (retrofit) |
+| Plan doc | n/a (predates plans/ convention; slice list lives in `docs/23_phase_f_dialog_spec.md` §8) |
+| CHANGELOG entries | Δ-05, Δ-06, Δ-07 |
+| CONSTRAINTS introduced | C-02, C-11, C-14 |
+| Owner comments | First phase to use formal Q&A intake. 5 questions could have been pre-answered from existing artefacts — drove the introduction of Stage 2 (D&A) as a formal stage. |
+| Approval comments | "single-line input · pre-fill · same-party edit · table code as Room Number" — confirmed verbatim by customer 2026-05-29. |
+
+### CR-0008 — Governance refinement: introduce Stage 2 (Discovery & Analysis)
+
+| Field | Value |
+|---|---|
+| Type | docs / process |
+| Owner | E1 agent + customer (this session) |
+| Raised | 2026-05-29 |
+| Approved | 2026-05-29 by customer |
+| Closed | 2026-05-29 |
+| Status | CLOSED |
+| Discovery doc | n/a (process change) |
+| Plan doc | n/a |
+| CHANGELOG entries | (this CR added the CHANGELOG header rule for owner/approval/comments) |
+| CONSTRAINTS introduced | n/a |
+| Owner comments | User observation that "Planning" stage was actually doing Discovery + Analysis work. Refined 6-stage flow into 7 stages, scaffolded UNKNOWNS.md + CONSTRAINTS.md + discovery/. |
+| Approval comments | "introduced discovery and analysis layer as suggested" — customer confirmation. |
+
+### CR-0009 — Governance refinement: stage definitions hardening (this CR)
+
+| Field | Value |
+|---|---|
+| Type | docs / process |
+| Owner | E1 agent + customer (this session) |
+| Raised | 2026-05-29 |
+| Approved | 2026-05-29 by customer (5 blocker Qs answered: 1a/2a/3a/4a/5a) |
+| Closed | 2026-05-29 |
+| Status | CLOSED |
+| Discovery doc | n/a |
+| Plan doc | n/a |
+| CHANGELOG entries | (governance, no Δ) |
+| CONSTRAINTS introduced | n/a |
+| Owner comments | Locks: Stage 4 produces `plans/phase_<X>_plan.md`. Stage 3→4 approval is mandatory by owner via `ask_human`. Stage 6 requires lint + pytest + frontend unit + Playwright E2E. Discovery docs retrofitted for A–F. All CRs follow all 7 stages with owner + approval + comments. |
+| Approval comments | "1.a / 2.a mandatory by owner / 3.a / 4.a / 5.a with explicit owner and approval comments" — customer 2026-05-29. |
+
+### CR-0010 — Phase G: Timers & State Sync
+
+| Field | Value |
+|---|---|
+| Type | phase |
+| Owner | TBD (assigned at Stage 1 intake) |
+| Raised | 2026-05-29 (pre-emptive Stage 2 started) |
+| Approved | NOT YET — awaiting Stage 3 owner sign-off |
+| Closed | — |
+| Status | DISCOVERY |
+| Discovery doc | `/app/docs/discovery/phase_g_discovery.md` (DRAFT) |
+| Plan doc | `/app/docs/plans/phase_g_plan.md` (DRAFT — gated on Stage 3) |
+| CHANGELOG entries | Δ-08 (planned) |
+| CONSTRAINTS introduced | C-15 to C-18 (proposed in discovery doc) |
+| Owner comments | First phase running the full new 7-stage flow. Stage 2 outputs ready: 10 facts, 6 unknowns, 4 proposed constraints, 3 risks. Stage 3 gate awaits owner. |
+| Approval comments | (pending Stage 3) |
+
+---
+
+## Resolved register (closed CRs)
+
+CRs move here when `Status = CLOSED`. Above table is the active queue;
+this section is the historical archive — keep them visible for 3 closed
+CRs at a time, then move to `archive/CR_LEDGER_<year>.md` (not yet
+needed).
+
+---
+
+## Authoring rules
+
+1. **One row per change**, no exceptions.
+2. **Owner is mandatory** at Stage 1 intake. If unknown, write `TBD` and
+   resolve before Stage 2 ends.
+3. **Approval is mandatory** before Stage 4 (Planning) begins. The agent
+   MUST call `ask_human` at the Stage 3 → Stage 4 boundary and capture
+   the response in `Approval comments`.
+4. **Owner comments** are append-only. Use them to record surprises,
+   follow-ups, and the "story" of the change.
+5. **Stage transitions** are recorded by editing `Status`. The closure
+   timestamp is set when Stage 7 finishes.
+6. **Numbering** is monotonic across all CR types (phase, feature, bug,
+   docs). Never reuse CR-NNNN numbers.
