@@ -120,20 +120,29 @@ None. Phase F is complete. Phase G (Timers & State Sync) is next.
 
 ---
 
-## Important Warnings
+## Important Warnings → moved to `/app/docs/CONSTRAINTS.md`
 
-1. **`TableService` NEVER imports Motor** — talks to `TableProvider` only
-2. `tables` uses `code` (not `id`) for human-facing label
-3. Use `version` (optimistic CC) on every mutation — sent as `If-Match` header from frontend
-4. Waiting sessions are append-only and survive resets
-5. Mode tab + search query are client-only state
-6. `ensure_utc()` must be used when comparing Mongo datetimes with `now_utc()`
-7. Categories bypass the provider (direct repo) — they're metadata, not state transitions
-8. **Phase D' design boundary**: Admin CRUD/import creates permanent tables only. `is_dynamic` and `categories` are NOT part of admin payloads.
-9. Dynamic table creation route is `POST /api/tables/dynamic` (not `POST /api/tables`)
-10. **Card design**: Badge (#D0D0D0), "+" icon (#BDBDBD), all text (#424242), "Waiting" bar (#000), "Clear" bar (#888) NEVER change color with categories. Only card background and border change. Full spec: `/app/docs/22_card_design_spec.md`.
-11. **Phase F**: Frontend mutations send `If-Match: <version>` for optimistic CC; 409 conflicts toast + invalidate `['tables']`. All UI is mode-agnostic (works against `LocalProvider` today, future `APIProvider` unchanged).
-12. **Selection store** is client-only and is cleared on Start Breakfast + Reset. It is NOT the same as `app_state.selected_tables` on the backend (which is currently unused by Phase F UI).
+Runtime invariants previously listed inline here have graduated to the
+canonical, append-only `CONSTRAINTS.md` register (entries C-01 through
+C-14). The mapping is preserved for historical reference:
+
+| Old warning # | New constraint ID | Topic |
+|---|---|---|
+| 1 | C-01 | TableService never imports Motor |
+| 2 | C-04 | Use `code` not `id` for human labels |
+| 3 | C-02, C-07 | Optimistic CC via version + If-Match |
+| 4 | C-06 | waiting_sessions append-only across reset |
+| 5 | C-13 | Mode tab + search are client-only |
+| 6 | C-05 | ensure_utc() for datetime comparisons |
+| 7 | C-12 | Categories bypass the provider |
+| 8 | C-09 | Admin CRUD excludes is_dynamic / categories |
+| 9 | C-08 | Dynamic creation route is /api/tables/dynamic |
+| 10 | C-10 | Card chrome colours never change with category |
+| 11 | C-02 | Frontend If-Match header on mutations |
+| 12 | C-14 | Selection store is client-only |
+
+**For the authoritative, current list, read `/app/docs/CONSTRAINTS.md`.**
+This handoff doc no longer duplicates it.
 
 ---
 

@@ -1,0 +1,143 @@
+# Unknowns Log
+
+> **Append-only register of open questions.** Every CR and every phase
+> contributes unknowns here at intake; each item is closed by a CHANGELOG
+> Δ-NN reference, an IF-NN reference, or a discovery-doc citation.
+>
+> Owner: any agent during Stage 2 (Discovery & Analysis).
+> Closure rule: never delete; mark `RESOLVED` and link the artefact that
+> closed it.
+
+---
+
+## Format
+
+```
+### U-NN — <one-line question>
+
+| Field | Value |
+|---|---|
+| Raised | YYYY-MM-DD |
+| Phase | A / B / C / D / D' / E / F / G / H / ... |
+| Origin | customer-ask / phase-kickoff / qa-finding / code-archaeology |
+| Status | OPEN / IN-DISCOVERY / RESOLVED / WONTFIX / DEFERRED |
+| Resolved | YYYY-MM-DD (only if Status != OPEN) |
+| Closed by | CHANGELOG Δ-NN  /  IF-NN  /  docs/<path>  /  inline note |
+```
+
+---
+
+## Active register
+
+### U-01 — Backend `app_state.selected_tables` field is unused; should it be wired up or removed?
+
+| Field | Value |
+|---|---|
+| Raised | 2026-05-29 |
+| Phase | F |
+| Origin | code-archaeology (during Phase F session) |
+| Status | OPEN |
+| Notes | Phase F introduced a client-only `useSelectionStore` (Zustand) for pre-breakfast tap selection. The pre-existing backend field `app_state.selected_tables` is not read or written by any frontend code. Either we wire it up for multi-device session continuity or we remove it from the model. Leaving it as dead code creates contract drift risk. |
+
+### U-02 — "Add Extra Table" button visibility depends on Phase H filter state; current implementation has dead branches
+
+| Field | Value |
+|---|---|
+| Raised | 2026-05-29 |
+| Phase | F |
+| Origin | phase-kickoff (Phase F dialog spec) |
+| Status | DEFERRED |
+| Notes | Customer spec says button is hidden when status/category/search filters are active. Phase H introduces those filters. Today the button only checks `breakfast_started`. Resolve at Phase H kickoff: either keep the deferred-branches pattern or move visibility logic behind a `useFilters()` hook. |
+
+### U-03 — Two-tab / two-device behaviour during Phase G polling is undefined for stale optimistic state
+
+| Field | Value |
+|---|---|
+| Raised | 2026-05-29 |
+| Phase | G (raised pre-emptively) |
+| Origin | phase-kickoff (Phase G discovery) |
+| Status | OPEN |
+| Notes | Doc 16 §3.4 describes 10s polling + 409 conflict UX but doesn't specify what happens when an optimistic update is pending and a poll lands with conflicting server state. Need to decide: queue, drop, or merge. |
+
+### U-04 — Card chrome colour invariants (Warning #10) have no automated test
+
+| Field | Value |
+|---|---|
+| Raised | 2026-05-29 |
+| Phase | E (latent) |
+| Origin | code-archaeology |
+| Status | OPEN |
+| Notes | Δ-04 locks card chrome colours (badge, "+", text, "Waiting" bar, "Clear" bar) as fixed regardless of category. Today these are inline `style={{...}}` assignments scattered across 5 files; a future refactor could break parity silently. Need either (a) a Playwright visual regression test or (b) a `tokens.css` consolidation. |
+
+### U-05 — No `.env.example` checked in; agents reconstructing env after rollback have to guess
+
+| Field | Value |
+|---|---|
+| Raised | 2026-05-29 |
+| Phase | B (latent) |
+| Origin | qa-finding (today's session re-cloned the repo and had to recreate env files manually) |
+| Status | OPEN |
+| Notes | Solution: commit `backend/.env.example` and `frontend/.env.example` with placeholder values + comments. Keeps `.env` itself in `.gitignore`. |
+
+### U-06 — Pydantic ↔ JS contract drift has no detection
+
+| Field | Value |
+|---|---|
+| Raised | 2026-05-29 |
+| Phase | B (latent) |
+| Origin | code-archaeology |
+| Status | OPEN |
+| Notes | Frontend payload shapes are hand-typed against `models/payloads.py`. A backend rename or field deletion would surface only at runtime via 422 errors. Solutions: (a) emit OpenAPI from FastAPI + frontend type generation, (b) shared JSON Schema in `docs/`, (c) consumer-driven contract tests. Pick one before Phase H so admin CRUD payloads stay safe. |
+
+### U-07 — No formal data-quality assertion for the seed (177 tables / section ranges / sort_order)
+
+| Field | Value |
+|---|---|
+| Raised | 2026-05-29 |
+| Phase | C (latent) |
+| Origin | code-archaeology |
+| Status | OPEN |
+| Notes | A regression in `scripts/seed_v1.py` could silently change section bucketing. Add a unit test: "after seed, section 0 has X cards, section 4 has Y cards, no duplicate codes, no nulls in `sort_order`". |
+
+### U-08 — Toast surface for success confirmations is unimplemented
+
+| Field | Value |
+|---|---|
+| Raised | 2026-05-29 |
+| Phase | F (latent) |
+| Origin | phase-kickoff |
+| Status | DEFERRED |
+| Notes | Phase F wires `sonner` for errors and 409 only. Reset and Add Extra Table currently silently succeed. UX call: do we want positive confirmations? If yes, add at Phase H. |
+
+---
+
+## Resolved register (closed items)
+
+> _None yet. Items move here once resolved, with their closing artefact._
+
+### Template entry (commented)
+
+```
+### U-00 — example resolved item
+| Raised      | 2026-05-29     |
+| Phase       | F              |
+| Origin      | phase-kickoff  |
+| Status      | RESOLVED       |
+| Resolved    | 2026-05-29     |
+| Closed by   | CHANGELOG Δ-05 |
+| Note        | Original question: "Should the close-form comment be a textarea?" Answered single-line input per customer 2026-05-29. |
+```
+
+---
+
+## Onboarding rule for new agents
+
+When you start a new phase or CR:
+
+1. Read this file before writing any code.
+2. Promote any DEFERRED items whose phase has now arrived to OPEN.
+3. As Stage 2 (Discovery & Analysis) finds new unknowns, append them.
+4. As Stage 3 (Decision & Spec Freeze) closes them, move to Resolved with the Δ/IF/doc reference.
+
+This file is the **only** place where unanswered questions live. Do not
+scatter open questions across PRD/AGENT_HANDOFF/code comments.

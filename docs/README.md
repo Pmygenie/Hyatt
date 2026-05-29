@@ -10,8 +10,10 @@
 
 | Document | Purpose |
 |----------|---------|
-| [SOURCE_OF_TRUTH.md](./SOURCE_OF_TRUTH.md) | Document responsibilities, ownership, anti-confusion rules |
-| [CHANGELOG.md](./CHANGELOG.md) | Approved behavioral changes (deltas from Flutter parity) |
+| [SOURCE_OF_TRUTH.md](./SOURCE_OF_TRUTH.md) | Document responsibilities, ownership, anti-confusion rules, 7-stage CR flow |
+| [CHANGELOG.md](./CHANGELOG.md) | Approved behavioural changes (Δ entries) + implicit fixes (IF entries) |
+| [CONSTRAINTS.md](./CONSTRAINTS.md) | Runtime invariants the codebase must respect (C-NN entries) |
+| [discovery/](./discovery/README.md) | Per-phase Discovery & Analysis artefacts (Stage 2 outputs) |
 
 ---
 

@@ -15,17 +15,46 @@ TIER 1 — ENTRYPOINT
 TIER 2 — CORE LIVING DOCUMENTS
   /app/memory/PRD.md                Product baseline (WHAT to build)
   /app/memory/AGENT_HANDOFF.md      Operational continuity (WHERE we are)
+  /app/memory/UNKNOWNS.md           Open questions (Stage 2 register)
 
 TIER 3 — GOVERNANCE
   /app/docs/SOURCE_OF_TRUTH.md      This file (document responsibilities)
-  /app/docs/CHANGELOG.md            Approved behavioral changes
+  /app/docs/CHANGELOG.md            Approved behavioural changes (Δ + IF)
+  /app/docs/CONSTRAINTS.md          Runtime invariants (Stage 2/3 register)
+  /app/docs/discovery/              Per-phase Stage 2 (D&A) artefacts
 
 TIER 4 — REFERENCE (stable, long-term)
   /app/docs/00-11                   Analysis & planning docs
   /app/docs/12-17                   Architecture & design docs
   /app/docs/18                      Migration roadmap
-  /app/docs/19-21                   Testing, mapping, dual-mode arch
+  /app/docs/19-23                   Testing, mapping, dual-mode, card spec, dialog spec
 ```
+
+---
+
+## CR governance flow (7 stages)
+
+Every change request — feature, bug, deviation, or architectural shift —
+walks the same seven stages. Each stage has a defined owner, input
+artefacts, and output artefacts.
+
+```
+1. Intake & Clarification     →  ask_human / chat (≤5 questions)
+2. Discovery & Analysis       →  /app/docs/discovery/<phase>.md
+                                 + appends to UNKNOWNS.md
+                                 + proposes additions to CONSTRAINTS.md
+3. Decision & Spec Freeze     →  CHANGELOG.md Δ-NN entry
+                                 + arch doc updates (12-23)
+                                 + closes UNKNOWNS items
+                                 + promotes proposed constraints
+4. Planning                   →  Slice list in AGENT_HANDOFF.md "Active Plan"
+5. Implementation             →  Source code only (no doc churn)
+6. QA / Validation            →  test_reports/iteration_N.json + lint
+7. Handoff / Closure          →  AGENT_HANDOFF + PRD + README + roadmap
+```
+
+The golden rule: **no behavioural change ships without a CHANGELOG Δ
+entry approved up front in Stage 3.**
 
 ---
 
@@ -61,7 +90,17 @@ TIER 4 — REFERENCE (stable, long-term)
 | **Updated when** | Every finish checkpoint, every phase transition, every significant decision |
 | **Source of truth for** | Implementation progress, current working state, active tasks, blockers, immediate priorities |
 
-### 4. `/app/docs/CHANGELOG.md` — Decision & Change Log
+### 4. `/app/memory/UNKNOWNS.md` — Open Questions Register (Stage 2)
+
+| Attribute | Value |
+|-----------|-------|
+| **Purpose** | Append-only register of open questions raised during Discovery & Analysis. Replaces ad-hoc "open question" lists scattered across chat, PRD, and code comments. |
+| **Contains** | Numbered `U-NN` entries with: question, raise date, phase, origin, status (OPEN/IN-DISCOVERY/RESOLVED/WONTFIX/DEFERRED), closing artefact reference |
+| **Does NOT contain** | Decisions (those go in CHANGELOG), implementation status, architecture |
+| **Updated when** | Stage 2 surfaces a new question; Stage 3 closes one with a Δ/IF/doc reference |
+| **Source of truth for** | What we don't yet know but need to decide |
+
+### 5. `/app/docs/CHANGELOG.md` — Decision & Change Log
 
 | Attribute | Value |
 |-----------|-------|
@@ -71,7 +110,37 @@ TIER 4 — REFERENCE (stable, long-term)
 | **Updated when** | A behavioral change is approved, an architectural decision deviates from original plan |
 | **Source of truth for** | Approved behavioral changes, deliberate deviations from parity |
 
-### 5. `/app/docs/18_phased_migration_roadmap.md` — Migration Strategy
+### 5. `/app/docs/CHANGELOG.md` — Decision & Change Log
+
+| Attribute | Value |
+|-----------|-------|
+| **Purpose** | Track all approved behavioral changes (deltas from Flutter parity) and important architectural decisions. |
+| **Contains** | Numbered delta entries with: reason, Flutter behavior (was), migration behavior (is), risk links. Implicit fixes (bug corrections). |
+| **Does NOT contain** | Implementation details, task status, architecture specs |
+| **Updated when** | A behavioral change is approved, an architectural decision deviates from original plan |
+| **Source of truth for** | Approved behavioral changes, deliberate deviations from parity |
+
+### 6. `/app/docs/CONSTRAINTS.md` — Runtime Invariants Register (Stage 2/3)
+
+| Attribute | Value |
+|-----------|-------|
+| **Purpose** | Append-only register of runtime invariants the codebase must respect. Replaces the ad-hoc "Important Warnings" section that previously lived in `AGENT_HANDOFF.md`. |
+| **Contains** | Numbered `C-NN` entries with: statement, category (architectural/data/routing/visual/security/contract), severity, source (Δ/IF/code-archaeology), test status |
+| **Does NOT contain** | Open questions (UNKNOWNS), implementation progress (AGENT_HANDOFF), architecture specs (12-23) |
+| **Updated when** | Stage 2 discovers an invariant; Stage 3 promotes a proposed constraint; a Δ entry creates a new invariant |
+| **Source of truth for** | "What must remain true at runtime" |
+
+### 7. `/app/docs/discovery/` — Per-Phase Discovery Artefacts (Stage 2)
+
+| Attribute | Value |
+|-----------|-------|
+| **Purpose** | One discovery doc per phase or major CR. Captures facts, unknowns, constraints, and risks investigated **before** spec freeze. |
+| **Contains** | `phase_<X>_discovery.md` (or `cr_<id>_discovery.md`) following the 9-section template — scope, facts log, unknowns log, constraints proposed, risks discovered, code archaeology, discovery checklist, suggested slices (deferred), Stage 3 entry criteria |
+| **Does NOT contain** | Implementation code, final decisions (those go in CHANGELOG after Stage 3) |
+| **Updated when** | A new phase or CR enters Stage 2 |
+| **Source of truth for** | Why each decision was made (the "investigation trail") |
+
+### 8. `/app/docs/18_phased_migration_roadmap.md` — Migration Strategy
 
 | Attribute | Value |
 |-----------|-------|
@@ -135,6 +204,9 @@ TIER 4 — REFERENCE (stable, long-term)
 | What was completed? | `AGENT_HANDOFF.md` |
 | What should the next agent do? | `AGENT_HANDOFF.md` |
 | What changes were approved? | `docs/CHANGELOG.md` |
+| What runtime invariants must hold? | `docs/CONSTRAINTS.md` |
+| What open questions remain? | `memory/UNKNOWNS.md` |
+| Why was a phase decision made? | `docs/discovery/phase_<X>_discovery.md` |
 | What are the backlog priorities? | `PRD.md` section 6 |
 | What risks exist? | `docs/11_migration_risks.md` |
 | What test credentials exist? | `memory/test_credentials.md` |
@@ -164,8 +236,11 @@ TIER 4 — REFERENCE (stable, long-term)
 | `README.md` | Medium | Per phase completion |
 | `PRD.md` | High | When requirements change |
 | `AGENT_HANDOFF.md` | Low (evolves fast) | Every agent handoff / finish checkpoint |
+| `UNKNOWNS.md` | Low (evolves fast) | Every Stage 2 / Stage 3 |
 | `CHANGELOG.md` | High (append-only) | When deltas approved |
+| `CONSTRAINTS.md` | High (append-only) | When new invariants discovered |
+| `discovery/phase_<X>.md` | Frozen after Stage 3 | Once per phase |
 | Roadmap (18) | Medium | When phases change |
-| Architecture (12-17, 21) | High | When design decisions change |
+| Architecture (12-17, 21, 22, 23) | High | When design decisions change |
 | Analysis (00-11) | Very high (frozen) | Rarely (only to correct errors) |
 | Testing/Mapping (19-20) | Medium | When strategy changes |

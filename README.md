@@ -100,9 +100,13 @@ STEP 7 -> Phase-specific docs as needed (see /app/docs/README.md)
 |-------------------|------|
 | Understand the product | `/app/memory/PRD.md` |
 | Know where we stopped | `/app/memory/AGENT_HANDOFF.md` |
+| See open questions | `/app/memory/UNKNOWNS.md` |
+| See runtime invariants | `/app/docs/CONSTRAINTS.md` |
+| See per-phase discovery (D&A) | `/app/docs/discovery/` |
 | See all API endpoints | `/app/docs/15_api_blueprint.md` |
 | See the DB schema | `/app/docs/14_mongodb_schema.md` |
 | See the migration phases | `/app/docs/18_phased_migration_roadmap.md` |
 | Understand dual-mode arch | `/app/docs/21_dual_mode_architecture.md` |
 | See all approved changes | `/app/docs/CHANGELOG.md` |
+| Understand the CR flow | `/app/docs/SOURCE_OF_TRUTH.md` (§ CR governance flow) |
 | Navigate all docs | `/app/docs/README.md` |
