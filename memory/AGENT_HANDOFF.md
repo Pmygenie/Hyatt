@@ -1,27 +1,98 @@
 # Agent Handoff — Operational Continuity
 
-> Last updated: 2026-05-30 (CR-0014c closed — Phase H pre-breakfast filter row simplification)
+> Last updated: 2026-05-30 (CR-0015 closed — Phase I Reports & Export shipped)
 
 ---
 
 ## ⚡ Next Agent — Read This First
 
-**You are picking this up after CR-0014c closure (a Phase H follow-up
-polish). The codebase is stable. Phases A–H are all complete plus
-three sub-polish CRs (CR-0014a / CR-0014b / CR-0014c). The next phase
-on the roadmap is Phase I (Reports & Export).**
+**You are picking this up after CR-0015 closure. Phases A–I are all
+complete plus three Phase H sub-polish CRs (CR-0014a / CR-0014b /
+CR-0014c). The codebase is stable. The next phase on the roadmap is
+Phase J (Testing & Validation).**
 
-### Single pending item: Phase I — open a new CR (CR-0015)
-
-> Note: CRs **CR-0013** (Phase G UTC-offset hotfix), **CR-0014**
-> (Phase H Search/Filter/Categories), **CR-0014a/b/c** (Phase H
-> polish passes) are all CLOSED. Phase I opens at **CR-0015**.
+### Single pending phase: Phase J — open a new CR (CR-0016)
 
 | What | Where |
 |---|---|
-| Roadmap entry | `/app/docs/18_phased_migration_roadmap.md` §"Phase I" |
-| Spec | `/app/docs/08_reporting_export.md` |
-| Phase H audit trail (read for governance pattern) | `CR_LEDGER.md` CR-0014/0014a/0014b/0014c, `discovery/phase_h_discovery.md`, `discovery/cr_0014c_discovery.md`, `plans/phase_h_plan.md`, `plans/cr_0014c_plan.md`, CHANGELOG Δ-13/Δ-13a/Δ-13b/Δ-13c |
+| Roadmap entry | `/app/docs/18_phased_migration_roadmap.md` §"Phase J" |
+| Phase I audit trail (governance template) | `CR_LEDGER.md` CR-0015, `discovery/phase_i_discovery.md`, `plans/phase_i_plan.md`, CHANGELOG Δ-14, CONSTRAINTS C-26/C-27 |
+
+---
+
+## CR-0015 — Closed (Phase I — Reports & Export)
+
+### Locked decisions (Δ-14)
+
+| # | Decision |
+|---|---|
+| 1 | Two tabs: `Current Date Report` (cards) + `Day Wise Report` (flat table) |
+| 2 | 5-card Summary on Current Date tab — Rooms / Sessions / Avg / Max / Min, locked palette per C-27 |
+| 3 | Day Wise = flat 6-column table; **Date column leftmost, sticky** on mobile horizontal scroll (U-I-06, "a.2.yes") |
+| 4 | Week chip = last 7 days inclusive of today |
+| 5 | Timezone = Asia/Kolkata midnight boundaries (C-26) |
+| 6 | PDF library = `reportlab` (default applied — Q3 skipped by customer) |
+| 7 | Active tab pill = white bg + orange `#F97316` text on green `#22C55E` bar (passes WCAG AA at small sizes) |
+| 8 | First room expanded; rest collapsed |
+| 9 | URL state: `tab`, `from`, `to` encoded for shareability |
+| 10 | Both `waiting` and `occupied` session types merged in room totals (fixes Flutter bug R-01) |
+
+### Files delivered
+
+**Backend** (9 new + 1 modified):
+- `backend/core/tz.py` (NEW) — `ist_day_bounds(d)`, IST helpers per C-26
+- `backend/utils/__init__.py` (NEW)
+- `backend/utils/fmt_time.py` (NEW) — `fmt_time(s)`, `fmt_clock(dt)`
+- `backend/services/reports_service.py` (NEW) — aggregation pipelines
+- `backend/services/report_exporters/__init__.py` (NEW)
+- `backend/services/report_exporters/xlsx.py` (NEW) — Flutter parity orange Room cells
+- `backend/services/report_exporters/csv_.py` (NEW)
+- `backend/services/report_exporters/pdf.py` (NEW) — reportlab A4 portrait
+- `backend/routers/reports.py` (NEW) — 4 endpoints (2 JSON + 2 streamed file)
+- `backend/server.py` (MOD) — mount reports router
+- `requirements.txt` — add `reportlab`
+
+**Frontend** (15 new + 2 modified):
+- `frontend/src/utils/fmtTime.js` (NEW)
+- `frontend/src/api/reports.js` (NEW)
+- `frontend/src/hooks/useReport.js` (NEW)
+- `frontend/src/pages/ReportPage.jsx` (NEW) — `/reports` route with URL state
+- `frontend/src/components/report/ReportTabs.jsx` (NEW)
+- `frontend/src/components/report/DateRangeCard.jsx` (NEW)
+- `frontend/src/components/report/QuickFilterRow.jsx` (NEW)
+- `frontend/src/components/report/DownloadMenu.jsx` (NEW)
+- `frontend/src/components/report/SummaryGrid.jsx` (NEW)
+- `frontend/src/components/report/StatCard.jsx` (NEW)
+- `frontend/src/components/report/RoomCard.jsx` (NEW)
+- `frontend/src/components/report/SessionRow.jsx` (NEW)
+- `frontend/src/components/report/DayWiseTable.jsx` (NEW)
+- `frontend/src/components/report/EmptyState.jsx` (NEW)
+- `frontend/src/components/report/LoadingSkeleton.jsx` (NEW)
+- `frontend/src/App.js` (MOD) — `/reports` route
+- `frontend/src/components/layout/AppBar.jsx` (MOD) — `📊` icon navigates to `/reports`
+
+**Docs**: `CR_LEDGER.md` (CR-0015 CLOSED), `UNKNOWNS.md` (U-I-01..06 RESOLVED), `CHANGELOG.md` (Δ-14), `CONSTRAINTS.md` (C-26 + C-27), `discovery/phase_i_discovery.md` (NEW LOCKED), `plans/phase_i_plan.md` (NEW LOCKED).
+
+### Endpoints exposed
+
+```
+GET /api/reports/current-date?from=YYYY-MM-DD&to=YYYY-MM-DD
+GET /api/reports/day-wise?from=YYYY-MM-DD&to=YYYY-MM-DD
+GET /api/reports/current-date/export?from=...&to=...&format=xlsx|csv|pdf
+GET /api/reports/day-wise/export?from=...&to=...&format=xlsx|csv|pdf
+```
+
+### QA outcome (Stage 6)
+
+| Bar | Result |
+|---|---|
+| Lint (ESLint × 7 files) | ✅ Clean |
+| Lint (ruff × 5 files) | ✅ Clean |
+| Backend smoke (curl × 5 endpoints) | ✅ JSON shapes correct; XLSX `PK\x03\x04` magic; PDF `%PDF-` magic; CSV Flutter-parity layout |
+| Visual smoke desktop 1920px Current Date tab | ✅ 5 cards rendered with locked palette; R#436 card expanded by default; orange badge visible; active tab pill orange text on white |
+| Visual smoke desktop 1920px Day Wise tab | ✅ 6 columns; Date leftmost; Avg green / Max red / Min purple cells; orange pill on RIGHT |
+| Backend pytest | n/a (deferred to Phase J) |
+| Frontend unit + Playwright | n/a (deferred to Phase J) |
 
 ---
 

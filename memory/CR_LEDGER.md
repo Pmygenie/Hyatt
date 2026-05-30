@@ -342,8 +342,25 @@
 | Plan doc | `/app/docs/plans/cr_0014c_plan.md` (LOCKED) |
 | CHANGELOG entries | Δ-13c |
 | CONSTRAINTS introduced | C-25 (filter-control visibility gating on `breakfast_started`) |
-| Owner comments | Phase H shipped with `ModeTabs` rendering unconditionally at all breakpoints, even before `breakfast_started === true`. Asymmetric with `CategoryFilterChips` which self-gates via `if (!breakfastStarted) return null`. Customer observed the bare tabs floating next to a small search bar pre-breakfast and asked for tabs to hide. Counter-design discussion identified that hiding tabs alone leaves a single 144px search input floating awkwardly in a wide row on tablet/mobile. Customer picked Option B (hide tabs, search auto-grows to fill its row pre-breakfast — rationale: hostess uses search to find category-tagged tables during pre-service setup). Three small files touched (`ModeTabs.jsx`, `SearchField.jsx`, `AppBar.jsx`); also clears `selectedMode` on Reset so a previously-active mode does not silently re-appear when tabs remount on the next breakfast cycle. |
+| Owner comments | Phase H shipped with `ModeTabs` rendering unconditionally at all breakpoints. Hide-only-tabs would leave a 144px search floating awkwardly; customer picked Option B (hide tabs, search auto-grows to fill its row pre-breakfast — rationale: hostess uses search to find category-tagged tables during pre-service setup). Also clears `selectedMode` on Reset. |
 | Approval comments | Verbatim: "B) Hide tabs only; promote search to full-width in its row pre-breakfast (auto-grow to fill) ... A) Open CR-0014c, write the Stage 2 discovery doc, and implement the fix (full 7-stage flow). -- update the docs regarding the change" |
+
+### CR-0015 — Phase I: Reports & Export
+
+| Field | Value |
+|---|---|
+| Type | phase |
+| Owner | customer (owner) + E1 agent (implementer) |
+| Raised | 2026-05-30 |
+| Approved | 2026-05-30 by customer ("a.2.yes" — open CR-0015, Day Wise table has Date column as leftmost. Stage 3 design questions answered: Week=last 7 days, TZ=Asia/Kolkata IST, PDF=reportlab default, tab pill=white bg orange text, first room expanded) |
+| Closed | 2026-05-30 |
+| Status | CLOSED |
+| Discovery doc | `/app/docs/discovery/phase_i_discovery.md` (LOCKED) |
+| Plan doc | `/app/docs/plans/phase_i_plan.md` (LOCKED) |
+| CHANGELOG entries | Δ-14 |
+| CONSTRAINTS introduced | C-26 (report timezone — IST midnight boundaries); C-27 (report visual style lock) |
+| Owner comments | Phase I delivers the report screen + 3 export formats (XLSX/CSV/PDF). UI follows two locked screenshots: Current Date tab = expandable Room cards with 5-card Summary above (Rooms/Sessions/Avg/Max/Min in 5 different bg colours); Day Wise tab = flat compact table with Date as leftmost (sticky on mobile horizontal scroll), value cells colour-coded green/red/purple to mirror Summary semantics. Quick filters: Today / Week (last 7 days inclusive) / Download (menu opening Excel/CSV/PDF). Date filtering uses Asia/Kolkata midnight boundaries — picker dates are interpreted in IST then converted to UTC for the Mongo `$gte` / `$lte` window. Existing `📊` icon in AppBar wired to new route `/reports`. URL state (tab/from/to) for shareability. |
+| Approval comments | Verbatim: "A) Open CR-0015 now, write phase_i_discovery.md... a.2.yes" with Q1/Q2/Q4/Q5 answered as recommended; Q3 (PDF lib) skipped → default reportlab applied. |
 
 ---
 

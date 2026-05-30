@@ -275,6 +275,82 @@ Active register above (each row's `Status: RESOLVED`) per the append-only rule._
 
 ---
 
+## CR-0015 additions (Phase I — Reports & Export)
+
+### U-I-01 — "Week" quick-filter chip semantics
+
+| Field | Value |
+|---|---|
+| Raised | 2026-05-30 |
+| Phase | I (CR-0015) |
+| Origin | phase-kickoff |
+| Status | RESOLVED |
+| Resolved | 2026-05-30 |
+| Closed by | CHANGELOG Δ-14 |
+| Note | Last 7 days inclusive of today (`from = today − 6 days`, `to = today`). Rejected: Mon-Sun calendar week. |
+
+### U-I-02 — Date filtering timezone interpretation
+
+| Field | Value |
+|---|---|
+| Raised | 2026-05-30 |
+| Phase | I (CR-0015) |
+| Origin | phase-kickoff |
+| Status | RESOLVED |
+| Resolved | 2026-05-30 |
+| Closed by | CHANGELOG Δ-14; locked as C-26 |
+| Note | Asia/Kolkata (IST) midnight boundaries. Picker dates → IST calendar days → UTC `[start, end]` via `core/tz.py::ist_day_bounds(d)`. Rejected: server UTC midnight, browser TZ. |
+
+### U-I-03 — PDF library choice
+
+| Field | Value |
+|---|---|
+| Raised | 2026-05-30 |
+| Phase | I (CR-0015) |
+| Origin | phase-kickoff |
+| Status | RESOLVED |
+| Resolved | 2026-05-30 |
+| Closed by | CHANGELOG Δ-14 (Stage 3 default applied) |
+| Note | `reportlab`. Customer skipped → recommended default applied. Pure Python, no system libs. |
+
+### U-I-04 — Tab bar contrast fix
+
+| Field | Value |
+|---|---|
+| Raised | 2026-05-30 |
+| Phase | I (CR-0015) |
+| Origin | phase-kickoff (WCAG audit) |
+| Status | RESOLVED |
+| Resolved | 2026-05-30 |
+| Closed by | CHANGELOG Δ-14; locked in C-27 |
+| Note | White pill background + orange `#F97316` text for active tab. Passes WCAG AA at small font sizes. |
+
+### U-I-05 — Default expand state for Room cards (Current Date tab)
+
+| Field | Value |
+|---|---|
+| Raised | 2026-05-30 |
+| Phase | I (CR-0015) |
+| Origin | phase-kickoff |
+| Status | RESOLVED |
+| Resolved | 2026-05-30 |
+| Closed by | CHANGELOG Δ-14 |
+| Note | First room expanded, all others collapsed. Tap on any card header toggles its own state. |
+
+### U-I-06 — Day Wise table column set
+
+| Field | Value |
+|---|---|
+| Raised | 2026-05-30 |
+| Phase | I (CR-0015) |
+| Origin | screenshot-archaeology |
+| Status | RESOLVED |
+| Resolved | 2026-05-30 |
+| Closed by | CHANGELOG Δ-14 (customer "a.2.yes") |
+| Note | 6 columns: `Date | Rooms | Sessions | Avg Time | Max Time | Min Time`. Date is leftmost and sticky on mobile. |
+
+---
+
 ## Onboarding rule for new agents
 
 When you start a new phase or CR:

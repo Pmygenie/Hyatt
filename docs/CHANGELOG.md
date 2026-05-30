@@ -83,6 +83,29 @@ Each entry includes:
 
 ## Δ Entries (in chronological order)
 
+### Δ-14 — Phase I: Reports & Export (CR-0015)
+
+- **Reason / customer approval**: Original problem-statement deliverable (Phase I per roadmap). UI follows two locked reference screenshots: Current Date = expandable Room cards with 5-card Summary; Day Wise = flat 6-column table with sticky Date column. Approved 2026-05-30 with all 5 Stage 3 design questions answered (verbatim "a.2.yes" + 4 other responses).
+- **Locked design decisions** (Stage 3):
+  1. **Two tabs**: Current Date Report (cards) + Day Wise Report (flat table).
+  2. **5-card Summary** on Current Date tab (Total Rooms / Total Sessions / Avg / Max / Min) with locked colour palette per C-27.
+  3. **Day Wise = flat 6-column table**: `Date | Rooms | Sessions | Avg Time | Max Time | Min Time`; Date column sticky on mobile horizontal scroll.
+  4. **Quick filters**: Today | Week | Download. "Week" = last 7 days inclusive of today.
+  5. **Download menu** (single CTA → Radix dropdown with Excel / CSV / PDF) instead of 3 inline buttons.
+  6. **Timezone**: Asia/Kolkata midnight boundaries (C-26). Picker dates are interpreted as IST calendar days; converted to UTC before Mongo query.
+  7. **PDF library**: `reportlab` (default, no system libs needed).
+  8. **Active tab pill**: white background + orange `#F97316` text (passes WCAG AA at small sizes; rejected pure orange-on-green per Stage 3 Q4).
+  9. **Room card default**: first room expanded, rest collapsed.
+  10. **URL state**: `tab`, `from`, `to` encoded in URL search params for shareability.
+  11. **Both `waiting` and `occupied` session types are merged** in room totals (closes Flutter bug R-01 per doc 08 §4).
+- **New endpoints**:
+  - `GET /api/reports/current-date?from=…&to=…` → JSON (per-room summary + per-session list).
+  - `GET /api/reports/day-wise?from=…&to=…` → JSON (per-day aggregation).
+  - `GET /api/reports/{current-date,day-wise}/export?format={xlsx,csv,pdf}` → streamed download.
+- **Constraints introduced**: **C-26** (IST midnight boundaries for report timezone), **C-27** (report visual style lock).
+- **Risk register link**: R-01 (Flutter "occupied sessions excluded from report" bug) — fixed by including `type=="occupied"` in totals.
+- **Files changed**: see `/app/docs/plans/phase_i_plan.md` §3 (full inventory).
+
 ### Δ-13c — Pre-breakfast filter row simplification (CR-0014c)
 
 - **Reason / customer approval**: Customer noticed (2026-05-30) that

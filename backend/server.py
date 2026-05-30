@@ -28,6 +28,7 @@ from routers import health as health_router  # noqa: E402
 from routers import tables as tables_router  # noqa: E402
 from routers import app_state as app_state_router  # noqa: E402
 from routers import categories as categories_router  # noqa: E402
+from routers import reports as reports_router  # noqa: E402
 
 logging.basicConfig(
     level=logging.INFO,
@@ -76,6 +77,7 @@ api_router.include_router(health_router.router)
 api_router.include_router(categories_router.router)
 api_router.include_router(tables_router.router)
 api_router.include_router(app_state_router.router)
+api_router.include_router(reports_router.router)
 
 
 @api_router.get("/")

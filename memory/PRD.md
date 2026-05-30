@@ -119,7 +119,8 @@
 - [x] Phase F — Reservation & seating workflow UI
 - [x] Phase G — Timers & state sync (CR-0010 closed 2026-05-30; CR-0013 UTC-offset hotfix + CR-0013a cosmetic floor closed same day)
 - [x] Phase H — Search, filtering, categories (CR-0014 closed 2026-05-30; CR-0014a 6-issue polish + CR-0014b 5-issue polish + **CR-0014c pre-breakfast filter row simplification** all closed 2026-05-30)
-- [ ] Phase I — Reports & export
+- [x] **Phase I — Reports & export** (CR-0015 closed 2026-05-30 — 2 tabs, 5-card Summary, 6-col Day Wise table with sticky Date column, XLSX/CSV/PDF exports, IST timezone boundaries)
+- [ ] Phase J — Testing & validation
 
 ### P2 — Productionisation
 - [ ] Phase I — Reports & export

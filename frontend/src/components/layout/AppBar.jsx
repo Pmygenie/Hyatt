@@ -28,6 +28,7 @@
  */
 import { useState } from "react";
 import { BarChart3 } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import useAppStore from "@/store/useAppStore";
 import {
   StartBreakfastButton,
@@ -40,6 +41,7 @@ import CategoryFilterChips from "@/components/appbar/CategoryFilterChips";
 export default function AppBar() {
   const breakfastStarted = useAppStore((s) => s.appState?.breakfast_started);
   const [mobileSearchExpanded, setMobileSearchExpanded] = useState(false);
+  const navigate = useNavigate();
 
   return (
     <header
@@ -82,6 +84,7 @@ export default function AppBar() {
           {breakfastStarted ? <ResetButton /> : <StartBreakfastButton />}
           <button
             data-testid="report-btn"
+            onClick={() => navigate("/reports")}
             className="flex items-center justify-center rounded-lg p-2 hover:bg-gray-100 transition-colors"
             title="Reports"
           >

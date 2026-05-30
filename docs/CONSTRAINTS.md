@@ -340,6 +340,30 @@ team noticing. **High** = silent data corruption or contract break.
 | Statement | Filter controls — `<ModeTabs />` and `<CategoryFilterChips />` — MUST self-gate on `appState.breakfast_started` via an early `if (!breakfastStarted) return null` at the top of the component body. `<SearchField />` is the exception: it stays mounted pre-breakfast (operational rationale: pre-service category tagging needs lookup-by-code) but switches to a row-filling width variant. Wrappers in `AppBar.jsx` MAY also gate redundantly, but the canonical, authoritative gate lives inside each component. Also: `selectedMode` MUST be cleared to `null` in both `useResetApp.onSuccess` and `useStartBreakfast.onSuccess` so a previously-active tab does not re-appear when tabs remount on the next breakfast cycle. (This adds a lifecycle-clear obligation on top of C-22's "client-only" rule.) |
 | Why it matters | Tabs filter on `Reserved`/`Occupied` states — both impossible pre-breakfast — so showing them violates the principle of progressive disclosure and makes the AppBar look visually broken when paired with an inert 144 px search input. Self-gating at the component level keeps the rule co-located with the rendering code; any future mount site of these components automatically inherits the gate. |
 
+### C-26 — Report timezone semantics: Asia/Kolkata midnight boundaries
+
+| Field | Value |
+|---|---|
+| Category | contract / behavioural |
+| Phase added | I (CR-0015) |
+| Source | CHANGELOG Δ-14 (Stage 3 Q2 Option B) |
+| Severity | high |
+| Test? | Phase J pytest scenarios + manual smoke (verify a 9 PM IST session on 30 May appears in the 30 May report, not 31 May) |
+| Statement | All four report endpoints (`/api/reports/current-date`, `/api/reports/day-wise`, plus their `/export` siblings) interpret the `from` and `to` query parameters (ISO date strings `YYYY-MM-DD`) as **Asia/Kolkata calendar dates**. A single helper `core/tz.py::ist_day_bounds(d)` converts each picked date to a UTC `[start, end]` window: `start = combine(d, 00:00:00, tz=IST) → UTC`; `end = combine(d, 23:59:59.999999, tz=IST) → UTC`. All Mongo `$gte`/`$lte` filters use these UTC instants. Day Wise grouping by date ALSO uses IST-local date extraction (not UTC). |
+| Why it matters | `waiting_sessions.timestamp` is stored UTC (per C-19). A 9 PM IST event on 30 May lands at 15:30 UTC on 30 May, so naive UTC midnight-bucketing gives the right answer here — but a 1 AM IST event on 31 May lands at 19:30 UTC on **30 May**, and would be wrongly bucketed under 30 May if we used UTC boundaries. IST boundaries match the hostess's wall-clock mental model and what they expect to see in the report. |
+
+### C-27 — Report page visual style lock
+
+| Field | Value |
+|---|---|
+| Category | visual contract |
+| Phase added | I (CR-0015) |
+| Source | CHANGELOG Δ-14 (Stage 3 Q4 + Q5 + Stage 2 §5) |
+| Severity | medium |
+| Test? | Visual smoke at desktop + mobile (verify colours and contrast). |
+| Statement | The Report page (`/reports`) MUST render with the following locked palette: (1) Tab bar background `#22C55E` (green-500). (2) Active tab pill: **white background + `#F97316` (orange-500) text**, `rounded-md`, bold (passes WCAG AA at small sizes — rejected pure-orange-on-green per Stage 3 Q4). (3) Inactive tab text: white on green, regular weight, no pill. (4) Summary card palette (Current Date tab): Rooms = `bg-#DBEAFE / text-#2563EB`, Sessions = `bg-#FED7AA / text-#EA580C`, Avg = `bg-#DCFCE7 / text-#16A34A`, Max = `bg-#FECACA / text-#DC2626`, Min = `bg-#E9D5FF / text-#7C3AED`. (5) Day Wise table value cells: Avg = `#16A34A` bold, Max = `#DC2626` bold, Min = `#7C3AED` bold (same hues as Summary cards for cross-tab semantic consistency). (6) Room badge: `bg-#F97316 / text-white`, `rounded-md`. (7) Quick-filter chip text: `#2563EB` (blue-600). Future tweaks require a new CR. |
+| Why it matters | Locks visual identity against accidental drift. The orange-pill-on-green tab bar is the hostess's most recognisable visual signal that they're on the Reports screen; changing it during incremental polish would be a brand regression. The Summary↔Day-Wise colour pairing also encodes meaning (Avg=green=good, Max=red=long, Min=purple=short) — keeping this synchronised across both tabs preserves at-a-glance scannability. |
+
 ---
 
 ## Superseded / historical

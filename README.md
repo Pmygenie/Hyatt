@@ -31,7 +31,8 @@ full-stack web application.
 | G | Timers & State Sync | ✅ COMPLETE (CR-0010 + CR-0013 + CR-0013a, 2026-05-30) |
 | **H** | **Search, Filtering, Categories** | ✅ **COMPLETE (CR-0014, 2026-05-30)** |
 | H+ | Pre-breakfast filter row simplification | ✅ COMPLETE (CR-0014c, 2026-05-30) |
-| I | Reports & Export | NOT STARTED |
+| **I** | **Reports & Export** | ✅ **COMPLETE (CR-0015, 2026-05-30)** |
+| J | Testing & Validation | NOT STARTED |
 | J-K | (see roadmap) | NOT STARTED |
 
 **Current state**: Phases A–H complete plus three Phase H sub-polish CRs
