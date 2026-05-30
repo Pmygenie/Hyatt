@@ -26,7 +26,9 @@ export function formatElapsedMin(occupiedTime) {
   if (!occupiedTime) return null;
   const start = parseServerInstant(occupiedTime);
   const now = Date.now();
-  const minutes = Math.floor((now - start) / 60000);
+  // CR-0013a cosmetic floor: never show negative values caused by minor
+  // server↔client clock skew. See CHANGELOG Δ-12a / discussion 2026-05-30.
+  const minutes = Math.max(0, Math.floor((now - start) / 60000));
   return `${minutes} Min`;
 }
 
@@ -34,7 +36,8 @@ export function formatWaiting(waitingStartTime) {
   if (!waitingStartTime) return null;
   const start = parseServerInstant(waitingStartTime);
   const now = Date.now();
-  const totalSec = Math.floor((now - start) / 1000);
+  // CR-0013a cosmetic floor: see formatElapsedMin note.
+  const totalSec = Math.max(0, Math.floor((now - start) / 1000));
   if (totalSec < 60) return `${totalSec}s`;
   const min = Math.floor(totalSec / 60);
   const sec = totalSec % 60;

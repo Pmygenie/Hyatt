@@ -59,6 +59,35 @@ Each entry includes:
 
 - **Reason / customer approval**: Customer requested standardized documentation
   ecosystem for multi-agent development. Approved 2026-02.
+
+### Δ-12a — Phase G hotfix cosmetic patch: floor card timers at zero
+
+- **Reason / customer approval**: Right after Δ-12 shipped, customer
+  reported card timers occasionally display `-2s` / `-1 Min`
+  immediately after reserve/assign actions. Diagnosed as **clock
+  skew** between the Kubernetes preview container and the customer's
+  device clock — a previously latent issue that Δ-12 unmasked (same
+  pattern as how Phase G's tick unmasked the TZ bug).
+  Owner approved a **cosmetic-only floor at zero** as the short-term
+  fix: "For now, simply prevent negative timer values from being
+  displayed".
+- **Migration behaviour**:
+  - `formatElapsedMin()` and `formatWaiting()` in `time.js` now apply
+    `Math.max(0, ...)` to the computed delta. A timer reading that
+    would have been `-2s` is rendered as `0s`. Once the client clock
+    catches up to the server clock, the timer ticks forward normally.
+  - **No backend changes.** Server-side `waiting_sessions.seconds`
+    is computed from `now_server − start_server` (same machine, no
+    skew) and is unaffected — reports remain accurate.
+  - No new constraints; this is a UI floor, not a contract change.
+- **Files changed**:
+  - MOD: `frontend/src/utils/time.js` (+2 `Math.max(0, ...)` calls)
+- **Follow-up**: Proper fix tracked as deferred follow-up (server
+  clock-skew compensation via a `useServerClockSkew` hook). To be
+  considered alongside Phase H scoping. Owner agreed cosmetic floor
+  is acceptable until then.
+
+
 - **Flutter behaviour**: N/A (infrastructure change).
 - **Migration behaviour**: Introduced document hierarchy with explicit
   responsibilities: `README.md` (entrypoint), `PRD.md` (product baseline),
