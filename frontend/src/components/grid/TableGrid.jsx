@@ -3,7 +3,6 @@ import useAppStore from "@/store/useAppStore";
 import SectionGrid from "@/components/grid/SectionGrid";
 import DottedDivider from "@/components/grid/DottedDivider";
 import AddExtraTableButton from "@/components/controls/AddExtraTableButton";
-import TableCard from "@/components/card/TableCard";
 
 const SECTION_IDS = [0, 1, 2, 3, 4];
 
@@ -12,8 +11,10 @@ export default function TableGrid() {
   const selectedMode = useAppStore((s) => s.selectedMode);
   const { mode, sections, dynamic, flat } = useFilteredTables();
 
-  // Phase H Δ-13 — `Waiting` mode: single horizontal scrolling row,
-  // no sections, no dividers, no NR header, no AddExtra. Doc 06 §6.
+  // Phase H Δ-13a — `Waiting` mode: flat responsive grid (no sections,
+  // no dividers, no NR header, no AddExtra). Vertical scroll only.
+  // Combines regular + dynamic tables, sorted by waiting_start_time ASC.
+  // Doc 06 §5.1 + CR-0014a Stage 3 Q6.
   if (mode === "Waiting") {
     if (flat.length === 0) {
       return (
@@ -27,20 +28,8 @@ export default function TableGrid() {
       );
     }
     return (
-      <div
-        data-testid="table-grid-waiting"
-        className="px-3 py-4 flex gap-2 overflow-x-auto"
-        style={{ scrollSnapType: "x mandatory" }}
-      >
-        {flat.map((table) => (
-          <div
-            key={table.code}
-            className="shrink-0"
-            style={{ width: 160, scrollSnapAlign: "start" }}
-          >
-            <TableCard table={table} />
-          </div>
-        ))}
+      <div data-testid="table-grid-waiting" className="px-3 py-4">
+        <SectionGrid tables={flat} />
       </div>
     );
   }
@@ -49,11 +38,9 @@ export default function TableGrid() {
     (id) => sections[id] && sections[id].length > 0
   );
 
-  // Phase H Δ-13 — Add Extra Table visibility tightened: breakfast started
-  // AND no status mode tab active. U-02 resolved. Doc 06 §6.
+  // Phase H Δ-13 — AddExtra visibility: breakfast started AND
+  // no status mode tab active. U-02 resolved. Doc 06 §6.
   const showAddExtra = !!breakfastStarted && selectedMode === null;
-
-  // NR header label is shown ONLY when selectedMode === null (doc 06 §6).
   const showNRLabel = selectedMode === null;
 
   const emptyEverywhere =
@@ -78,7 +65,6 @@ export default function TableGrid() {
         </div>
       ))}
 
-      {/* NR section (dynamic tables) */}
       {dynamic.length > 0 && (
         <>
           <DottedDivider />
@@ -97,7 +83,6 @@ export default function TableGrid() {
         </>
       )}
 
-      {/* Divider above "Add Extra Table" */}
       {showAddExtra && (
         <>
           <DottedDivider />

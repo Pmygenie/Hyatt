@@ -1,16 +1,13 @@
 /**
- * Phase H — Category filter chips.
+ * Phase H (Δ-13) — Category filter chips.
  *
- * Toggle membership of `active_category_filters` in app_state.
+ * CR-0014a polish (Δ-13a):
+ *  - Optimistic store update via `useToggleCategoryFilter.onMutate`
+ *    makes the click feel instant — no `disabled` / `opacity-60` fade.
+ *  - Unified pill geometry: `rounded-full px-3 py-1 text-xs`.
+ *
  * OR semantics within the active set (doc 06 §4.1). Only rendered
- * when `breakfast_started === true` — pre-breakfast the chips are
- * hidden because they don't apply yet.
- *
- * Persistence: `active_category_filters` lives in app_state on the
- * backend (already since Phase D). Toggling sends a PATCH /app/state.
- *
- * Mutation: optimistic via `useToggleCategoryFilter`. Server is
- * the source of truth; rollback on error.
+ * when `breakfast_started === true`.
  */
 import useAppStore from "@/store/useAppStore";
 import { useToggleCategoryFilter } from "@/hooks/useTableMutations";
@@ -39,11 +36,9 @@ export default function CategoryFilterChips() {
           <button
             key={cat}
             data-testid={`category-filter-chip-${cat}`}
+            data-active={active ? "true" : "false"}
             onClick={() => toggle.mutate({ category: cat, active: !active })}
-            disabled={toggle.isPending}
-            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium transition-colors ${
-              toggle.isPending ? "opacity-60" : ""
-            }`}
+            className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium"
             style={{
               backgroundColor: active ? colors.bg : "#FFFFFF",
               border: `1px solid ${active ? colors.border : "#E0E0E0"}`,

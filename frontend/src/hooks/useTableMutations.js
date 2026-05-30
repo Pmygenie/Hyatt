@@ -181,33 +181,53 @@ export function useResetApp() {
  * Phase H (Δ-13) — toggle a single category in/out of
  * `active_category_filters` on app_state.
  *
- * Optimistic: updates `useAppStore.appState.active_category_filters`
- * immediately, then PATCHes `/app/state` with the resulting full array.
- * On error, snapshots are rolled back via the standard error handler.
+ * CR-0014a polish (Δ-13a, 2026-05-30): now OPTIMISTIC. The store is
+ * updated in `onMutate` before the network request fires, so the chip
+ * UI changes instantly. On error the previous state is restored from
+ * the `onMutate` context snapshot.
  *
- * Payload: `{ category: 'vip'|'email'|'complain', active: boolean }`.
+ * Payload: `{ category: 'vip'|'email'|'complain', active: boolean }`
  *   - active = true  → add to filter set
  *   - active = false → remove from filter set
  */
 export function useToggleCategoryFilter() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ category, active }) => {
-      const current =
-        useAppStore.getState().appState?.active_category_filters || [];
+    onMutate: ({ category, active }) => {
+      const state = useAppStore.getState();
+      const previousState = state.appState;
+      const current = previousState?.active_category_filters || [];
       const next = active
         ? current.includes(category)
           ? current
           : [...current, category]
         : current.filter((c) => c !== category);
+      // Optimistic UI: chip flips state immediately.
+      state.setAppState({
+        ...previousState,
+        active_category_filters: next,
+      });
+      return { previousState };
+    },
+    mutationFn: async () => {
+      // The optimistic update has already happened — read the
+      // post-update state and PATCH the server with it.
+      const next =
+        useAppStore.getState().appState?.active_category_filters || [];
       return await patchAppState({ active_category_filters: next });
     },
+    onError: (e, _vars, context) => {
+      // Rollback to the pre-click snapshot.
+      if (context?.previousState) {
+        useAppStore.getState().setAppState(context.previousState);
+      }
+      handleError(e, qc);
+    },
     onSuccess: (data) => {
-      // Server is source of truth — replace local copy with server response.
+      // Server is the ultimate source of truth — replace local copy.
       if (data) useAppStore.getState().setAppState(data);
       qc.invalidateQueries({ queryKey: ["app_state"] });
     },
-    onError: (e) => handleError(e, qc),
   });
 }
 

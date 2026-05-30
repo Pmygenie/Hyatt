@@ -60,6 +60,55 @@ Each entry includes:
 - **Reason / customer approval**: Customer requested standardized documentation
   ecosystem for multi-agent development. Approved 2026-02.
 
+### Δ-13a — Phase H polish: 6 UI corrections (CR-0014a)
+
+- **Reason / customer approval**: Right after Δ-13 shipped, customer
+  raised 6 polish items on the new AppBar + Waiting view (1) pill
+  geometry inconsistent (chips smaller than tabs/search), (2) "All"
+  tab redundant — clicking an already-active tab should toggle it
+  off, (3) chip click feels laggy due to `disabled` + `opacity-60`
+  fade during PATCH, (4) search field too wide on desktop, (5) mobile
+  layout breaks — tabs should always be visible; search lives with
+  chips not tabs; expanding search must hide chips, not tabs,
+  (6) Waiting mode should use vertical responsive grid (flat, no
+  sections, no dividers, no NR header — per doc 06 §5.1 spirit) instead
+  of horizontal scroll. Approved 2026-05-30 by customer ("1. default …
+  2. yes 3. approve").
+- **Migration behaviour**:
+  1. **Unified pill geometry**: `ModeTabs`, `SearchField` (desktop),
+     `CategoryFilterChips` all use `rounded-full px-3 py-1 text-xs`.
+  2. **"All" tab dropped**: 3 tabs only (Not Arrived / Waiting /
+     Seated). Clicking the active tab clears `selectedMode` back to
+     `null` (no tab visually highlighted = "show all").
+  3. **Optimistic chip toggle**: `useToggleCategoryFilter` now updates
+     `useAppStore.appState.active_category_filters` in `onMutate`
+     before firing the PATCH. Snapshot stored in mutation context;
+     rolled back in `onError`. UI feels instant.
+  4. **Search width**: desktop `w-[240px]` → `w-[144px]`. Mobile icon
+     remains a 28×28 circle.
+  5. **Mobile layout rebuilt**: Row 1 brand + actions. Row 2 tabs only
+     (always visible, h-scroll if narrow). Row 3 chips + circular 🔍
+     icon (right). Tap icon → chips swap out, search input fills the
+     row; ✕ restores chips. State `mobileSearchExpanded` lives in
+     `<AppBar>`, passed as props to stateless `<SearchField>`.
+     Desktop ≥xl: search **centred** between left brand+tabs cluster
+     and right chips+actions cluster.
+  6. **Waiting view flat grid**: removed horizontal-scroll branch in
+     `TableGrid`. Re-uses existing `<SectionGrid>` on `flat` (the
+     combined+sorted regular+dynamic list from `useFilteredTables`).
+     Same responsive cell sizing as other modes.
+- **Risk register link**: N/A — pure UI polish.
+- **Constraints touched**: none new; conforms to C-21..C-24.
+- **Files changed**:
+  - MOD: `frontend/src/components/appbar/ModeTabs.jsx`
+  - MOD: `frontend/src/components/appbar/SearchField.jsx`
+  - MOD: `frontend/src/components/appbar/CategoryFilterChips.jsx`
+  - MOD: `frontend/src/components/layout/AppBar.jsx`
+  - MOD: `frontend/src/components/grid/TableGrid.jsx`
+  - MOD: `frontend/src/hooks/useTableMutations.js`
+
+
+
 ### Δ-13 — Phase H: Search, Filtering & Categories (CR-0014)
 
 - **Reason / customer approval**: Phase H of the migration roadmap.

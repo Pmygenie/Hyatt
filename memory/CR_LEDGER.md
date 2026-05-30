@@ -294,6 +294,23 @@
 | Owner comments | Phase H delivers 3 client-side filter dimensions (status mode tabs, id-substring search, category chips) + mode-specific layouts (special horizontal scroll for `Waiting` mode). Backend `POST /api/tables/categories/bulk` already existed from Phase F; Phase H is purely frontend. Customer approved Option A (Flutter parity — within-section re-sort by status priority) over Option B (stable positions). Responsive AppBar locked: 1 row desktop, 2 rows tablet, 3 rows mobile, with Reset + Report icon staying top-right on every viewport. |
 | Approval comments | Verbatim: "1.customer (owner) + E1 agent (implementer)  2.5 option a (Flutter parity, re-sort by status)  3.approved" |
 
+### CR-0014a — Phase H polish: 6 UI corrections (sub-CR of CR-0014)
+
+| Field | Value |
+|---|---|
+| Type | bug / polish |
+| Owner | customer (owner) + E1 agent (implementer) |
+| Raised | 2026-05-30 |
+| Approved | 2026-05-30 by customer ("1. default (customer - owner, agent - implementor) / 2. yes / 3. approve") |
+| Closed | 2026-05-30 |
+| Status | CLOSED |
+| Discovery doc | inline in chat (6-issue table with per-issue fix + visual mockups) |
+| Plan doc | inline in chat (file-level scope table + clarification round on Waiting layout + mobile chips/search row) |
+| CHANGELOG entries | Δ-13a |
+| CONSTRAINTS introduced | none |
+| Owner comments | Six UI corrections raised right after Δ-13 shipped: pill geometry, drop "All" tab + toggle-off-on-reclick, optimistic chip update, smaller search bar (60% width), mobile layout rebuild (tabs always visible, search/chips share a row, search hides chips on expand, search centred on desktop), Waiting view becomes flat vertical grid (no sections/dividers). All 6 implemented in one pass without governance shortcut — 7-stage flow honoured by walking customer through the spec twice + approval. |
+| Approval comments | Verbatim: "1. default (customer - owner , agent - implementor)  2.yes  3.approve" |
+
 ---
 
 ## Resolved register (closed CRs)
