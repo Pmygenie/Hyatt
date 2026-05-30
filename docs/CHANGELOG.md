@@ -230,6 +230,65 @@ traceability but not counted as Δ.
   supersedes the aspect-ratio approach without bumping the C-10 chrome
   lock (chrome colours still locked).
 
+### Δ-12 — Phase G hotfix: UTC-aware timestamps (CR-0013)
+
+- **Reason / customer approval**: Customer (IST viewer) reported a
+  just-reserved card showing `8:46 AM` + `330 Min 17s` instead of the
+  real local time and a ~few-second elapsed counter. Live API capture
+  confirmed two stacked bugs:
+  1. `reservation_time` was pre-formatted server-side as
+     `"H:MM AM/PM"` using **server UTC clock**, so IST hostesses
+     read a wall-clock value 5h30m behind reality.
+  2. `waiting_start_time` and `occupied_time` were serialised as
+     **naïve** ISO strings (no `+00:00`/`Z` suffix). JavaScript
+     `new Date(...)` parses naïve ISO as **local time**, producing a
+     phantom delta of exactly the viewer's TZ offset
+     (`330 Min = 5h30m = IST−UTC`).
+  Approved 2026-05-30 by customer ("1. Default: customer (owner) +
+  E1 agent (implementer) / 2. yes / 3. approved").
+- **Migration behaviour** — locked design decisions:
+  1. **Server emits all `datetime` fields with explicit offset.**
+     `TableDoc` (and `WaitingSessionDoc`, `AppStateDoc`) datetime
+     fields run through a `field_validator` that coerces any naïve
+     datetime read from Mongo to `tzinfo=UTC`. Pydantic's default
+     JSON serialiser then emits `.isoformat()` → e.g.
+     `"2026-05-30T08:46:09.109000+00:00"`.
+  2. **`reservation_time` field type changes from `str` → `datetime`.**
+     Server writes `now_utc()` directly. The
+     `_format_clock_time()` helper is removed from the service layer.
+     MongoDB validator updated: `reservation_time` bsonType
+     `["string","null"]` → `["date","null"]`.
+  3. **Client formats display strings locally.** New
+     `formatReservationTime(iso)` in `time.js` formats with the
+     viewer's local TZ. `time.js` also adds a **defensive guard**:
+     if the input string lacks `Z`/`+`/`-` after `T`, appends `Z`
+     before parsing, so a regression in #1 above can't fully
+     resurface the bug on existing clients.
+- **Risk register link**: Mitigates a latent contract gap in C-15
+  (server was authority but spoke ambiguous dialect). Pre-existing
+  since Phase D; made visible only by Phase G's tick.
+- **Constraints introduced**: **C-19** (all API datetime fields are
+  tz-aware ISO-8601 with explicit offset), **C-20** (server emits
+  ISO instants only — never pre-formatted display strings like
+  `"8:46 AM"`).
+- **Files changed**:
+  - MOD: `backend/models/tables.py` — `reservation_time: Optional[str]`
+    → `Optional[datetime]`; field_validators coerce naïve→UTC for the
+    5 datetime fields.
+  - MOD: `backend/services/tables_service.py` — drops
+    `_format_clock_time()`; writes `now_utc()` to `reservation_time`
+    in both `reserve()` and `reserve_from_occupied()`.
+  - MOD: `backend/scripts/seed_v1.py` — validator schema for
+    `reservation_time` updated to `["date","null"]`.
+  - MOD: `frontend/src/utils/time.js` — defensive `Z` append + new
+    `formatReservationTime(iso)` helper.
+  - MOD: `frontend/src/components/card/ReservedCard.jsx` — renders
+    `formatReservationTime(table.reservation_time)`.
+  - MOD: `tests/e2e/phase_g_clock.spec.ts` — tighter assertion;
+    immediately after reserve the waiting node MUST NOT match
+    `/^\d{3,} Min/` (the IST-offset signature).
+
+
 ### Δ-11 — Phase G timer & polling strategy (CR-0010)
 
 - **Reason / customer approval**: Phase G of the migration roadmap.

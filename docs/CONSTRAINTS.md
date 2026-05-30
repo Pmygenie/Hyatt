@@ -256,6 +256,30 @@ team noticing. **High** = silent data corruption or contract break.
 | Statement | `useTables` consumes `useIsAnyMutationPending()` (from `@tanstack/react-query`'s `useIsMutating`). When any mutation is pending, `refetchInterval` returns `false` (poll paused) and `refetchOnWindowFocus` is suppressed. Polling resumes on next mutation settle (success or error). |
 | Why it matters | Closes U-03 + U-G-06: a poll landing mid-mutation could clobber an optimistic update or fight with the in-flight write. |
 
+### C-19 — All API `datetime` fields are tz-aware ISO-8601 with explicit offset
+
+| Field | Value |
+|---|---|
+| Category | contract |
+| Phase added | G+ (CR-0013 hotfix) |
+| Source | CHANGELOG Δ-12 |
+| Severity | high |
+| Test? | backend unit (asserts `+00:00` substring in response JSON) + Playwright (`/^\d{1,2}s$/` after reserve, not `/3\d\d Min/`) |
+| Statement | Every `datetime` field emitted by the API (`waiting_start_time`, `occupied_time`, `reservation_time`, `created_at`, `updated_at`) MUST carry an explicit UTC offset — either `Z` or `+00:00`. Naïve ISO strings are a contract violation. The fix lives in `TableDoc` (and peers) via Pydantic `field_validator` that re-attaches `tzinfo=UTC` to naïve datetimes read from MongoDB, so the default Pydantic JSON serialiser emits `.isoformat()` with offset. |
+| Why it matters | JavaScript `new Date("2026-05-30T08:46:09")` parses naïve ISO as **local time**. For a viewer in IST (UTC+5:30), this introduces a constant 5h30m delta on every elapsed-time computation. Generalises to every non-UTC timezone. C-19 enforces the missing dialect contract that C-15 silently assumed. |
+
+### C-20 — Server emits ISO instants only; never pre-formatted display strings
+
+| Field | Value |
+|---|---|
+| Category | architectural |
+| Phase added | G+ (CR-0013 hotfix) |
+| Source | CHANGELOG Δ-12 |
+| Severity | medium |
+| Test? | backend unit (`reservation_time` response key is ISO, not `"H:MM AM"`) |
+| Statement | The backend does NOT format timestamps for display. `reservation_time`, `occupied_time`, `waiting_start_time` are emitted as ISO instants. Display formatting (`"2:17 PM"`, `"13s"`, `"330 Min"`) is the **client's** responsibility, so it always reflects the viewer's locale + timezone. The `_format_clock_time()` helper is permanently removed from `services/tables_service.py`. |
+| Why it matters | Pre-formatted server strings (a) embed the server's wall-clock TZ into the wire format, breaking multi-TZ deployments; (b) cost a wire-level renegotiation whenever locale rules change; (c) made bug CR-0013 #1 invisible until a viewer in a non-UTC TZ tried the app. |
+
 ---
 
 ## Superseded / historical

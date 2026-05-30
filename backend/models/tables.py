@@ -4,7 +4,7 @@ See /app/docs/04_data_models.md §3.1 and /app/docs/14_mongodb_schema.md §2.
 """
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Optional
 
 from pydantic import Field, field_validator
@@ -44,7 +44,10 @@ class TableDoc(BaseDocument):
     categories: list[Category] = Field(default_factory=list)
 
     # ── Timing (server-authoritative; display strings derived client-side) ─
-    reservation_time: Optional[str] = Field(default=None, max_length=16)
+    # CR-0013 (Δ-12): reservation_time is an ISO instant, NOT a pre-formatted
+    # "H:MM AM" string. Client derives the display string in the viewer's
+    # local timezone. See C-19, C-20.
+    reservation_time: Optional[datetime] = None
     waiting_start_time: Optional[datetime] = None
     occupied_time: Optional[datetime] = None
 
@@ -64,3 +67,28 @@ class TableDoc(BaseDocument):
                 seen.add(key)
                 out.append(c)
         return out
+
+    @field_validator(
+        "reservation_time",
+        "waiting_start_time",
+        "occupied_time",
+        "created_at",
+        "updated_at",
+        mode="after",
+    )
+    @classmethod
+    def _coerce_naive_to_utc(cls, v: Optional[datetime]) -> Optional[datetime]:
+        """CR-0013 (C-19): MongoDB returns naive datetimes (BSON Date has no
+        tz). Re-attach `tzinfo=UTC` after parsing so Pydantic's default JSON
+        serialiser emits `.isoformat()` with an explicit `+00:00` offset.
+
+        Without this, JavaScript `new Date("2026-05-30T08:46:09")` parses
+        the string as **local time** and introduces a phantom delta of
+        exactly the viewer's TZ offset (e.g. 5h30m = 330 Min for IST).
+        """
+        if v is None:
+            return v
+        if v.tzinfo is None:
+            return v.replace(tzinfo=timezone.utc)
+        return v
+

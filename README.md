@@ -32,11 +32,14 @@ full-stack web application.
 | H | Search, Filtering, Categories | NOT STARTED |
 | I-K | (see roadmap) | NOT STARTED |
 
-**Current state**: Phases A–G complete. Phase F polished via CR-0011
+**Current state**: Phases A–G complete + CR-0013 hotfix shipped. Phase F polished via CR-0011
 (8 issues) and CR-0012 (4 issues + 2 latent), verified at 768/1280/1920
 viewports. Phase G (CR-0010) closed 2026-05-30: client-side 1s tick
-+ 10s mutation-aware REST polling. Hostess can run a full breakfast
-service end-to-end with live waiting/elapsed timers and two-tab sync.
++ 10s mutation-aware REST polling. CR-0013 hotfix (same day) closed
+a latent UTC-offset bug surfaced by Phase G's live ticker — server
+now emits tz-aware ISO timestamps (C-19), client formats display
+strings locally (C-20). Hostess can run a full breakfast service
+end-to-end with live, correctly-localised waiting/elapsed timers.
 **Next phase: Phase H — Search, Filtering, Categories.**
 
 ---

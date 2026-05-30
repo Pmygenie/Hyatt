@@ -43,9 +43,14 @@ test.describe("Phase G — clock advance", () => {
     // The waiting time starts at ~0s. Advance the fake clock.
     await page.clock.pauseAt(new Date("2026-01-01T08:01:00Z"));
 
+    // Sanity check: must NOT show the TZ-offset signature (CR-0013).
+    // A regression of the naïve-datetime bug would render `>= 330 Min` for
+    // an IST viewer; assert the bug is dead before checking the positive.
+    const waitingNode = page.getByTestId("waiting-time-R#001");
+    await expect(waitingNode).not.toHaveText(/^\d{3,} Min/, { timeout: 3000 });
+
     // The setInterval(1000) should have ticked the store, recomputing the
     // waiting string. Assert the card now displays "1 Min 0s".
-    const waitingNode = page.getByTestId("waiting-time-R#001");
     await expect(waitingNode).toHaveText("1 Min 0s", { timeout: 5000 });
   });
 });

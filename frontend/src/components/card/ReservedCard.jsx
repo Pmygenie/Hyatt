@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { Users, MessageSquare } from "lucide-react";
-import { formatWaiting } from "@/utils/time";
+import { formatWaiting, formatReservationTime } from "@/utils/time";
 import useAppStore from "@/store/useAppStore";
 
 /**
@@ -49,7 +49,7 @@ export default function ReservedCard({ table }) {
           className="text-[11px] truncate ml-1 leading-none"
           style={{ color: "#424242" }}
         >
-          {table.reservation_time || ""}
+          {formatReservationTime(table.reservation_time) || ""}
         </span>
       </div>
 

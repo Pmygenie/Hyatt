@@ -243,6 +243,23 @@
 | Owner comments | Fixed 4 explicit issues (overflow, inconsistent gap, oversized people icon, NR label gap) + 2 latent issues spotted in same screenshots (action bar clip, time-string bleed-through). Replaced rigid `aspect-ratio + max-height` model with content-driven `grid-auto-rows: minmax(135px, auto)`. |
 | Approval comments | "Q-A 11px / Q-B Always shown / Q-C 135px / Q-D 768-1280-1920. 1. Default owner. 2. yes. 3. already given. 4. Approved" — customer 2026-05-29. |
 
+### CR-0013 — Phase G Hotfix: UTC-aware timestamps
+
+| Field | Value |
+|---|---|
+| Type | bug / hotfix |
+| Owner | customer (owner) + E1 agent (implementer) |
+| Raised | 2026-05-30 |
+| Approved | 2026-05-30 by customer ("1. Default: customer (owner) + E1 agent (implementer) / 2. yes / 3. approved") |
+| Closed | 2026-05-30 |
+| Status | CLOSED |
+| Discovery doc | inline in chat (root cause + math walk-through with live API capture) |
+| Plan doc | inline in chat (file-level scope table) |
+| CHANGELOG entries | Δ-12 |
+| CONSTRAINTS introduced | C-19 (API datetimes tz-aware ISO-8601), C-20 (no server-pre-formatted display strings) |
+| Owner comments | Surfaced immediately after CR-0010 closure. Customer in IST observed `330 Min 17s` on a just-reserved card — exact IST offset. Two stacked bugs: (a) backend pre-formatted `reservation_time` as `"H:MM AM"` using server UTC clock; (b) datetime fields serialised as naïve ISO (no `+00:00`/`Z`), causing JS to parse as local time. Phase G's tick + 10s polling made the latent bug visible — implementation was correct, but the data contract on timestamps silently violated C-15. |
+| Approval comments | Verbatim: "1.Default: customer (owner) + E1 agent (implementer)  2.yes  3.approved" |
+
 ---
 
 ## Resolved register (closed CRs)

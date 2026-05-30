@@ -23,14 +23,6 @@ from providers.local_provider import LocalProvider
 from repositories.waiting_sessions_repo import WaitingSessionsRepository
 
 
-def _format_clock_time(dt) -> str:
-    """Format a datetime as '9:42 AM' style string (Flutter parity)."""
-    hour = dt.hour % 12 or 12
-    minute = dt.minute
-    ampm = "AM" if dt.hour < 12 else "PM"
-    return f"{hour}:{minute:02d} {ampm}"
-
-
 def _compute_guests(adult: Optional[int], children: Optional[int]) -> Optional[int]:
     """Compute total guests from adult + children. Returns None if both are None."""
     if adult is None and children is None:
@@ -106,7 +98,7 @@ class TablesService:
             "table_number": table_number,
             "location_type": body.location_type.value if body.location_type else None,
             "comments": None,  # Always cleared on Reserve (Flutter line 3547)
-            "reservation_time": _format_clock_time(now),
+            "reservation_time": now,  # CR-0013 (Δ-12): ISO instant, not pre-formatted
             "waiting_start_time": now,
             "occupied_time": None,
             "items": None,
@@ -306,7 +298,7 @@ class TablesService:
             "table_number": table_number,
             "location_type": (body.location_type.value if body.location_type else None) or old.location_type,
             "waiting_start_time": now,
-            "reservation_time": _format_clock_time(now),
+            "reservation_time": now,  # CR-0013 (Δ-12): ISO instant, not pre-formatted
             "occupied_time": None,
             "items": None,
             "bill_amount": None,

@@ -117,7 +117,7 @@
 
 ### P1 — After grid parity
 - [x] Phase F — Reservation & seating workflow UI
-- [x] Phase G — Timers & state sync (CR-0010 closed 2026-05-30)
+- [x] Phase G — Timers & state sync (CR-0010 closed 2026-05-30; CR-0013 UTC-offset hotfix closed same day)
 - [ ] Phase H — Search, filtering, categories
 
 ### P2 — Productionisation
@@ -136,8 +136,8 @@
 
 1. **Phase H** — Search, filtering, categories (mode tabs + search field
    + filter chips). Visibility branches in `AddExtraTableButton` are
-   already prepared for filter state. Open a new CR (CR-0013) and walk
-   the 7-stage flow.
+   already prepared for filter state. Open a new CR (**CR-0014** — CR-0013
+   is taken by the Phase G UTC-offset hotfix) and walk the 7-stage flow.
 2. **Phase I** — Reports & export.
 3. **Phase J** — Testing & validation (run the Phase G Playwright suite
    authored in `tests/e2e/phase_g_*.spec.ts` as part of the consolidated

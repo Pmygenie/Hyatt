@@ -98,7 +98,7 @@ TABLES_VALIDATOR = {
             "location_type":      {"enum": ["indoor", "outdoor", None]},
             "comments":           {"bsonType": ["string", "null"], "maxLength": 1024},
             "bill_amount":        {"bsonType": ["string", "null"], "maxLength": 32},
-            "reservation_time":   {"bsonType": ["string", "null"], "maxLength": 16},
+            "reservation_time":   {"bsonType": ["date", "null"]},
             "waiting_start_time": {"bsonType": ["date", "null"]},
             "occupied_time":      {"bsonType": ["date", "null"]},
             "categories": {

@@ -10,7 +10,10 @@
 The codebase is stable, Phases A–G are all complete. The next phase
 on the roadmap is Phase H (Search, Filtering, Categories).**
 
-### Single pending item: Phase H — open a new CR (CR-0013)
+### Single pending item: Phase H — open a new CR (CR-0014)
+
+> Note: **CR-0013 is taken** by the Phase G UTC-offset hotfix
+> (closed 2026-05-30). Phase H opens at **CR-0014**.
 
 | What | Where |
 |---|---|
@@ -90,6 +93,7 @@ Validation) per the roadmap.
 | 2026-05-29 | F+ | CR-0011 UI/UX polish: 8 issues fixed (panel position, optimistic categories, dialog header, location row, card uniform layout, NR label, dividers, comment icon) + pre-existing Reserve/Reassign comment bug |
 | 2026-05-29 | F+ | CR-0012 card-layout & typography polish: replaced aspect-ratio sizing with `grid-auto-rows minmax(135px, auto)`; unified 11px text scale across all card elements; tightened NR label + divider margins; action bar height-locked; verified at 768/1280/1920 viewports |
 | 2026-05-30 | G | CR-0010 closed: global 1s tick + 10s mutation-aware polling + pause-on-hidden tab + cards re-render via tick selector. 7-stage governance flow completed end-to-end. |
+| 2026-05-30 | G+ | CR-0013 hotfix closed: surfaced via customer IST screenshot ("330 Min 17s" on a just-reserved card). Two stacked bugs identified — pre-formatted `reservation_time` and naïve datetime serialisation. Pydantic field_validator coerces Mongo's naïve datetimes to UTC; `_format_clock_time` removed; client `time.js` adds defensive `Z`-append guard and new `formatReservationTime` helper. Verified via live API + UI screenshot (R#001 shows `13s` not `330 Min`). |
 
 ---
 

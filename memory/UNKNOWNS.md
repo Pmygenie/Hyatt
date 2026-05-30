@@ -185,6 +185,18 @@
 | Closed by | CHANGELOG Δ-11 (locked decision #6) — overlaps with U-03 closure |
 | Notes | **Decision**: Pause polling while ANY mutation is pending. Implemented via `useIsAnyMutationPending()` selector wired into `useTables` `refetchInterval: (q) => isPending ? false : 10000`. Polling resumes immediately on mutation settle (success or error). |
 
+### U-G-07 — Where to enforce UTC offset on datetime serialisation?
+
+| Field | Value |
+|---|---|
+| Raised | 2026-05-30 (CR-0013 hotfix discovery) |
+| Phase | G+ |
+| Origin | bug-investigation |
+| Status | RESOLVED |
+| Resolved | 2026-05-30 |
+| Closed by | CHANGELOG Δ-12 (CR-0013) |
+| Notes | **Decision**: Enforce **at the model boundary** via a Pydantic `field_validator` on `TableDoc` (and peers) that coerces naïve datetimes read from Mongo to `tzinfo=UTC`. This keeps the fix at the API serialisation layer (single source of truth) rather than scattering `Z`-append logic across every service. Client adds a **defensive** `Z`-append guard in `time.js` as belt-and-braces — not the primary fix. |
+
 ---
 
 ## Resolved register (closed items)
