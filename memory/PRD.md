@@ -60,8 +60,10 @@
 | 2026-02 | Docs | Dual-mode architecture, CHANGELOG, roadmap update |
 | 2026-05-29 | D | Provider layer + Service layer + Router layer (14 endpoints) |
 | 2026-05-29 | D' | CRUD (create/update/delete) + CSV/XLSX bulk import (4 new endpoints) |
-| 2026-05-29 | E | **Frontend foundation: read-only grid + card designs + category colors** |
-| 2026-05-29 | F | **Reservation & seating workflow UI: 3 dialog variants + dynamic table creation + category multi-select + lifecycle controls** |
+| 2026-05-29 | E | Frontend foundation: read-only grid + card designs + category colors |
+| 2026-05-29 | F | Reservation & seating workflow UI: 3 dialog variants + dynamic table creation + category multi-select + lifecycle controls |
+| 2026-05-29 | Gov | **CR-0008/0009: introduced Stage 2 D&A; hardened 7-stage CR flow with mandatory owner approval gate (Q2a) and 4-bar QA rule (Q3a); retrofitted discovery docs for Phases A–F** |
+| 2026-05-29 | F+ | **CR-0011: Phase F UI/UX polish (8 issues + 1 pre-existing bug); CR-0012: card sizing + 11px typography unification verified at 768/1280/1920** |
 
 ### Phase E Details:
 - Zustand store + TanStack Query wiring (useTables, useAppState)
@@ -132,6 +134,11 @@
 
 ## 7. Next Tasks (Priority Order)
 
-1. **Phase G**: Timers & state sync (1s client tick + 10s REST polling)
-2. **Phase H**: Search, filtering, categories (mode tabs + search field + filter chips)
-3. **Phase I**: Reports & export
+1. **CR-0010 (Phase G)** — 🟡 **AWAITING Stage 3 OWNER APPROVAL.** Discovery
+   doc + plan doc are ready (DRAFT). Next agent: call `ask_human` with the
+   6 locked decisions in `AGENT_HANDOFF.md` §"Phase G — Awaiting Approval",
+   capture approval verbatim into `CR_LEDGER.md`, then execute the 5 plan
+   slices.
+2. **Phase H** — Search, filtering, categories (mode tabs + search field + filter chips).
+   Visibility branches in `AddExtraTableButton` are already prepared for filter state.
+3. **Phase I** — Reports & export.

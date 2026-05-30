@@ -204,7 +204,7 @@ color coding matching the Flutter app exactly.
 
 ---
 
-## Phase F — Reservation & Seating Workflow (UI) ✅ COMPLETE (2026-05-29)
+## Phase F — Reservation & Seating Workflow (UI) ✅ COMPLETE (2026-05-29; polished via CR-0011 + CR-0012)
 
 **Goal:** all dialogs work; the full state machine round-trips.
 
@@ -236,15 +236,20 @@ color coding matching the Flutter app exactly.
 
 ---
 
-## Phase G — Timers & State Sync
+## Phase G — Timers & State Sync  🟡 STAGE 3 GATE PENDING (CR-0010)
 
 **Goal:** the cosmetic ticker + the 10s polling are in place.
 
-**Deliverables**
-- `<TimerProvider>` mounting one `setInterval(1000)`.
-- Card-level `useMemo` for elapsed/waiting display strings.
-- `refetchInterval: 10_000` on `useTables`.
-- `refetchOnWindowFocus: true`.
+**Current status**: Discovery (Stage 2) complete; Plan (Stage 4) in DRAFT.
+**Blocked on**: customer owner-approval of 6 locked decisions
+(see `/app/memory/AGENT_HANDOFF.md` §"Phase G — Awaiting Approval").
+
+**Deliverables** (per `/app/docs/plans/phase_g_plan.md`)
+- `useTimerTick` hook + global `setInterval(1000)` bumping `useAppStore.tick`.
+- 10s polling on `useTables` with env-configurable interval (`REACT_APP_POLL_INTERVAL_MS`).
+- Card-level `useMemo` deps include `tick`.
+- Polling pauses while tab hidden AND while any mutation is in flight.
+- Playwright suite: clock advance, reload persistence, two-tab sync (`docs/16` §8).
 
 **Validation**
 - A reserved card visibly counts up second by second.
@@ -253,6 +258,7 @@ color coding matching the Flutter app exactly.
 
 **Exit gate**
 - No visible UI jank with 200 cards on a mid-range tablet.
+- All four QA bars green: lint + pytest + frontend unit + Playwright E2E.
 
 ---
 
