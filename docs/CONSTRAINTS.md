@@ -1,0 +1,274 @@
+# Constraints — Runtime Invariants
+
+> **Append-only register of runtime invariants** the codebase must respect.
+> Every constraint here is a "thing that must remain true" — violating it
+> breaks something subtle that may not surface in tests.
+>
+> This file replaces the ad-hoc "Important Warnings" section that previously
+> grew inside `AGENT_HANDOFF.md`. AGENT_HANDOFF now references this file
+> for the latest list.
+>
+> Owner: any agent during Stage 2 (Discovery & Analysis) or Stage 3
+> (Decision & Spec Freeze).
+> Closure rule: never delete; mark `SUPERSEDED` and link the replacement.
+
+---
+
+## Format
+
+```
+### C-NN — <one-line invariant>
+
+| Field | Value |
+|---|---|
+| Category | architectural / data / routing / visual / security / contract |
+| Phase added | A / B / C / ... |
+| Source | CHANGELOG Δ-NN  /  Δ refinement  /  code-archaeology  /  customer |
+| Severity | high (silent corruption) / medium (UX glitch) / low (cosmetic) |
+| Test? | unit / integration / e2e / manual / NONE |
+```
+
+Severity reflects what happens if the invariant is broken without the
+team noticing. **High** = silent data corruption or contract break.
+**Medium** = wrong UX visible to user. **Low** = cosmetic only.
+
+---
+
+## Architectural invariants
+
+### C-01 — `TableService` MUST never import Motor directly
+
+| Field | Value |
+|---|---|
+| Category | architectural |
+| Phase added | D |
+| Source | CHANGELOG Δ-01 (dual-mode architecture) |
+| Severity | high |
+| Test? | NONE today (suggested: import-graph linter check) |
+| Statement | `backend/services/tables_service.py` and any service-layer code talks **only** to `TableProvider`. Motor (`motor.motor_asyncio`) imports are confined to `backend/repositories/` and `backend/providers/local_provider.py`. |
+| Why it matters | Allows `APIProvider` (future POS integration) to slot in without touching service-layer code. |
+
+### C-02 — Frontend mutations MUST send `If-Match: <version>` header
+
+| Field | Value |
+|---|---|
+| Category | architectural |
+| Phase added | F |
+| Source | CHANGELOG Δ-06 |
+| Severity | high (lost-update bug otherwise) |
+| Test? | unit (api/mutations.js) — none today |
+| Statement | Every state-machine mutation hits the API with `If-Match` carrying the table's current `version`. On 409, frontend toasts and invalidates `['tables']`. |
+| Why it matters | Optimistic concurrency control is the only safety net against multi-tab / multi-device clobbering. |
+
+### C-03 — `TableService` is the only layer allowed to mutate state-machine fields
+
+| Field | Value |
+|---|---|
+| Category | architectural |
+| Phase added | D |
+| Source | code-archaeology |
+| Severity | high |
+| Test? | NONE |
+| Statement | Routers MUST NOT call repositories directly for state-machine fields (`status`, `version`, `reservation_time`, `occupied_time`, `waiting_start_time`). Categories bypass this rule (see C-12). |
+
+---
+
+## Data invariants
+
+### C-04 — Use `code` (not `id`) for human-facing labels
+
+| Field | Value |
+|---|---|
+| Category | data |
+| Phase added | C |
+| Source | code-archaeology |
+| Severity | medium |
+| Test? | NONE |
+| Statement | Tables have both an internal `id` (Mongo `_id`) and a human label `code` (e.g. `R#012`, `WC-1`). All UI rendering, log lines, and error messages MUST use `code`. APIs accept `code` in path params. |
+
+### C-05 — `datetime` comparisons MUST use `ensure_utc()`
+
+| Field | Value |
+|---|---|
+| Category | data |
+| Phase added | C |
+| Source | code-archaeology |
+| Severity | high |
+| Test? | unit (test_utils_time.py) |
+| Statement | Mongo returns naive datetimes in some driver paths. Always call `ensure_utc(dt)` before comparing with `now_utc()`. Never use `datetime.utcnow()`; always `datetime.now(timezone.utc)`. |
+
+### C-06 — `waiting_sessions` collection is append-only and survives `Reset`
+
+| Field | Value |
+|---|---|
+| Category | data |
+| Phase added | C |
+| Source | CHANGELOG IF-01 |
+| Severity | high |
+| Test? | integration (test_reset.py) |
+| Statement | `POST /api/app/reset` MUST NOT delete `waiting_sessions`. Reports rely on the full historical record. Reset clears `tables.status`, `tables.categories`, dynamic tables, and `app_state` flags only. |
+
+### C-07 — Optimistic concurrency: `version` is incremented on every mutation
+
+| Field | Value |
+|---|---|
+| Category | data |
+| Phase added | D |
+| Source | code-archaeology |
+| Severity | high |
+| Test? | integration |
+| Statement | Service layer increments `version` on every successful mutation. Repository's `find_one_and_update` filter MUST include `{version: <client-version>}`; 0 matched docs → 409. |
+
+---
+
+## Routing invariants
+
+### C-08 — Dynamic table creation route is `POST /api/tables/dynamic`, NOT `POST /api/tables`
+
+| Field | Value |
+|---|---|
+| Category | routing |
+| Phase added | D' |
+| Source | CHANGELOG Δ-02 refinement |
+| Severity | high |
+| Test? | integration |
+| Statement | `POST /api/tables` is admin CRUD for permanent floor-plan tables (`is_dynamic=false` always). `POST /api/tables/dynamic` is hostess-side creation (`is_dynamic=true`). Mixing the two corrupts admin imports. |
+
+### C-09 — Admin CRUD payloads exclude `is_dynamic` and `categories`
+
+| Field | Value |
+|---|---|
+| Category | routing |
+| Phase added | D' |
+| Source | CHANGELOG Δ-02 refinement |
+| Severity | medium |
+| Test? | integration |
+| Statement | `POST /api/tables`, `PUT /api/tables/{code}`, and `POST /api/tables/bulk-import` MUST NOT accept `is_dynamic` or `categories`. Both have separate write paths (`/dynamic` and `/categories/bulk` respectively). |
+
+---
+
+## Visual invariants
+
+### C-10 — Card chrome colours NEVER change with category
+
+| Field | Value |
+|---|---|
+| Category | visual |
+| Phase added | E |
+| Source | CHANGELOG Δ-04 |
+| Severity | medium |
+| Test? | NONE today (suggested: Playwright visual regression) |
+| Statement | Locked colours: badge `#D0D0D0` · "+" icon `#BDBDBD` · all text `#424242` · "Waiting" bar `#000` · "Clear" bar `#888`. Only **card background** and **card border** tint with the dominant category. Full spec: `docs/22_card_design_spec.md`. |
+
+### C-11 — Selection border (blue `#2196F3`) overrides category border
+
+| Field | Value |
+|---|---|
+| Category | visual |
+| Phase added | F |
+| Source | CHANGELOG Δ-07 |
+| Severity | low |
+| Test? | NONE |
+| Statement | When a card is selected (pre-breakfast tap), the border colour is `#2196F3`, regardless of the dominant category's border colour. Background tint is preserved. |
+
+---
+
+## Contract invariants
+
+### C-12 — Categories bypass the provider layer (direct repo)
+
+| Field | Value |
+|---|---|
+| Category | contract |
+| Phase added | D |
+| Source | code-archaeology |
+| Severity | medium |
+| Test? | NONE |
+| Statement | `POST /api/tables/categories/bulk` writes via `tables_repo` directly without going through `TableProvider`. Rationale: categories are session metadata, not state-machine transitions. This is an exception to C-03. |
+
+### C-13 — Mode tab + search query are client-only state
+
+| Field | Value |
+|---|---|
+| Category | contract |
+| Phase added | E |
+| Source | code-archaeology |
+| Severity | low |
+| Test? | NONE |
+| Statement | UI filter state (status mode, search query, category filter chips — Phase H) lives ONLY in client state. The backend is never asked to filter; filtering happens against the local store. Polling refreshes the unfiltered list. |
+
+### C-14 — Selection store is client-only and cleared on `Start Breakfast` + `Reset`
+
+| Field | Value |
+|---|---|
+| Category | contract |
+| Phase added | F |
+| Source | CHANGELOG Δ-07 |
+| Severity | low |
+| Test? | manual |
+| Statement | `useSelectionStore.selectedCodes` is local-only Zustand state. Lifecycle mutations (`useStartBreakfast`, `useResetApp`) explicitly call `clear()` on success. Backend `app_state.selected_tables` is NOT synced (see UNKNOWNS U-01). |
+
+### C-15 — Server is the start-time authority; client never invents timestamps
+
+| Field | Value |
+|---|---|
+| Category | data |
+| Phase added | G |
+| Source | CHANGELOG Δ-11 |
+| Severity | high |
+| Test? | NONE (suggested: Playwright reload-persistence test) |
+| Statement | `reservation_time`, `occupied_time`, `waiting_start_time` are ISO-8601 UTC strings written by the backend service layer. The client reads them and derives display strings via `time.js` formatters; it MUST NOT compute or override these timestamps for display. Source: doc 16 §2. |
+| Why it matters | Two-tab / two-device sync correctness — drifted client clocks would show divergent elapsed times. |
+
+### C-16 — `setInterval(1000)` tick: at-most-once-per-second, no catch-up
+
+| Field | Value |
+|---|---|
+| Category | architectural |
+| Phase added | G |
+| Source | CHANGELOG Δ-11 |
+| Severity | low |
+| Test? | unit (useTimerTick.test.js — future) |
+| Statement | The global `setInterval(1000)` bumps `useAppStore.tick` at most once per real second. Browser throttling (background tabs) may skip ticks — this is acceptable; a `visibilitychange` handler force-bumps the tick on focus instead of looping a catch-up. |
+| Why it matters | Catch-up loops would burn CPU on tab re-focus with no visual benefit (the formatters read absolute timestamps anyway). |
+
+### C-17 — Cards subscribe to their own slice + global `tick` only, never the entire `tables` map
+
+| Field | Value |
+|---|---|
+| Category | architectural |
+| Phase added | G |
+| Source | CHANGELOG Δ-11 |
+| Severity | medium |
+| Test? | NONE (suggested: render-count benchmark at 177 cards) |
+| Statement | `ReservedCard` and `OccupiedCard` MUST select via `useAppStore((s) => s.tick)` and consume the `table` prop passed from the parent grid. They MUST NOT call `useAppStore((s) => s.tables)` (subscribes the card to every table change). |
+| Why it matters | At 177 cards, a full-map subscription would re-render every card on every poll reconcile, causing visible jank. |
+
+### C-18 — Polling pauses while any state-mutating request is in flight
+
+| Field | Value |
+|---|---|
+| Category | contract |
+| Phase added | G |
+| Source | CHANGELOG Δ-11 |
+| Severity | medium |
+| Test? | unit (useTables.test.js — future) + Playwright (mutation-mid-poll spec) |
+| Statement | `useTables` consumes `useIsAnyMutationPending()` (from `@tanstack/react-query`'s `useIsMutating`). When any mutation is pending, `refetchInterval` returns `false` (poll paused) and `refetchOnWindowFocus` is suppressed. Polling resumes on next mutation settle (success or error). |
+| Why it matters | Closes U-03 + U-G-06: a poll landing mid-mutation could clobber an optimistic update or fight with the in-flight write. |
+
+---
+
+## Superseded / historical
+
+> _None yet._
+
+---
+
+## How to add a constraint
+
+1. Discover or refine an invariant during Stage 2 / 3 of a CR.
+2. Append a `C-NN` entry here with a unique number.
+3. Reference the constraint in the relevant CHANGELOG Δ entry.
+4. If you can write a test for it, do — and update the `Test?` field.
+5. Never edit existing constraints in-place; supersede with a new `C-NN`
+   and mark the old one `SUPERSEDED → C-MM`.

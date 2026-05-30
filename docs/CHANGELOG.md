@@ -1,0 +1,284 @@
+# Changelog (deliberate Δ vs. Flutter parity)
+
+> This file logs every **deliberate** behavioural change the React +
+> FastAPI + MongoDB migration introduces relative to the Flutter v1.0.0+1
+> reference. **Empty Δ list at Phase 1 — no behavioural changes proposed
+> here.**
+
+The migration's golden rule is **no business logic change without
+explicit approval**. Anything that lands in the list below has been
+explicitly approved by the customer.
+
+## Format
+
+Each entry includes:
+- **ID** (sequential)
+- **Title**
+- **Reason / customer approval**
+- **Flutter behaviour** (was)
+- **Migration behaviour** (is)
+- **Risk register link**
+
+## Δ Entries (in chronological order)
+
+### Δ-01 — Dual-mode architecture (Local + API/POS)
+
+- **Reason / customer approval**: Customer requires future POS integration
+  via two-way WebSocket sync. Architecture must support both local
+  (direct table management) and API-driven modes via a configuration flag.
+  Approved 2026-02.
+- **Flutter behaviour**: Tables are hardcoded locally; no external data source.
+- **Migration behaviour**: Provider/Strategy pattern with two implementations:
+  `LocalProvider` (Phase D, now) and `APIProvider` (future). A `table_source`
+  config flag (`"local"` | `"api"`) selects the active provider. The service
+  layer and frontend are mode-agnostic.
+- **Risk register link**: N/A (new capability, not a parity break).
+- **Full spec**: `/app/docs/21_dual_mode_architecture.md`
+
+### Δ-02 — Phase D' Bulk Table Management (CRUD + CSV/XLSX)
+
+- **Reason / customer approval**: Customer chose Option γ (CRUD + bulk
+  CSV/XLSX import). Approved 2026-02. Design refined 2026-05.
+- **Flutter behaviour**: Tables are hardcoded in `main.dart` (lines 107-294).
+  No runtime CRUD for regular tables.
+- **Migration behaviour**: Full CRUD on `/api/tables` + CSV/XLSX bulk import.
+  Manager-only `/admin/tables` frontend page. Deletion requires `?force=true`
+  if table status is not `available`. No audit log.
+  **Design refinement (2026-05)**: `is_dynamic` and `categories` are excluded
+  from the CRUD/import payloads. Rationale: admin CRUD creates permanent
+  tables only (`is_dynamic` is always `false`); dynamic tables are an
+  operational concept (hostess creates them during service via the "+ Add
+  Extra Table" flow). Categories are per-session data (hostess assigns
+  before each breakfast, cleared on reset); they don't belong in a
+  floor-plan import. Both fields retain their existing write paths
+  (Phase D's `POST /api/tables` for dynamic creation, Phase D's
+  `POST /api/tables/categories/bulk` for category tagging).
+- **Risk register link**: N/A (new capability).
+
+### Δ-03 — Documentation hierarchy standardization
+
+- **Reason / customer approval**: Customer requested standardized documentation
+  ecosystem for multi-agent development. Approved 2026-02.
+- **Flutter behaviour**: N/A (infrastructure change).
+- **Migration behaviour**: Introduced document hierarchy with explicit
+  responsibilities: `README.md` (entrypoint), `PRD.md` (product baseline),
+  `AGENT_HANDOFF.md` (operational continuity), `SOURCE_OF_TRUTH.md`
+  (document ownership). Clear separation between long-term stable knowledge
+  and short-term operational state.
+- **Risk register link**: N/A (process improvement).
+
+### Δ-04 — Card design specification (colors and category coding)
+
+- **Reason / customer approval**: Customer provided Flutter reference
+  screenshots and specified exact card format, color coding, and category
+  priority rules. Approved 2026-05.
+- **Flutter behaviour**: Cards use a grey palette when no category is assigned.
+  Category assignment tints the card background and adds a colored border
+  (priority: VIP green > Email orange > Complain yellow). Internal elements
+  (badge, "+", text, "Waiting" bar, "Clear" bar) never change color.
+- **Migration behaviour**: Exact parity. Full spec in
+  `/app/docs/22_card_design_spec.md`.
+- **Risk register link**: N/A (visual parity, no behaviour change).
+
+## Implicit fixes (not Δ — they fix a bug that breaks parity itself)
+
+These are technical fixes to make the migration possible at all; they
+restore intended behaviour rather than change it. Documented for
+traceability but not counted as Δ.
+
+### IF-01 — Unify the two waiting-session key prefixes
+
+- **Source**: Risk R-01 in `/app/docs/11_migration_risks.md`.
+- **Flutter**: `_saveWaitingTime` writes to `waiting_time_<id>` with `|`
+  separator; `_TableDialogState.saveWaitingTime` writes to
+  `waitingtime_<id>` with `:` separator. The report only reads the first.
+- **Migration**: Single `waiting_sessions` collection with a `type`
+  discriminator (`"waiting"` for Reserved→Occupied; `"occupied"` for
+  Occupied→Reserved/Reassign).
+- **Effect on the hostess**: reports now correctly include all sessions
+  (i.e. report numbers may **go up**). This is **intended correction**, not
+  a parity break.
+
+### IF-02 — Escape user input in server-side search
+
+- **Source**: Risk R-12 / G-05.
+- **Flutter**: Searches against in-memory `String.contains`; no escaping
+  needed.
+- **Migration**: Backend uses `re.escape(query)` before `$regex` to prevent
+  injection. The matching set is **identical** to Flutter's `contains`
+  semantics.
+
+(End of file. New entries appended below.)
+
+### Δ-05 — Phase F dialog UI specification (locked decisions)
+
+- **Reason / customer approval**: Customer provided dialog UX specification
+  and answered five clarification questions during Phase F kickoff.
+  Approved 2026-05-29.
+- **Flutter behaviour**: Single dialog implementation in `_TableDialogState`
+  (main.dart) routes by status with mixed inline conditionals.
+- **Migration behaviour** — locked design decisions:
+  1. **Close form comment** is a single-line `<Input>` (not multi-line textarea).
+  2. **Reserved/Occupied dialogs pre-fill** with the table's current
+     reservation data (adult, children, comments, location_type, table_number).
+  3. **Reserve-from-Occupied** is treated as a same-party edit: the form
+     pre-fills with the seated party's data so the hostess only adjusts what
+     changed. Backend behaviour unchanged (still clears `occupied_time` and
+     sets fresh `reservation_time`).
+  4. **Location** field maps to existing `location_type: "indoor" | "outdoor"`
+     enum — no backend payload change.
+  5. **"Room Number"** label in dialog header displays the table's `code`
+     (e.g. `R#012`, `T-12`). No new `room_number` field is introduced; the
+     existing free-text `table_number` payload field continues to absorb the
+     hostess's table-label entry.
+- **Risk register link**: N/A (UX specification, no behaviour change).
+- **Implementation**: `frontend/src/components/dialog/` (TableDialog +
+  AvailableForm + ReservedForm + OccupiedForm + DialogFieldGroup +
+  AddDynamicTableDialog).
+
+### Δ-06 — Optimistic concurrency via If-Match header
+
+- **Reason / customer approval**: Required by PRD §4 (optimistic CC).
+  Approved as part of Phase F implementation 2026-05-29.
+- **Flutter behaviour**: Single-device app, no concurrency concerns.
+- **Migration behaviour**: All Phase F mutations send `If-Match: <version>`
+  HTTP header carrying the table's current version. Backend already enforces
+  this in Phase D's service layer. On `409 Conflict` the frontend shows a
+  toast `"Table state changed — refreshing"` and invalidates the `['tables']`
+  query so the user sees the latest state. No silent retry — surface
+  conflicts to the hostess.
+- **Risk register link**: Mitigates R-CC-01 (concurrent multi-device edits;
+  only relevant once Mode B / API provider is added but applied uniformly).
+
+### Δ-07 — Pre-breakfast tap semantics
+
+- **Reason / customer approval**: Customer specification 2026-05-29 +
+  pre-existing Flutter parity (`docs/02_business_workflows.md §2.2`).
+- **Flutter behaviour**: Same — tap pre-breakfast toggles selection; tap
+  post-breakfast opens dialog.
+- **Migration behaviour**: Identical UX. Selection state lives in a
+  client-only Zustand store (`useSelectionStore`) and is cleared on
+  `Start Breakfast` and `Reset`. Selection blue border `#2196F3` overrides
+  category border colour while selected (background tint preserved).
+- **Risk register link**: N/A (parity).
+
+(End of file. New entries appended below.)
+
+### Δ-09 — Phase F UI/UX polish (CR-0011)
+
+- **Reason / customer approval**: Customer raised 8 visual/UX gaps via
+  screenshots 2026-05-29; design Qs answered same day; approved 2026-05-29.
+- **Flutter behaviour**: Reference Flutter UX (category panel pushes
+  content, dialog header is table code only, location label inline,
+  cards uniform height, NR label visible, comment icon when present).
+- **Migration behaviour** — locked design decisions:
+  1. Dialog header shows only `table.code`; the "ROOM NUMBER" caption
+     introduced in Δ-05 #5 is **removed** (Δ-05 #5 amended).
+  2. `Location  ◯ Indoor  ◯ Outdoor` rendered as a single inline row.
+  3. Card sizing: `aspect-ratio: 4/5` baseline, `min-height: 130px`,
+     `max-height: 180px`, `grid-auto-rows: 1fr`, `overflow: hidden` +
+     `truncate` on internal text. Agent manages ratio based on content +
+     responsiveness (no strict Flutter ratio).
+  4. NR label at `px-3 pt-3 pb-1`, text-sm font-semibold, `#424242`.
+  5. `<DottedDivider>` immediately above `<AddExtraTableButton>`.
+  6. Comment icon (`MessageSquare`, 12px, `#6B7280`) on the right of the
+     table-number row in Reserved/Occupied cards iff
+     `table.comments?.trim()` is truthy.
+  7. Category panel converted from `sticky top-[60px] z-40` to
+     normal-flow at `<HomePage>` root — pushes content instead of
+     overlaying.
+  8. Bulk category mutation uses TanStack `onMutate` for atomic
+     optimistic update via `useAppStore.applyBulkCategories()` +
+     `restoreCategoriesSnapshot()` rollback. `useSelectionStore.clear()`
+     fires in `onMutate` so the panel auto-hides instantly.
+  9. **OccupiedForm pre-existing bug**: Reserve-from-Occupied and
+     Reassign now pass `includeComments: true` to `buildPayload`.
+     Without this fix the comment field rendered but its value was
+     never sent.
+- **Risk register link**: N/A (parity-polish + minor UX bug).
+
+### Δ-10 — Card layout & typography unification (CR-0012)
+
+- **Reason / customer approval**: Customer flagged 4 visual gaps via
+  screenshots after Δ-09 shipped (overflow at narrow viewports,
+  inconsistent vertical gap across viewports, oversized people-icon row,
+  too-large gap between divider and NR label) plus 2 latent issues
+  surfaced in the same screenshots (action-bar clipping, time-string
+  bleed-through). Approved 2026-05-29.
+- **Migration behaviour** — locked design decisions:
+  1. **Card sizing**: dropped `aspect-ratio: 4/5`, `min-height: 130px`,
+     `max-height: 180px` from the wrapper. Replaced with
+     `grid-auto-rows: minmax(135px, auto)` on `<SectionGrid>`. Cards
+     size to content with a sensible floor; every row in a section is
+     uniform per CSS Grid auto-row rule. No more aspect-ratio/max-height
+     fight, no more content clipping.
+  2. **Typography unified to 11px scale**:
+     - People icon: 14px → **11px**
+     - Guest count: text-sm (14px) → **text-[11px] font-semibold**
+     - Time, table_number, location, code badge, action bar: all **text-[11px]**
+     - Comment icon: 12px → **11px**
+     - All elements use `leading-none` / `leading-tight` for compact rows.
+  3. **Action bar height-lock**: `Waiting` / `Clear` bar uses
+     `shrink-0` + `py-1` so the bar always keeps its full height.
+     Content above shrinks before the bar does.
+  4. **Time string always shown** (per Q-B) above the action bar with
+     `truncate` to clip on extreme overflow rather than push the bar.
+  5. **NR label gap**: `pt-3` → `pt-0.5` (kept `pb-1`). `<DottedDivider>`
+     margin: `my-4` → `my-2`.
+- **Risk register link**: N/A (parity-polish).
+- **Constraints touched**: Amends Δ-09 #3 (card sizing rule). Effectively
+  supersedes the aspect-ratio approach without bumping the C-10 chrome
+  lock (chrome colours still locked).
+
+### Δ-11 — Phase G timer & polling strategy (CR-0010)
+
+- **Reason / customer approval**: Phase G of the migration roadmap.
+  Per doc 16 (real-time strategy), the React port matches Flutter's
+  per-card timer behaviour via a global 1s tick + 10s REST polling.
+  Approved 2026-05-30 by customer ("1. Default: customer (owner) +
+  E1 agent (implementer) / 2. yes / 3. approved").
+- **Flutter behaviour**: Per-card local `Timer.periodic(1s)` updates
+  the elapsed/waiting strings; state persists in SharedPreferences;
+  no cross-device sync (single device).
+- **Migration behaviour** — locked design decisions:
+  1. **Polling interval**: `10000ms`, configurable via
+     `REACT_APP_POLL_INTERVAL_MS` (default `10000`).
+  2. **Pause on hidden tab**: when `document.visibilityState === 'hidden'`
+     polling pauses; on focus, the tick force-bumps and polling resumes.
+  3. **Tick location**: single Zustand store field `tick` + `bumpTick()`
+     in `useAppStore`. One global `setInterval(1000)` mounted in
+     `useTimerTick` from `HomePage`. Cards subscribe to `tick` via
+     selector so only timer-bearing cards re-render per second.
+  4. **No "last refreshed" badge**: silent refresh; cards updating
+     live is the visible cue.
+  5. **Reconcile-on-mount**: `useTables` uses TanStack Query
+     `staleTime: 0` (drops the previous `5000`) so mount triggers an
+     immediate fresh fetch.
+  6. **Mutation-aware poll pause**: `useTables` consumes
+     `useIsMutating()` from `@tanstack/react-query`; when any
+     mutation is pending, `refetchInterval` returns `false` and
+     `refetchOnWindowFocus` is suppressed. Polling resumes on next
+     mutation settle.
+- **Risk register link**: Mitigates R-G-01 (tab throttling — addressed
+  by visibilitychange handler), R-G-02 (poll churn during long
+  mutations — addressed by mutation pause), R-G-03 (refetch double-fire
+  — addressed by single `refetchOnWindowFocus: true` + interval).
+- **Constraints introduced**: C-15 (server is start-time authority),
+  C-16 (tick is at-most-once-per-second, no catch-up), C-17 (cards
+  subscribe to own slice + tick only), C-18 (polling pauses during
+  in-flight mutations).
+- **Files changed**:
+  - NEW: `frontend/src/hooks/useTimerTick.js`
+  - NEW: `tests/e2e/phase_g_clock.spec.ts`
+  - NEW: `tests/e2e/phase_g_reload.spec.ts`
+  - NEW: `tests/e2e/phase_g_two_tab.spec.ts`
+  - MOD: `frontend/src/store/useAppStore.js` (+`tick`, +`bumpTick`)
+  - MOD: `frontend/src/hooks/useTables.js` (+`refetchInterval`,
+    +`refetchOnWindowFocus`, +mutation-pause, `staleTime: 0`)
+  - MOD: `frontend/src/hooks/useTableMutations.js` (+exported
+    `useIsAnyMutationPending` helper)
+  - MOD: `frontend/src/components/card/ReservedCard.jsx`
+    (subscribe to `tick`, derive `waitingDisplay` via `useMemo`)
+  - MOD: `frontend/src/components/card/OccupiedCard.jsx`
+    (subscribe to `tick`, derive `elapsedDisplay` via `useMemo`)
+  - MOD: `frontend/src/pages/HomePage.jsx` (mount `useTimerTick()`)
