@@ -328,6 +328,23 @@
 | Owner comments | Five corrections raised after reviewing Δ-13a output on iPhone 7 (375px) and iPad (768px) viewports: (1) all pills should share Reset button's `rounded-md` radius — `rounded-full` looked too pill-y next to Reset; (2) on mobile, search icon belongs in TAB row (collapsed) and on expand TABS hide (not chips); (3) mobile chips should be centred; (4) tablet row needs explicit 3-section flex (tabs LEFT · search CENTRE · chips RIGHT); (5) tablet row needs `pt-3` breathing room from brand row. Pure UI polish — no contract changes, no backend, no data migration. |
 | Approval comments | Verbatim: "approved" |
 
+### CR-0014c — Pre-breakfast filter row simplification (sub-CR of CR-0014)
+
+| Field | Value |
+|---|---|
+| Type | bug / polish |
+| Owner | customer (owner) + E1 agent (implementer) |
+| Raised | 2026-05-30 |
+| Approved | 2026-05-30 by customer ("B) Hide tabs only; promote search to full-width in its row pre-breakfast (auto-grow to fill)") |
+| Closed | 2026-05-30 |
+| Status | CLOSED |
+| Discovery doc | `/app/docs/discovery/cr_0014c_discovery.md` (LOCKED) |
+| Plan doc | `/app/docs/plans/cr_0014c_plan.md` (LOCKED) |
+| CHANGELOG entries | Δ-13c |
+| CONSTRAINTS introduced | C-25 (filter-control visibility gating on `breakfast_started`) |
+| Owner comments | Phase H shipped with `ModeTabs` rendering unconditionally at all breakpoints, even before `breakfast_started === true`. Asymmetric with `CategoryFilterChips` which self-gates via `if (!breakfastStarted) return null`. Customer observed the bare tabs floating next to a small search bar pre-breakfast and asked for tabs to hide. Counter-design discussion identified that hiding tabs alone leaves a single 144px search input floating awkwardly in a wide row on tablet/mobile. Customer picked Option B (hide tabs, search auto-grows to fill its row pre-breakfast — rationale: hostess uses search to find category-tagged tables during pre-service setup). Three small files touched (`ModeTabs.jsx`, `SearchField.jsx`, `AppBar.jsx`); also clears `selectedMode` on Reset so a previously-active mode does not silently re-appear when tabs remount on the next breakfast cycle. |
+| Approval comments | Verbatim: "B) Hide tabs only; promote search to full-width in its row pre-breakfast (auto-grow to fill) ... A) Open CR-0014c, write the Stage 2 discovery doc, and implement the fix (full 7-stage flow). -- update the docs regarding the change" |
+
 ---
 
 ## Resolved register (closed CRs)

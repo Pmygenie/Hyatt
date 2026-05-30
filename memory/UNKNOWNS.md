@@ -223,6 +223,58 @@ Active register above (each row's `Status: RESOLVED`) per the append-only rule._
 
 ---
 
+## CR-0014c additions (Phase H pre-breakfast filter row simplification)
+
+### U-H-05 — Should `<ModeTabs />` be hidden pre-breakfast?
+
+| Field | Value |
+|---|---|
+| Raised | 2026-05-30 |
+| Phase | H+ (CR-0014c) |
+| Origin | customer-ask (screenshot review) |
+| Status | RESOLVED |
+| Resolved | 2026-05-30 |
+| Closed by | CHANGELOG Δ-13c |
+| Note | YES — hide via component-level self-gate matching `CategoryFilterChips.jsx` precedent (line 25). Tabs filter on `Reserved`/`Occupied` states, neither of which can exist before `breakfast_started === true`. |
+
+### U-H-06 — Should `<SearchField />` ALSO be hidden pre-breakfast?
+
+| Field | Value |
+|---|---|
+| Raised | 2026-05-30 |
+| Phase | H+ (CR-0014c) |
+| Origin | customer-ask |
+| Status | RESOLVED |
+| Resolved | 2026-05-30 |
+| Closed by | CHANGELOG Δ-13c |
+| Note | NO. Customer rationale: "in case of category hostess can search, it make easy for hostess" — pre-breakfast the hostess uses search to locate cards while applying VIP / Email / Complain category tags through `CategoryMultiSelectPanel`. |
+
+### U-H-07 — How should `<SearchField />` render pre-breakfast given it sits alone?
+
+| Field | Value |
+|---|---|
+| Raised | 2026-05-30 |
+| Phase | H+ (CR-0014c) |
+| Origin | phase-kickoff (CR-0014c Stage 2) |
+| Status | RESOLVED |
+| Resolved | 2026-05-30 |
+| Closed by | CHANGELOG Δ-13c (locked decisions #2) |
+| Note | Auto-grow to fill its row. Desktop: `w-full max-w-md` (~448px), centred in flex-1. Tablet: `flex-1` so input fills the whole row 2. Mobile: render always-expanded variant (skip the icon-collapse interaction entirely while pre-breakfast). |
+
+### U-H-08 — What happens to `selectedMode` on Reset / Start Breakfast?
+
+| Field | Value |
+|---|---|
+| Raised | 2026-05-30 |
+| Phase | H+ (CR-0014c) |
+| Origin | code-archaeology (Stage 2 risk R-Hc-01) |
+| Status | RESOLVED |
+| Resolved | 2026-05-30 |
+| Closed by | CHANGELOG Δ-13c (locked decisions #4); amends C-22 |
+| Note | Clear `selectedMode` to `null` in BOTH `useResetApp.onSuccess` and `useStartBreakfast.onSuccess`. Prevents a previously-active tab from persisting through a lifecycle transition and silently re-appearing when tabs remount in the next breakfast cycle. |
+
+---
+
 ## Onboarding rule for new agents
 
 When you start a new phase or CR:

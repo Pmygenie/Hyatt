@@ -5,8 +5,16 @@
  *  - Dropped the "All" pill. Toggling the currently-active tab clears
  *    the mode back to `null` (which is the default "show everything"
  *    state). Three tabs only: Not Arrived / Waiting / Seated.
- *  - Unified pill geometry: `rounded-full px-3 py-1 text-xs` to match
+ *  - Unified pill geometry: `rounded-md px-3 py-1 text-xs` to match
  *    `SearchField` and `CategoryFilterChips`.
+ *
+ * CR-0014c (Δ-13c, 2026-05-30) — pre-breakfast self-gate (C-25):
+ *  - Component returns `null` when `appState.breakfast_started === false`.
+ *    Mirrors the existing pattern in `CategoryFilterChips.jsx` line 25.
+ *    Rationale: tabs filter on `Reserved`/`Occupied` states, neither of
+ *    which can exist before service starts, so the tabs are inert
+ *    pre-breakfast and previously left a hollow row next to the
+ *    144px search input.
  */
 import useAppStore from "@/store/useAppStore";
 
@@ -17,8 +25,12 @@ const MODES = [
 ];
 
 export default function ModeTabs() {
+  const breakfastStarted = useAppStore((s) => s.appState?.breakfast_started);
   const selectedMode = useAppStore((s) => s.selectedMode);
   const setSelectedMode = useAppStore((s) => s.setSelectedMode);
+
+  // C-25: hide tabs pre-breakfast.
+  if (!breakfastStarted) return null;
 
   return (
     <div

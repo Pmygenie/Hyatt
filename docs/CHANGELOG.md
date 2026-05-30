@@ -60,6 +60,95 @@ Each entry includes:
 - **Reason / customer approval**: Customer requested standardized documentation
   ecosystem for multi-agent development. Approved 2026-02.
 
+# Changelog (deliberate Δ vs. Flutter parity)
+
+> This file logs every **deliberate** behavioural change the React +
+> FastAPI + MongoDB migration introduces relative to the Flutter v1.0.0+1
+> reference. **Empty Δ list at Phase 1 — no behavioural changes proposed
+> here.**
+
+The migration's golden rule is **no business logic change without
+explicit approval**. Anything that lands in the list below has been
+explicitly approved by the customer.
+
+## Format
+
+Each entry includes:
+- **ID** (sequential)
+- **Title**
+- **Reason / customer approval**
+- **Flutter behaviour** (was)
+- **Migration behaviour** (is)
+- **Risk register link**
+
+## Δ Entries (in chronological order)
+
+### Δ-13c — Pre-breakfast filter row simplification (CR-0014c)
+
+- **Reason / customer approval**: Customer noticed (2026-05-30) that
+  the three mode tabs (Not Arrived / Waiting / Seated) were visible
+  pre-breakfast even though no Reserved/Occupied tables can exist
+  before service starts, making the tabs unusable. Discussion
+  identified that simply hiding tabs leaves a 144 px search input
+  floating awkwardly alone in the row on tablet/mobile. Customer
+  picked **Option B** (hide tabs, search auto-grows to fill its row
+  pre-breakfast) with the operational rationale: pre-breakfast the
+  hostess uses search to find category-tagged tables during the
+  category-tagging pass before service starts. Approved 2026-05-30
+  by customer: "B) Hide tabs only; promote search to full-width in
+  its row pre-breakfast (auto-grow to fill). … A) Open CR-0014c,
+  write the Stage 2 discovery doc, and implement the fix (full
+  7-stage flow). -- update the docs regarding the change."
+- **Locked design decisions** (Stage 3):
+  1. **`<ModeTabs />` is hidden pre-breakfast** via a
+     component-level self-gate (`if (!breakfastStarted) return null`)
+     — mirrors the pre-existing pattern in
+     `CategoryFilterChips.jsx` line 25.
+  2. **`<SearchField />` stays visible pre-breakfast** and is
+     width-responsive to `breakfastStarted`:
+     - Desktop (≥xl, row 1): pre-breakfast `w-full max-w-md`
+       (~448 px), centred in its `flex-1` container.
+       Post-breakfast: `w-[144px]` (unchanged from Δ-13b).
+     - Tablet (md→xl, row 2): pre-breakfast `flex-1` so the
+       input fills the whole row 2. Post-breakfast: the existing
+       3-section flex layout (tabs LEFT · search CENTRE · chips
+       RIGHT) reasserts via Δ-13b.
+     - Mobile (<md, row 2): pre-breakfast renders the
+       always-expanded `flex-1` input variant (no icon-collapse
+       interaction). Post-breakfast: the existing
+       `mobileSearchExpanded` icon-collapse state machine resumes.
+  3. **`<CategoryFilterChips />` is unchanged** — it already
+     self-gates on `breakfastStarted`.
+  4. **`selectedMode` is cleared to `null`** on
+     `useResetApp.onSuccess` AND `useStartBreakfast.onSuccess`.
+     Prevents a pre-breakfast-bug-era active tab from silently
+     surviving into the next service cycle.
+- **Constraints introduced**: **C-25** (filter-control self-gate
+  convention). Amends C-22 (mode-clear hooked into lifecycle
+  mutations).
+- **Risk register link**: N/A — pure UI polish, no contract change,
+  no backend, no schema.
+- **Files changed**:
+  - MOD: `frontend/src/components/appbar/ModeTabs.jsx`
+    (+`breakfastStarted` selector, +early return guard).
+  - MOD: `frontend/src/components/appbar/SearchField.jsx`
+    (+`breakfastStarted` selector, +width variants per breakpoint,
+    +always-expanded mobile branch pre-breakfast).
+  - MOD: `frontend/src/components/layout/AppBar.jsx`
+    (mobile row 2 skips icon-collapse render path pre-breakfast;
+    tablet row 2 collapses to single search element pre-breakfast).
+  - MOD: `frontend/src/hooks/useTableMutations.js`
+    (`useResetApp` + `useStartBreakfast` `onSuccess` clear
+    `selectedMode`).
+  - DOC: `docs/CHANGELOG.md` (this entry), `docs/CONSTRAINTS.md`
+    (C-25 + C-22 amendment note), `docs/discovery/cr_0014c_discovery.md`
+    (NEW), `docs/plans/cr_0014c_plan.md` (NEW),
+    `memory/CR_LEDGER.md` (CR-0014c row), `memory/UNKNOWNS.md`
+    (U-H-05..08 RESOLVED), `memory/AGENT_HANDOFF.md`,
+    `memory/PRD.md`, `README.md`.
+
+
+
 ### Δ-13b — Phase H polish pass 2: 5 UI corrections (CR-0014b)
 
 - **Reason / customer approval**: Five corrections raised after

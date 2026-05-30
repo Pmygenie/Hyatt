@@ -10,6 +10,21 @@
  *    child components).
  *  - Desktop (≥xl): unchanged. Search centred between brand+tabs
  *    cluster (left) and chips+actions cluster (right).
+ *
+ * CR-0014c (Δ-13c, 2026-05-30) — pre-breakfast filter row (C-25):
+ *  - `<ModeTabs />` self-gates and renders nothing pre-breakfast.
+ *  - `<CategoryFilterChips />` already self-gates (Phase H).
+ *  - `<SearchField />` remains mounted at every breakpoint pre-
+ *    breakfast and switches to a wider variant inside the component.
+ *  - MOBILE row 2: pre-breakfast we bypass the `mobileSearchExpanded`
+ *    state machine and render <SearchField /> directly (which itself
+ *    renders the always-expanded input via its `breakfastStarted`
+ *    branch). Post-breakfast: the collapse-icon ↔ expanded-input
+ *    state machine resumes unchanged.
+ *  - TABLET row 2: visually collapses to a single centred search
+ *    pill pre-breakfast (tabs + chips both hidden via self-gates).
+ *    No structural change in this file — the `flex-1` centre wrapper
+ *    naturally accommodates the wider input.
  */
 import { useState } from "react";
 import { BarChart3 } from "lucide-react";
@@ -93,14 +108,23 @@ export default function AppBar() {
         </div>
       </div>
 
-      {/* MOBILE (<md) Row 2 — TABS + SEARCH ICON share the row.
-          When expanded, tabs hide and search input fills the row. Δ-13b. */}
+      {/* MOBILE (<md) Row 2 — branches on `breakfastStarted` per Δ-13c.
+          Pre-breakfast: <ModeTabs /> renders null (C-25), so the row
+          contains only the always-expanded <SearchField /> filling
+          the full width. Post-breakfast: original Δ-13b state machine
+          (tabs + collapsed-icon, OR expanded search alone).         */}
       <div
         data-testid="filter-row-mobile-tabs"
         className="md:hidden flex items-center gap-2 px-4 pt-3 pb-1 border-t"
         style={{ borderColor: "#F3F4F6", backgroundColor: "#FAFAFA" }}
       >
-        {!mobileSearchExpanded && (
+        {!breakfastStarted && (
+          <SearchField
+            mobileExpanded={false}
+            onToggleMobile={setMobileSearchExpanded}
+          />
+        )}
+        {breakfastStarted && !mobileSearchExpanded && (
           <>
             <div className="flex-1 min-w-0 overflow-hidden">
               <ModeTabs />
@@ -111,7 +135,7 @@ export default function AppBar() {
             />
           </>
         )}
-        {mobileSearchExpanded && (
+        {breakfastStarted && mobileSearchExpanded && (
           <SearchField
             mobileExpanded={true}
             onToggleMobile={setMobileSearchExpanded}

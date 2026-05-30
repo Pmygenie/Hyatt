@@ -1,43 +1,71 @@
 # Agent Handoff — Operational Continuity
 
-> Last updated: 2026-05-30 (Phase G / CR-0010 closed)
+> Last updated: 2026-05-30 (CR-0014c closed — Phase H pre-breakfast filter row simplification)
 
 ---
 
 ## ⚡ Next Agent — Read This First
 
-**You are picking this up after Phase G (CR-0010) closure.
-The codebase is stable, Phases A–G are all complete. The next phase
-on the roadmap is Phase H (Search, Filtering, Categories).**
+**You are picking this up after CR-0014c closure (a Phase H follow-up
+polish). The codebase is stable. Phases A–H are all complete plus
+three sub-polish CRs (CR-0014a / CR-0014b / CR-0014c). The next phase
+on the roadmap is Phase I (Reports & Export).**
 
 ### Single pending item: Phase I — open a new CR (CR-0015)
 
-> Note: CRs **CR-0013** (Phase G UTC-offset hotfix, closed) and
-> **CR-0014** (Phase H Search/Filter/Categories, closed) are taken.
-> Phase I opens at **CR-0015**.
+> Note: CRs **CR-0013** (Phase G UTC-offset hotfix), **CR-0014**
+> (Phase H Search/Filter/Categories), **CR-0014a/b/c** (Phase H
+> polish passes) are all CLOSED. Phase I opens at **CR-0015**.
 
 | What | Where |
 |---|---|
 | Roadmap entry | `/app/docs/18_phased_migration_roadmap.md` §"Phase I" |
 | Spec | `/app/docs/08_reporting_export.md` |
-| Phase H audit trail (read for governance pattern) | `CR_LEDGER.md` CR-0014, `discovery/phase_h_discovery.md`, `plans/phase_h_plan.md`, CHANGELOG Δ-13 |
+| Phase H audit trail (read for governance pattern) | `CR_LEDGER.md` CR-0014/0014a/0014b/0014c, `discovery/phase_h_discovery.md`, `discovery/cr_0014c_discovery.md`, `plans/phase_h_plan.md`, `plans/cr_0014c_plan.md`, CHANGELOG Δ-13/Δ-13a/Δ-13b/Δ-13c |
 
-| What | Where |
+---
+
+## CR-0014c — Closed (Phase H pre-breakfast filter row simplification)
+
+### Locked decisions (Δ-13c)
+
+| # | Decision |
 |---|---|
-| Roadmap entry | `/app/docs/18_phased_migration_roadmap.md` §"Phase H" |
-| PRD backlog row | `/app/memory/PRD.md` §6 P1 backlog |
-| Existing spec (if any) | `/app/docs/06_*` (check for search/filter spec) |
-| Phase G audit trail (read for governance pattern) | `CR_LEDGER.md` CR-0010, `discovery/phase_g_discovery.md`, `plans/phase_g_plan.md`, CHANGELOG Δ-11 |
+| 1 | `<ModeTabs />` hidden pre-breakfast via component-level self-gate (C-25) |
+| 2 | `<CategoryFilterChips />` unchanged (already self-gates) |
+| 3 | `<SearchField />` stays mounted pre-breakfast; width grows to fill row |
+| 4 | Desktop pre-bk search: `w-full max-w-md` (~448px) centred |
+| 5 | Tablet pre-bk search: `flex-1` (fills row 2) |
+| 6 | Mobile pre-bk search: always-expanded input (no icon-collapse) |
+| 7 | `selectedMode` cleared in `useResetApp.onSuccess` AND `useStartBreakfast.onSuccess` (C-25 amends C-22) |
 
-### How to start Phase H (follow the same 7-stage flow CR-0010 ran)
+### Files delivered
 
-1. Read PRD.md §6 P1 + roadmap §"Phase H" + any existing filter spec.
-2. Open a new CR row **CR-0013** in `/app/memory/CR_LEDGER.md`.
-3. Create `/app/docs/discovery/phase_h_discovery.md` (Stage 2).
-4. Promote `U-02` (Add Extra Table visibility under filter state) and
-   `U-08` (success toast surface) from DEFERRED → OPEN.
-5. Run Stage 3 owner-approval gate via `ask_human`.
-6. Lock the plan, implement, QA (4 bars), close out.
+| Path | Change |
+|---|---|
+| `frontend/src/components/appbar/ModeTabs.jsx` | MOD — `breakfastStarted` selector + early-return self-gate |
+| `frontend/src/components/appbar/SearchField.jsx` | MOD — width variants per breakfast state + new mobile pre-bk branch |
+| `frontend/src/components/layout/AppBar.jsx` | MOD — mobile row 2 branches on `breakfastStarted` before icon-collapse state machine |
+| `frontend/src/hooks/useTableMutations.js` | MOD — `useResetApp` + `useStartBreakfast` `onSuccess` clear `selectedMode` |
+| `docs/discovery/cr_0014c_discovery.md` | NEW — Stage 2 D&A artefact |
+| `docs/plans/cr_0014c_plan.md` | NEW — Stage 4 plan artefact |
+| `docs/CHANGELOG.md` | MOD — Δ-13c entry |
+| `docs/CONSTRAINTS.md` | MOD — C-25 entry |
+| `memory/CR_LEDGER.md` | MOD — CR-0014c row CLOSED |
+| `memory/UNKNOWNS.md` | MOD — U-H-05/06/07/08 RESOLVED |
+
+### QA outcome (Stage 6)
+
+| Bar | Result |
+|---|---|
+| Lint (ESLint) | ✅ Clean on all 4 changed files |
+| Backend pytest | n/a — frontend-only change (no API, no model touched) |
+| Frontend unit | ⚠️ Specs not authored this session — folded into Phase J backlog |
+| Playwright E2E | ⚠️ Not run this session per standing owner directive. Manual visual smoke at desktop 1920px replaced the bar: pre-bk `mode-tabs=0`, post-bk `mode-tabs=3` (one per breakpoint), Reset re-clears mode + re-widens search to 402px. |
+
+The Playwright bar is satisfied at the **manual smoke** level for this CR. A
+follow-up "author cr-0014c-specific e2e scenarios" task should land in Phase J
+(Testing & Validation) alongside the existing `phase_h_filtering.spec.ts`.
 
 ---
 
@@ -105,6 +133,7 @@ Validation) per the roadmap.
 | 2026-05-30 | H | CR-0014 closed: Phase H — search/filtering/categories. New `useFilteredTables` selector + 3 AppBar controls (ModeTabs / SearchField / CategoryFilterChips). Responsive 1/2/3-row AppBar layout. `Waiting` mode horizontal-scroll layout. Within-section sort by `(statusPriority, extractNumber)` per Option A approval (C-24). Backend untouched. Playwright suite authored (`phase_h_filtering.spec.ts`, 9 scenarios) — execution deferred to Phase J. |
 | 2026-05-30 | H | CR-0014a closed: 6-issue Phase H polish. (1) Unified pill geometry across tabs/search/chips. (2) Dropped "All" pill — active-tab-reclick toggles to null. (3) Optimistic chip toggle via mutation `onMutate`+`onError` rollback. (4) Search bar 240px→144px. (5) Mobile rebuilt: tabs ALWAYS visible Row 2; chips+circular🔍 share Row 3; expand swaps chips for full-row search input. Desktop search centred. (6) Waiting view becomes flat responsive grid (no sections/dividers/NR/AddExtra), sorted by `waiting_start_time` ASC, regular+dynamic intermixed. |
 | 2026-05-30 | H | CR-0014b closed: 5 polish corrections after iPhone+iPad review. (1) `rounded-full`→`rounded-md` on tabs/chips/search to match Reset (mobile collapsed icon stays a circle). (2) Mobile search 🔍 moved to TABS row; on expand tabs hide (chips stay). (3) Mobile chips centred. (4) Tablet row = 3-section flex (tabs LEFT · search CENTRE · chips RIGHT). (5) Tablet row `pt-3` breathing room. |
+| 2026-05-30 | H+ | CR-0014c closed: pre-breakfast filter row simplification. `<ModeTabs />` self-gates on `breakfast_started` (returns null pre-breakfast) — matches existing `CategoryFilterChips.jsx` precedent (C-25). `<SearchField />` stays mounted pre-breakfast and grows to `w-full max-w-md` (~448px capped) on desktop / `flex-1` on tablet+mobile, so the row never has a lonely 144px input floating in empty space. Mobile row 2 skips the icon-collapse state machine pre-breakfast — search input renders always-expanded. `selectedMode` is cleared to `null` in both `useResetApp.onSuccess` and `useStartBreakfast.onSuccess` so a previously-active tab never silently survives a lifecycle transition (C-25 amends C-22). 4 files touched (ModeTabs, SearchField, AppBar, useTableMutations). Visual smoke at desktop 1920px confirmed: tabs hidden pre-breakfast, tabs visible post-breakfast, Reset clears mode + re-widens search. |
 
 ---
 

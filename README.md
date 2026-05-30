@@ -30,13 +30,16 @@ full-stack web application.
 | F | Reservation & Seating Workflow (UI) | ✅ COMPLETE (+ CR-0011 + CR-0012 polish) |
 | G | Timers & State Sync | ✅ COMPLETE (CR-0010 + CR-0013 + CR-0013a, 2026-05-30) |
 | **H** | **Search, Filtering, Categories** | ✅ **COMPLETE (CR-0014, 2026-05-30)** |
+| H+ | Pre-breakfast filter row simplification | ✅ COMPLETE (CR-0014c, 2026-05-30) |
 | I | Reports & Export | NOT STARTED |
 | J-K | (see roadmap) | NOT STARTED |
 
-**Current state**: Phases A–H complete. Hostess can run the full
-breakfast service end-to-end with live timers, two-tab sync, search,
-status mode tabs, and category filtering. **Next phase: Phase I —
-Reports & Export.**
+**Current state**: Phases A–H complete plus three Phase H sub-polish CRs
+(CR-0014a/b/c). Hostess can run the full breakfast service end-to-end
+with live timers, two-tab sync, search, status mode tabs, category
+filtering, and a clean pre-breakfast AppBar that hides filter controls
+while keeping search available for category tagging.
+**Next phase: Phase I — Reports & Export.**
 
 ---
 
@@ -56,11 +59,13 @@ a CR; the next agent should:
    G and H ran through.
 
 For Phase H's audit trail, see:
-- `/app/memory/CR_LEDGER.md` row **CR-0014** (CLOSED)
+- `/app/memory/CR_LEDGER.md` rows **CR-0014**, **CR-0014a**, **CR-0014b**, **CR-0014c** (all CLOSED)
 - `/app/docs/discovery/phase_h_discovery.md` (LOCKED)
+- `/app/docs/discovery/cr_0014c_discovery.md` (LOCKED)
 - `/app/docs/plans/phase_h_plan.md` (LOCKED)
-- `/app/docs/CHANGELOG.md` **Δ-13**
-- `/app/docs/CONSTRAINTS.md` **C-21 → C-24**
+- `/app/docs/plans/cr_0014c_plan.md` (LOCKED)
+- `/app/docs/CHANGELOG.md` **Δ-13, Δ-13a, Δ-13b, Δ-13c**
+- `/app/docs/CONSTRAINTS.md` **C-21 → C-25**
 
 ---
 

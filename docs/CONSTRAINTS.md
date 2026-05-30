@@ -328,6 +328,18 @@ team noticing. **High** = silent data corruption or contract break.
 | Statement | When `selectedMode === null`, within each section the visual order is sorted by tuple `(statusPriority, extractNumber(code))` where status priority is `available=0 < reserved=1 < occupied=2`. Section assignment itself is by id-range (unchanged from Phase E). |
 | Why it matters | Flutter parity (doc 06 §5.3). A card flipping status will visually shift WITHIN its section: e.g. R#005 reserved jumps to the reserved cluster of Section 0. Picked over "stable positions" via owner decision (Stage 3 Q2.5 Option A). |
 
+### C-25 — Filter-control visibility gates on `breakfast_started` at the component level
+
+| Field | Value |
+|---|---|
+| Category | architectural / visual |
+| Phase added | H+ (CR-0014c) |
+| Source | CHANGELOG Δ-13c |
+| Severity | medium |
+| Test? | manual (verify pre-breakfast: no tabs / no chips / search visible at all 3 breakpoints) |
+| Statement | Filter controls — `<ModeTabs />` and `<CategoryFilterChips />` — MUST self-gate on `appState.breakfast_started` via an early `if (!breakfastStarted) return null` at the top of the component body. `<SearchField />` is the exception: it stays mounted pre-breakfast (operational rationale: pre-service category tagging needs lookup-by-code) but switches to a row-filling width variant. Wrappers in `AppBar.jsx` MAY also gate redundantly, but the canonical, authoritative gate lives inside each component. Also: `selectedMode` MUST be cleared to `null` in both `useResetApp.onSuccess` and `useStartBreakfast.onSuccess` so a previously-active tab does not re-appear when tabs remount on the next breakfast cycle. (This adds a lifecycle-clear obligation on top of C-22's "client-only" rule.) |
+| Why it matters | Tabs filter on `Reserved`/`Occupied` states — both impossible pre-breakfast — so showing them violates the principle of progressive disclosure and makes the AppBar look visually broken when paired with an inert 144 px search input. Self-gating at the component level keeps the rule co-located with the rendering code; any future mount site of these components automatically inherits the gate. |
+
 ---
 
 ## Superseded / historical

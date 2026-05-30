@@ -158,6 +158,10 @@ export function useStartBreakfast() {
   return useMutation({
     mutationFn: () => startBreakfast(),
     onSuccess: () => {
+      // CR-0014c (Δ-13c, C-25 amendment to C-22): reset `selectedMode`
+      // so the tabs that remount post-breakfast start in the neutral
+      // "show everything" state.
+      useAppStore.getState().setSelectedMode(null);
       qc.invalidateQueries({ queryKey: ["app_state"] });
       qc.invalidateQueries({ queryKey: ["tables"] });
     },
@@ -170,6 +174,10 @@ export function useResetApp() {
   return useMutation({
     mutationFn: () => resetApp(),
     onSuccess: () => {
+      // CR-0014c (Δ-13c, C-25 amendment to C-22): clear `selectedMode`
+      // on Reset so a previously-active tab does not silently re-appear
+      // when tabs remount on the next breakfast cycle.
+      useAppStore.getState().setSelectedMode(null);
       qc.invalidateQueries({ queryKey: ["app_state"] });
       qc.invalidateQueries({ queryKey: ["tables"] });
     },
