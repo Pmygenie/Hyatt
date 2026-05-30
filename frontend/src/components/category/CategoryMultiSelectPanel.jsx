@@ -58,7 +58,7 @@ export default function CategoryMultiSelectPanel() {
   return (
     <div
       data-testid="category-panel"
-      className="sticky top-[60px] z-40 px-4 py-3 border-b"
+      className="px-4 py-3 border-b"
       style={{
         backgroundColor: "#FFFFFF",
         borderColor: "#E5E7EB",

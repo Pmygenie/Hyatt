@@ -8,6 +8,8 @@
  */
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import useAppStore from "@/store/useAppStore";
+import useSelectionStore from "@/store/useSelectionStore";
 import {
   assignTable,
   bulkUpdateCategories,
@@ -110,12 +112,32 @@ export function useCreateDynamicTable() {
 
 // ── Categories bulk ───────────────────────────────────────────────────────
 
+/**
+ * CR-0011 Slice 6 — optimistic bulk category update with atomic rollback.
+ *
+ *  onMutate  → snapshot existing categories, apply optimistically,
+ *              IMMEDIATELY clear the selection (closes the panel)
+ *  onError   → rollback to snapshot + toast
+ *  onSuccess → invalidate to reconcile with server truth
+ */
 export function useBulkUpdateCategories() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ codes, category, add }) => bulkUpdateCategories(codes, category, add),
+    onMutate: ({ codes, category, add }) => {
+      const { applyBulkCategories } = useAppStore.getState();
+      const snapshot = applyBulkCategories(codes, category, add);
+      // Auto-clear selection — panel auto-hides since it gates on selectedCodes.length > 0
+      useSelectionStore.getState().clear();
+      return { snapshot };
+    },
+    onError: (e, _vars, context) => {
+      if (context?.snapshot) {
+        useAppStore.getState().restoreCategoriesSnapshot(context.snapshot);
+      }
+      handleError(e, qc);
+    },
     onSuccess: () => invalidateAll(qc),
-    onError: (e) => handleError(e, qc),
   });
 }
 

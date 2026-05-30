@@ -29,9 +29,9 @@ export default function TableGrid() {
     (id) => sections[id] && sections[id].length > 0,
   );
 
-  // "+ Add Extra Table" visibility — Phase F:
+  // CR-0011 Issue #7 — "+ Add Extra Table" visibility:
   // breakfast started AND no filters active. Status/category/search filters
-  // are introduced in Phase H; for now treat them as never-active.
+  // arrive in Phase H; for now treat as never-active.
   const showAddExtra = !!breakfastStarted;
 
   return (
@@ -43,17 +43,30 @@ export default function TableGrid() {
         </div>
       ))}
 
-      {/* NR section for dynamic tables */}
+      {/* NR section (dynamic tables) — CR-0011 Issue #7: NR label */}
       {dynamic.length > 0 && (
         <>
           <DottedDivider />
           <div data-testid="nr-section">
+            <div
+              data-testid="nr-label"
+              className="px-3 pt-3 pb-1 text-sm font-semibold"
+              style={{ color: "#424242" }}
+            >
+              NR
+            </div>
             <SectionGrid tables={dynamic} />
           </div>
         </>
       )}
 
-      <AddExtraTableButton visible={showAddExtra} />
+      {/* Divider above "Add Extra Table" — CR-0011 Issue #6 */}
+      {showAddExtra && (
+        <>
+          <DottedDivider />
+          <AddExtraTableButton visible={showAddExtra} />
+        </>
+      )}
     </div>
   );
 }

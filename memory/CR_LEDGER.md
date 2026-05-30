@@ -199,15 +199,32 @@
 | Type | phase |
 | Owner | TBD (assigned at Stage 1 intake) |
 | Raised | 2026-05-29 (pre-emptive Stage 2 started) |
-| Approved | NOT YET — awaiting Stage 3 owner sign-off |
+| Approved | NOT YET — awaiting Stage 3 owner sign-off (deferred while CR-0011 ran) |
 | Closed | — |
-| Status | DISCOVERY |
+| Status | DISCOVERY (paused — CR-0011 blocker resolved 2026-05-29) |
 | Discovery doc | `/app/docs/discovery/phase_g_discovery.md` (DRAFT) |
 | Plan doc | `/app/docs/plans/phase_g_plan.md` (DRAFT — gated on Stage 3) |
 | CHANGELOG entries | Δ-08 (planned) |
 | CONSTRAINTS introduced | C-15 to C-18 (proposed in discovery doc) |
-| Owner comments | First phase running the full new 7-stage flow. Stage 2 outputs ready: 10 facts, 6 unknowns, 4 proposed constraints, 3 risks. Stage 3 gate awaits owner. |
+| Owner comments | First phase running the full new 7-stage flow. Stage 2 outputs ready: 10 facts, 6 unknowns, 4 proposed constraints, 3 risks. Stage 3 gate paused while CR-0011 (Phase F UI/UX polish) was resolved. Now unblocked. |
 | Approval comments | (pending Stage 3) |
+
+### CR-0011 — Phase F UI/UX polish (8 visual/UX gaps from customer screenshots)
+
+| Field | Value |
+|---|---|
+| Type | bug / parity-fix |
+| Owner | customer (owner) + E1 agent (implementer) |
+| Raised | 2026-05-29 |
+| Approved | 2026-05-29 by customer ("1.a / 2.a / 3.a / 4.a / 5.a" + Q-A through Q-E answered) |
+| Closed | 2026-05-29 |
+| Status | CLOSED |
+| Discovery doc | inline in chat (issue diagnosis section) + Q-A through Q-E lock |
+| Plan doc | `/app/docs/plans/cr_0011_plan.md` |
+| CHANGELOG entries | Δ-09 |
+| CONSTRAINTS introduced | (Δ-09 #6 adds the comment-icon chrome lock — folds into amended C-10) |
+| Owner comments | First CR to use the new full 7-stage process end-to-end. 7 implementation slices delivered, 1 pre-existing Phase F bug surfaced and fixed (OccupiedForm not sending comments on Reserve/Reassign). |
+| Approval comments | "1. customer (owner) and agent (implementor) / 2. yes / 3. Approved" — customer 2026-05-29. Q-A through Q-E answered same day with explicit visual confirmation via attached image (comment icon position). |
 
 ---
 

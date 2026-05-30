@@ -21,7 +21,7 @@ export default function AddExtraTableButton({ visible = true }) {
 
   return (
     <>
-      <div className="px-3 mt-6">
+      <div className="px-3 mt-2">
         <button
           data-testid="add-extra-table-btn"
           onClick={() => setOpen(true)}

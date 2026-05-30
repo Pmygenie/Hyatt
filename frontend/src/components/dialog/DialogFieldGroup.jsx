@@ -90,15 +90,15 @@ export default function DialogFieldGroup({
         </div>
       )}
 
-      <div className="space-y-1.5">
-        <Label className="text-xs" style={{ color: "#6B7280" }}>
+      <div className="flex items-center gap-6 pt-1">
+        <Label className="text-xs whitespace-nowrap" style={{ color: "#6B7280" }}>
           Location
         </Label>
         <RadioGroup
           data-testid="dlg-location-radio"
           value={values.location_type ?? ""}
           onValueChange={updateLocation}
-          className="flex gap-4 pt-1"
+          className="flex gap-4"
         >
           <div className="flex items-center gap-2">
             <RadioGroupItem value="indoor" id="dlg-loc-indoor" data-testid="dlg-loc-indoor" />

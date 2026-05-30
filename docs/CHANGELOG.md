@@ -163,3 +163,36 @@ traceability but not counted as Δ.
 - **Risk register link**: N/A (parity).
 
 (End of file. New entries appended below.)
+
+### Δ-09 — Phase F UI/UX polish (CR-0011)
+
+- **Reason / customer approval**: Customer raised 8 visual/UX gaps via
+  screenshots 2026-05-29; design Qs answered same day; approved 2026-05-29.
+- **Flutter behaviour**: Reference Flutter UX (category panel pushes
+  content, dialog header is table code only, location label inline,
+  cards uniform height, NR label visible, comment icon when present).
+- **Migration behaviour** — locked design decisions:
+  1. Dialog header shows only `table.code`; the "ROOM NUMBER" caption
+     introduced in Δ-05 #5 is **removed** (Δ-05 #5 amended).
+  2. `Location  ◯ Indoor  ◯ Outdoor` rendered as a single inline row.
+  3. Card sizing: `aspect-ratio: 4/5` baseline, `min-height: 130px`,
+     `max-height: 180px`, `grid-auto-rows: 1fr`, `overflow: hidden` +
+     `truncate` on internal text. Agent manages ratio based on content +
+     responsiveness (no strict Flutter ratio).
+  4. NR label at `px-3 pt-3 pb-1`, text-sm font-semibold, `#424242`.
+  5. `<DottedDivider>` immediately above `<AddExtraTableButton>`.
+  6. Comment icon (`MessageSquare`, 12px, `#6B7280`) on the right of the
+     table-number row in Reserved/Occupied cards iff
+     `table.comments?.trim()` is truthy.
+  7. Category panel converted from `sticky top-[60px] z-40` to
+     normal-flow at `<HomePage>` root — pushes content instead of
+     overlaying.
+  8. Bulk category mutation uses TanStack `onMutate` for atomic
+     optimistic update via `useAppStore.applyBulkCategories()` +
+     `restoreCategoriesSnapshot()` rollback. `useSelectionStore.clear()`
+     fires in `onMutate` so the panel auto-hides instantly.
+  9. **OccupiedForm pre-existing bug**: Reserve-from-Occupied and
+     Reassign now pass `includeComments: true` to `buildPayload`.
+     Without this fix the comment field rendered but its value was
+     never sent.
+- **Risk register link**: N/A (parity-polish + minor UX bug).

@@ -36,27 +36,18 @@ export default function TableDialog({ table, open, onClose }) {
         data-testid={`table-dialog-${table.code}`}
         className="max-w-[440px] p-0 gap-0 [&>button]:hidden"
       >
-        {/* Header */}
+        {/* Header — only the table code */}
         <div
           className="flex items-center justify-between px-5 py-4 border-b"
           style={{ borderColor: "#E5E7EB" }}
         >
-          <div className="flex flex-col">
-            <span
-              data-testid="dialog-room-label"
-              className="text-xs uppercase tracking-wide"
-              style={{ color: "#6B7280" }}
-            >
-              Room Number
-            </span>
-            <span
-              data-testid="dialog-room-code"
-              className="text-lg font-bold"
-              style={{ color: "#1A1A1A" }}
-            >
-              {table.code}
-            </span>
-          </div>
+          <span
+            data-testid="dialog-room-code"
+            className="text-lg font-bold"
+            style={{ color: "#1A1A1A" }}
+          >
+            {table.code}
+          </span>
           <button
             data-testid="dialog-close-btn"
             onClick={onClose}

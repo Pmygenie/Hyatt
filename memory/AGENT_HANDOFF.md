@@ -22,13 +22,15 @@
 | 2026-05-29 | D | Provider layer, service layer, router layer (14 endpoints) |
 | 2026-05-29 | D' | Admin CRUD (create/update/delete) + CSV/XLSX bulk import (4 new endpoints) |
 | 2026-05-29 | E | Frontend foundation: read-only grid, 3 card types, category colors, responsive |
-| 2026-05-29 | F | **Reservation & seating UI: 3 dialog variants + dynamic table dialog + category multi-select + lifecycle controls + optimistic mutations** |
+| 2026-05-29 | F | Reservation & seating UI: 3 dialog variants + dynamic table dialog + category multi-select + lifecycle controls + optimistic mutations |
+| 2026-05-29 | F+ | **CR-0011 UI/UX polish: 8 issues fixed (panel position, optimistic categories, dialog header, location row, card uniform layout, NR label, dividers, comment icon) + pre-existing Reserve/Reassign comment bug** |
 
 ---
 
 ## Active Task
 
-None. Phase F is complete. Phase G (Timers & State Sync) is next.
+None. CR-0011 closed 2026-05-29. **Phase G (CR-0010) is unblocked** and
+awaiting Stage 3 owner approval gate.
 
 ---
 

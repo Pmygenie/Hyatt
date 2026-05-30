@@ -29,7 +29,7 @@ export default function OccupiedForm({ table, onClose }) {
   const submitting = reserve.isPending || reassign.isPending || clear.isPending;
 
   const handleReserve = () => {
-    const payload = buildPayload(values);
+    const payload = buildPayload(values, { includeComments: true });
     reserve.mutate(
       { code: table.code, payload, version: table.version },
       { onSuccess: onClose },
@@ -37,7 +37,7 @@ export default function OccupiedForm({ table, onClose }) {
   };
 
   const handleReassign = () => {
-    const payload = buildPayload(values);
+    const payload = buildPayload(values, { includeComments: true });
     reassign.mutate(
       { code: table.code, payload, version: table.version },
       { onSuccess: onClose },
