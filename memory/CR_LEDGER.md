@@ -260,6 +260,23 @@
 | Owner comments | Surfaced immediately after CR-0010 closure. Customer in IST observed `330 Min 17s` on a just-reserved card — exact IST offset. Two stacked bugs: (a) backend pre-formatted `reservation_time` as `"H:MM AM"` using server UTC clock; (b) datetime fields serialised as naïve ISO (no `+00:00`/`Z`), causing JS to parse as local time. Phase G's tick + 10s polling made the latent bug visible — implementation was correct, but the data contract on timestamps silently violated C-15. |
 | Approval comments | Verbatim: "1.Default: customer (owner) + E1 agent (implementer)  2.yes  3.approved" |
 
+### CR-0013a — Phase G hotfix cosmetic patch: floor card timers at zero
+
+| Field | Value |
+|---|---|
+| Type | bug / cosmetic patch (sub-CR of CR-0013) |
+| Owner | customer (owner) + E1 agent (implementer) |
+| Raised | 2026-05-30 |
+| Approved | 2026-05-30 by customer ("For now, simply prevent negative timer values from being displayed") |
+| Closed | 2026-05-30 |
+| Status | CLOSED |
+| Discovery doc | inline in chat (clock-skew diagnosis: container `14:56:58 IST` vs device `14:52:xx IST`, plus full clock-track diagram + report-impact analysis) |
+| Plan doc | inline in chat (2-line `Math.max(0, ...)` floor in `time.js`) |
+| CHANGELOG entries | Δ-12a |
+| CONSTRAINTS introduced | none (cosmetic floor; not a contract change) |
+| Owner comments | Surfaced minutes after CR-0013 shipped — once the TZ inflation was removed, residual server↔client clock skew became visible as `-2s` / `-1 Min` on freshly-reserved cards. Confirmed via direct measurement: container wall-clock was a few seconds ahead of the customer's device wall-clock. Server-side `waiting_sessions.seconds` is computed from two same-machine timestamps and is therefore clock-skew immune — Phase I reports will read accurate data regardless of this UI floor. Proper fix (`useServerClockSkew` hook) tracked as a deferred follow-up for Phase H or CR-0014. |
+| Approval comments | Verbatim: "yes" (acknowledging the floor-at-zero approach + report-impact summary). |
+
 ---
 
 ## Resolved register (closed CRs)

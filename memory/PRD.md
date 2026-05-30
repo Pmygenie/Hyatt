@@ -117,7 +117,7 @@
 
 ### P1 — After grid parity
 - [x] Phase F — Reservation & seating workflow UI
-- [x] Phase G — Timers & state sync (CR-0010 closed 2026-05-30; CR-0013 UTC-offset hotfix closed same day)
+- [x] Phase G — Timers & state sync (CR-0010 closed 2026-05-30; CR-0013 UTC-offset hotfix + CR-0013a cosmetic floor closed same day)
 - [ ] Phase H — Search, filtering, categories
 
 ### P2 — Productionisation

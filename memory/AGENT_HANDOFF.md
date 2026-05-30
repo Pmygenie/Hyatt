@@ -94,6 +94,7 @@ Validation) per the roadmap.
 | 2026-05-29 | F+ | CR-0012 card-layout & typography polish: replaced aspect-ratio sizing with `grid-auto-rows minmax(135px, auto)`; unified 11px text scale across all card elements; tightened NR label + divider margins; action bar height-locked; verified at 768/1280/1920 viewports |
 | 2026-05-30 | G | CR-0010 closed: global 1s tick + 10s mutation-aware polling + pause-on-hidden tab + cards re-render via tick selector. 7-stage governance flow completed end-to-end. |
 | 2026-05-30 | G+ | CR-0013 hotfix closed: surfaced via customer IST screenshot ("330 Min 17s" on a just-reserved card). Two stacked bugs identified — pre-formatted `reservation_time` and naïve datetime serialisation. Pydantic field_validator coerces Mongo's naïve datetimes to UTC; `_format_clock_time` removed; client `time.js` adds defensive `Z`-append guard and new `formatReservationTime` helper. Verified via live API + UI screenshot (R#001 shows `13s` not `330 Min`). |
+| 2026-05-30 | G+ | CR-0013a cosmetic patch closed: post-CR-0013, server↔client clock skew became visible as `-2s` / `-1 Min` on fresh cards. Floor-at-zero applied to `formatElapsedMin` and `formatWaiting` in `time.js`. Reports unaffected — `waiting_sessions.seconds` is server-computed from same-machine timestamps. Proper fix (`useServerClockSkew`) deferred. |
 
 ---
 
@@ -194,6 +195,18 @@ open Phase H (CR-0013) per the roadmap.
   - `tests/e2e/phase_g_two_tab.spec.ts`
 - Add frontend unit tests for `useTimerTick`, `useTables`,
   `useTableMutations` per Phase G plan §7.3.
+
+### Deferred follow-ups (not blocking — promote to a CR when scoped)
+- **Server clock-skew compensation** (`useServerClockSkew` hook).
+  CR-0013a applied a cosmetic floor at zero; proper fix is to fetch
+  a server `now` on app bootstrap (e.g. from `/api/healthz` Date
+  header or a small `/api/now` endpoint), compute the offset once,
+  and subtract it from `Date.now()` in `time.js`. ~10 LOC + 1
+  Playwright scenario. Generalises to any future "future-dated"
+  timestamp display.
+- **`.env.example` committed to repo** (closes latent U-05). Currently
+  any rollback / re-clone requires manually recreating `backend/.env`
+  and `frontend/.env`.
 
 ---
 
