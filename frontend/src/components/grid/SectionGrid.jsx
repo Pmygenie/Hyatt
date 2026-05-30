@@ -6,28 +6,20 @@ export default function SectionGrid({ tables }) {
 
   if (!tables || tables.length === 0) return null;
 
-  // Per CR-0011 Q-A: cards have bounded heights + uniform row sizing so
-  // content never overflows and every row in a section is the same height.
+  // CR-0012 — sizing rule: rows share a uniform height per CSS Grid
+  // auto-rows rule. Floor at 135px so action bar never clips; max is
+  // open so very wide cells aren't capped (no aspect-ratio fight).
   return (
     <div
       data-testid="section-grid"
       className="grid gap-2"
       style={{
         gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
-        gridAutoRows: "1fr",
+        gridAutoRows: "minmax(135px, auto)",
       }}
     >
       {tables.map((table) => (
-        <div
-          key={table.code}
-          style={{
-            aspectRatio: "4 / 5",
-            minHeight: 130,
-            maxHeight: 180,
-          }}
-        >
-          <TableCard table={table} />
-        </div>
+        <TableCard key={table.code} table={table} />
       ))}
     </div>
   );

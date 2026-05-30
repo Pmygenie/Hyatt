@@ -1,6 +1,10 @@
 import { Users, MessageSquare } from "lucide-react";
 import { formatWaiting } from "@/utils/time";
 
+/**
+ * CR-0012 — unified 11px typography scale; action bar fixed height;
+ * time string always visible above the bar.
+ */
 export default function ReservedCard({ table }) {
   const guestCount = (table.adult || 0) + (table.children || 0);
   const waitingDisplay = formatWaiting(table.waiting_start_time);
@@ -15,31 +19,31 @@ export default function ReservedCard({ table }) {
   return (
     <div
       data-testid={`reserved-card-${table.code}`}
-      className="flex flex-col h-full px-3 py-2 overflow-hidden"
+      className="flex flex-col h-full px-2.5 py-1.5 overflow-hidden"
     >
-      {/* Row 1: people count + reservation time */}
+      {/* Row 1: people count + reservation time — uniform 11px */}
       <div className="flex items-start justify-between min-w-0">
         <div className="flex items-center gap-1 min-w-0">
-          <Users size={14} style={{ color: "#424242" }} />
+          <Users size={11} style={{ color: "#424242" }} />
           <span
-            className="text-sm font-bold truncate"
+            className="text-[11px] font-semibold truncate leading-none"
             style={{ color: "#424242" }}
           >
             {guestCount}
           </span>
         </div>
         <span
-          className="text-[10px] truncate ml-1"
+          className="text-[11px] truncate ml-1 leading-none"
           style={{ color: "#424242" }}
         >
           {table.reservation_time || ""}
         </span>
       </div>
 
-      {/* Row 2: table_number (left) + comment icon (right) — CR-0011 Q-B */}
-      <div className="flex items-center justify-between min-w-0 mt-0.5 min-h-[14px]">
+      {/* Row 2: table_number + comment icon */}
+      <div className="flex items-center justify-between min-w-0 mt-1 min-h-[12px]">
         <span
-          className="text-[10px] truncate"
+          className="text-[11px] truncate leading-none"
           style={{ color: "#424242" }}
         >
           {table.table_number || ""}
@@ -47,17 +51,17 @@ export default function ReservedCard({ table }) {
         {hasComment && (
           <MessageSquare
             data-testid={`comment-icon-${table.code}`}
-            size={12}
+            size={11}
             style={{ color: "#6B7280" }}
           />
         )}
       </div>
 
-      {/* Location (compact) */}
+      {/* Location */}
       {locationLabel && (
-        <div className="text-center mt-0.5">
+        <div className="text-center mt-1">
           <span
-            className="text-[10px] font-medium"
+            className="text-[11px] font-medium leading-none"
             style={{ color: "#424242" }}
           >
             {locationLabel}
@@ -65,15 +69,15 @@ export default function ReservedCard({ table }) {
         </div>
       )}
 
-      {/* Code badge — centered */}
+      {/* Code badge — centered, 11px per Q-A */}
       <div className="flex items-center justify-center my-auto min-h-0">
         <div
           data-testid={`code-badge-${table.code}`}
-          className="px-3 py-1 rounded-full max-w-full"
+          className="px-2.5 py-0.5 rounded-full max-w-full"
           style={{ backgroundColor: "#D0D0D0" }}
         >
           <span
-            className="text-xs font-bold truncate block"
+            className="text-[11px] font-bold truncate block leading-tight"
             style={{ color: "#424242" }}
           >
             {table.code}
@@ -81,25 +85,25 @@ export default function ReservedCard({ table }) {
         </div>
       </div>
 
-      {/* Waiting time string */}
-      {waitingDisplay && (
-        <div className="text-center mt-0.5 truncate">
-          <span
-            className="text-[10px] font-medium"
-            style={{ color: "#424242" }}
-          >
-            {waitingDisplay}
-          </span>
-        </div>
-      )}
+      {/* Waiting time string — always shown per Q-B */}
+      <div className="text-center mt-1 truncate">
+        <span
+          className="text-[11px] font-medium leading-none"
+          style={{ color: "#424242" }}
+        >
+          {waitingDisplay || ""}
+        </span>
+      </div>
 
-      {/* Waiting bar pinned to bottom */}
+      {/* Waiting bar — fixed height; never shrinks */}
       <div
         data-testid={`waiting-bar-${table.code}`}
-        className="mt-auto flex items-center justify-center rounded-lg py-1"
+        className="mt-1 flex items-center justify-center rounded-md py-1 shrink-0"
         style={{ backgroundColor: "#000000" }}
       >
-        <span className="text-xs font-bold text-white">Waiting</span>
+        <span className="text-[11px] font-bold text-white leading-none">
+          Waiting
+        </span>
       </div>
     </div>
   );

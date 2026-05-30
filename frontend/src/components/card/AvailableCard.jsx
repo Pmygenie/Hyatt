@@ -8,10 +8,10 @@ export default function AvailableCard({ table }) {
     >
       <div
         data-testid={`code-badge-${table.code}`}
-        className="px-4 py-1.5 rounded-full"
+        className="px-2.5 py-0.5 rounded-full max-w-full"
         style={{ backgroundColor: "#D0D0D0" }}
       >
-        <span className="text-sm font-bold" style={{ color: "#424242" }}>
+        <span className="text-[11px] font-bold truncate block leading-tight" style={{ color: "#424242" }}>
           {table.code}
         </span>
       </div>

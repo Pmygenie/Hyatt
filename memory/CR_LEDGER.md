@@ -226,6 +226,23 @@
 | Owner comments | First CR to use the new full 7-stage process end-to-end. 7 implementation slices delivered, 1 pre-existing Phase F bug surfaced and fixed (OccupiedForm not sending comments on Reserve/Reassign). |
 | Approval comments | "1. customer (owner) and agent (implementor) / 2. yes / 3. Approved" — customer 2026-05-29. Q-A through Q-E answered same day with explicit visual confirmation via attached image (comment icon position). |
 
+### CR-0012 — Phase F card-layout & typography polish (4 + 2 issues from customer screenshots)
+
+| Field | Value |
+|---|---|
+| Type | bug / parity-fix |
+| Owner | customer (owner) + E1 agent (implementer) |
+| Raised | 2026-05-29 |
+| Approved | 2026-05-29 by customer (Q-A 11px / Q-B always shown / Q-C 135px / Q-D 768-1280-1920) |
+| Closed | 2026-05-29 |
+| Status | CLOSED |
+| Discovery doc | inline in chat (per-issue root cause + Q-A through Q-D lock) |
+| Plan doc | `/app/docs/plans/cr_0012_plan.md` |
+| CHANGELOG entries | Δ-10 |
+| CONSTRAINTS introduced | (CR-0012 amends Δ-09 #3 card sizing; introduces unified 11px typography scale) |
+| Owner comments | Fixed 4 explicit issues (overflow, inconsistent gap, oversized people icon, NR label gap) + 2 latent issues spotted in same screenshots (action bar clip, time-string bleed-through). Replaced rigid `aspect-ratio + max-height` model with content-driven `grid-auto-rows: minmax(135px, auto)`. |
+| Approval comments | "Q-A 11px / Q-B Always shown / Q-C 135px / Q-D 768-1280-1920. 1. Default owner. 2. yes. 3. already given. 4. Approved" — customer 2026-05-29. |
+
 ---
 
 ## Resolved register (closed CRs)

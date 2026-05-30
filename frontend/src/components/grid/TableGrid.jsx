@@ -50,7 +50,7 @@ export default function TableGrid() {
           <div data-testid="nr-section">
             <div
               data-testid="nr-label"
-              className="px-3 pt-3 pb-1 text-sm font-semibold"
+              className="px-3 pt-0.5 pb-1 text-sm font-semibold"
               style={{ color: "#424242" }}
             >
               NR

@@ -196,3 +196,36 @@ traceability but not counted as Δ.
      Without this fix the comment field rendered but its value was
      never sent.
 - **Risk register link**: N/A (parity-polish + minor UX bug).
+
+### Δ-10 — Card layout & typography unification (CR-0012)
+
+- **Reason / customer approval**: Customer flagged 4 visual gaps via
+  screenshots after Δ-09 shipped (overflow at narrow viewports,
+  inconsistent vertical gap across viewports, oversized people-icon row,
+  too-large gap between divider and NR label) plus 2 latent issues
+  surfaced in the same screenshots (action-bar clipping, time-string
+  bleed-through). Approved 2026-05-29.
+- **Migration behaviour** — locked design decisions:
+  1. **Card sizing**: dropped `aspect-ratio: 4/5`, `min-height: 130px`,
+     `max-height: 180px` from the wrapper. Replaced with
+     `grid-auto-rows: minmax(135px, auto)` on `<SectionGrid>`. Cards
+     size to content with a sensible floor; every row in a section is
+     uniform per CSS Grid auto-row rule. No more aspect-ratio/max-height
+     fight, no more content clipping.
+  2. **Typography unified to 11px scale**:
+     - People icon: 14px → **11px**
+     - Guest count: text-sm (14px) → **text-[11px] font-semibold**
+     - Time, table_number, location, code badge, action bar: all **text-[11px]**
+     - Comment icon: 12px → **11px**
+     - All elements use `leading-none` / `leading-tight` for compact rows.
+  3. **Action bar height-lock**: `Waiting` / `Clear` bar uses
+     `shrink-0` + `py-1` so the bar always keeps its full height.
+     Content above shrinks before the bar does.
+  4. **Time string always shown** (per Q-B) above the action bar with
+     `truncate` to clip on extreme overflow rather than push the bar.
+  5. **NR label gap**: `pt-3` → `pt-0.5` (kept `pb-1`). `<DottedDivider>`
+     margin: `my-4` → `my-2`.
+- **Risk register link**: N/A (parity-polish).
+- **Constraints touched**: Amends Δ-09 #3 (card sizing rule). Effectively
+  supersedes the aspect-ratio approach without bumping the C-10 chrome
+  lock (chrome colours still locked).
