@@ -280,6 +280,54 @@ team noticing. **High** = silent data corruption or contract break.
 | Statement | The backend does NOT format timestamps for display. `reservation_time`, `occupied_time`, `waiting_start_time` are emitted as ISO instants. Display formatting (`"2:17 PM"`, `"13s"`, `"330 Min"`) is the **client's** responsibility, so it always reflects the viewer's locale + timezone. The `_format_clock_time()` helper is permanently removed from `services/tables_service.py`. |
 | Why it matters | Pre-formatted server strings (a) embed the server's wall-clock TZ into the wire format, breaking multi-TZ deployments; (b) cost a wire-level renegotiation whenever locale rules change; (c) made bug CR-0013 #1 invisible until a viewer in a non-UTC TZ tried the app. |
 
+### C-21 — Search matches table `code` only (Flutter parity)
+
+| Field | Value |
+|---|---|
+| Category | contract |
+| Phase added | H |
+| Source | CHANGELOG Δ-13 |
+| Severity | medium |
+| Test? | Playwright (`phase_h_filtering.spec.ts` scenarios 2 + 3) |
+| Statement | The search predicate in `useFilteredTables` operates over table `code` (or `id`) only. It MUST NOT consult `table_number` or `comments`, despite the historical README suggesting otherwise. Match logic: `formatRoomId(code).includes(formatRoomId(query))` OR `code.toLowerCase().includes(query.toLowerCase())`. Source: doc 06 §3.3. |
+| Why it matters | Preserves exact Flutter behaviour for the migration. Extending search to other fields is a separate Δ in a later phase, not a quiet drift. |
+
+### C-22 — `selectedMode` and `searchQuery` are client-only state
+
+| Field | Value |
+|---|---|
+| Category | architectural |
+| Phase added | H |
+| Source | CHANGELOG Δ-13 |
+| Severity | low |
+| Test? | manual (reload-clears check) |
+| Statement | `useAppStore.selectedMode` and `useAppStore.searchQuery` are Zustand-only fields, never round-tripped to the backend, never persisted across reloads. Default to `null` and `''` respectively on every mount. Only `app_state.active_category_filters` is server-persisted (already since Phase D). |
+| Why it matters | Mirrors Flutter `selectedMode` semantics (doc 06 §2.5). Avoids unnecessary backend writes for transient UI state. |
+
+### C-23 — `Waiting` mode sort uses raw `waiting_start_time` ASC
+
+| Field | Value |
+|---|---|
+| Category | architectural |
+| Phase added | H |
+| Source | CHANGELOG Δ-13 |
+| Severity | medium |
+| Test? | Playwright (`phase_h_filtering.spec.ts` scenario 4) |
+| Statement | The sort comparator for `Waiting` mode in `useFilteredTables` MUST use the raw `waiting_start_time` field, sorted ASCENDING (oldest first → longest waiting → leftmost). It MUST NOT compute `Date.now() - waiting_start_time` because that mixes client + server clocks (see CR-0013a). |
+| Why it matters | Skew-immune. Avoids resurrecting the CR-0013a bug shape in sort ordering. Same display result as elapsed-seconds DESC, but pure server-clock math. |
+
+### C-24 — "All" mode sort: (statusPriority, extractNumber) within each section
+
+| Field | Value |
+|---|---|
+| Category | contract |
+| Phase added | H |
+| Source | CHANGELOG Δ-13 (Stage 3 Q2.5 Option A) |
+| Severity | medium |
+| Test? | Playwright (`phase_h_filtering.spec.ts` scenarios 1 + 7) |
+| Statement | When `selectedMode === null`, within each section the visual order is sorted by tuple `(statusPriority, extractNumber(code))` where status priority is `available=0 < reserved=1 < occupied=2`. Section assignment itself is by id-range (unchanged from Phase E). |
+| Why it matters | Flutter parity (doc 06 §5.3). A card flipping status will visually shift WITHIN its section: e.g. R#005 reserved jumps to the reserved cluster of Section 0. Picked over "stable positions" via owner decision (Stage 3 Q2.5 Option A). |
+
 ---
 
 ## Superseded / historical

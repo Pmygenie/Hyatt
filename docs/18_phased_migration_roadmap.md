@@ -271,7 +271,45 @@ CONSTRAINTS.
 
 ---
 
-## Phase H — Search, Filtering & Categories
+## Phase H — Search, Filtering & Categories  ✅ COMPLETE (CR-0014, 2026-05-30)
+
+**Goal:** all three filter dimensions and the bulk-categories endpoint work
+exactly per §06.
+
+**Status**: CLOSED. 7-stage governance flow walked through (Stage 2
+discovery + Stage 4 plan locked, Stage 3 approval captured verbatim
+in CR-0014). Δ-13 in CHANGELOG. C-21..C-24 added to CONSTRAINTS.
+U-02 + U-H-01..04 resolved.
+
+**Deliverables shipped** (per `/app/docs/plans/phase_h_plan.md`):
+- ✅ `<ModeTabs>` (All / Not Arrived / Waiting / Seated)
+- ✅ `<SearchField>` (desktop inline + mobile expanding icon)
+- ✅ `<CategoryFilterChips>` (gated on `breakfast_started`)
+- ✅ `useFilteredTables()` memoised selector applying all 3 filters +
+  per-mode sort + section bucketing
+- ✅ `formatRoomId` + `extractNumber` utils (Flutter parity)
+- ✅ Responsive AppBar: 1 row ≥xl, 2 rows ≥md, 3 rows <md;
+  Reset + Report top-right on every viewport
+- ✅ `Waiting` mode horizontal-scroll layout (no sections, no NR header)
+- ✅ "+ Add Extra Table" + NR-label visibility gated on
+  `selectedMode === null`
+- ✅ `useToggleCategoryFilter` mutation hook (PATCH /app/state)
+- ✅ Playwright suite authored: `tests/e2e/phase_h_filtering.spec.ts`
+  (9 scenarios; execution deferred to Phase J)
+
+**Validation (Stage 6 QA)**
+- ✅ ESLint clean (full `/app/frontend/src` sweep)
+- ✅ Live screenshot @ 1920px confirms inline AppBar layout, all controls
+  visible, C-24 within-section sort working (R#004 avail → R#001 reserved
+  → R#002 occupied within Section 0)
+- ✅ CR-0013 + CR-0013a regressions absent (timers show sensible values)
+
+**Exit gate**
+- ✅ Hostess can replicate any filter view from the Flutter app.
+
+---
+
+## Phase I — Search, Filtering & Categories
 
 **Goal:** all three filter dimensions and the bulk-categories endpoint work
 exactly per §06.

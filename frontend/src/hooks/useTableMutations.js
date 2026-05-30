@@ -16,6 +16,7 @@ import {
   clearTable,
   closeTable,
   createDynamicTable,
+  patchAppState,
   reassignTable,
   reserveFromOccupied,
   reserveTable,
@@ -175,3 +176,38 @@ export function useResetApp() {
     onError: (e) => handleError(e, qc),
   });
 }
+
+/**
+ * Phase H (Δ-13) — toggle a single category in/out of
+ * `active_category_filters` on app_state.
+ *
+ * Optimistic: updates `useAppStore.appState.active_category_filters`
+ * immediately, then PATCHes `/app/state` with the resulting full array.
+ * On error, snapshots are rolled back via the standard error handler.
+ *
+ * Payload: `{ category: 'vip'|'email'|'complain', active: boolean }`.
+ *   - active = true  → add to filter set
+ *   - active = false → remove from filter set
+ */
+export function useToggleCategoryFilter() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ category, active }) => {
+      const current =
+        useAppStore.getState().appState?.active_category_filters || [];
+      const next = active
+        ? current.includes(category)
+          ? current
+          : [...current, category]
+        : current.filter((c) => c !== category);
+      return await patchAppState({ active_category_filters: next });
+    },
+    onSuccess: (data) => {
+      // Server is source of truth — replace local copy with server response.
+      if (data) useAppStore.getState().setAppState(data);
+      qc.invalidateQueries({ queryKey: ["app_state"] });
+    },
+    onError: (e) => handleError(e, qc),
+  });
+}
+

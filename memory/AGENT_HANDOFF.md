@@ -10,10 +10,17 @@
 The codebase is stable, Phases A–G are all complete. The next phase
 on the roadmap is Phase H (Search, Filtering, Categories).**
 
-### Single pending item: Phase H — open a new CR (CR-0014)
+### Single pending item: Phase I — open a new CR (CR-0015)
 
-> Note: **CR-0013 is taken** by the Phase G UTC-offset hotfix
-> (closed 2026-05-30). Phase H opens at **CR-0014**.
+> Note: CRs **CR-0013** (Phase G UTC-offset hotfix, closed) and
+> **CR-0014** (Phase H Search/Filter/Categories, closed) are taken.
+> Phase I opens at **CR-0015**.
+
+| What | Where |
+|---|---|
+| Roadmap entry | `/app/docs/18_phased_migration_roadmap.md` §"Phase I" |
+| Spec | `/app/docs/08_reporting_export.md` |
+| Phase H audit trail (read for governance pattern) | `CR_LEDGER.md` CR-0014, `discovery/phase_h_discovery.md`, `plans/phase_h_plan.md`, CHANGELOG Δ-13 |
 
 | What | Where |
 |---|---|
@@ -95,6 +102,7 @@ Validation) per the roadmap.
 | 2026-05-30 | G | CR-0010 closed: global 1s tick + 10s mutation-aware polling + pause-on-hidden tab + cards re-render via tick selector. 7-stage governance flow completed end-to-end. |
 | 2026-05-30 | G+ | CR-0013 hotfix closed: surfaced via customer IST screenshot ("330 Min 17s" on a just-reserved card). Two stacked bugs identified — pre-formatted `reservation_time` and naïve datetime serialisation. Pydantic field_validator coerces Mongo's naïve datetimes to UTC; `_format_clock_time` removed; client `time.js` adds defensive `Z`-append guard and new `formatReservationTime` helper. Verified via live API + UI screenshot (R#001 shows `13s` not `330 Min`). |
 | 2026-05-30 | G+ | CR-0013a cosmetic patch closed: post-CR-0013, server↔client clock skew became visible as `-2s` / `-1 Min` on fresh cards. Floor-at-zero applied to `formatElapsedMin` and `formatWaiting` in `time.js`. Reports unaffected — `waiting_sessions.seconds` is server-computed from same-machine timestamps. Proper fix (`useServerClockSkew`) deferred. |
+| 2026-05-30 | H | CR-0014 closed: Phase H — search/filtering/categories. New `useFilteredTables` selector + 3 AppBar controls (ModeTabs / SearchField / CategoryFilterChips). Responsive 1/2/3-row AppBar layout. `Waiting` mode horizontal-scroll layout. Within-section sort by `(statusPriority, extractNumber)` per Option A approval (C-24). Backend untouched. Playwright suite authored (`phase_h_filtering.spec.ts`, 9 scenarios) — execution deferred to Phase J. |
 
 ---
 

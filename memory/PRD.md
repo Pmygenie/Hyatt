@@ -118,7 +118,8 @@
 ### P1 — After grid parity
 - [x] Phase F — Reservation & seating workflow UI
 - [x] Phase G — Timers & state sync (CR-0010 closed 2026-05-30; CR-0013 UTC-offset hotfix + CR-0013a cosmetic floor closed same day)
-- [ ] Phase H — Search, filtering, categories
+- [x] Phase H — Search, filtering, categories (CR-0014 closed 2026-05-30)
+- [ ] Phase I — Reports & export
 
 ### P2 — Productionisation
 - [ ] Phase I — Reports & export
@@ -134,14 +135,17 @@
 
 ## 7. Next Tasks (Priority Order)
 
-1. **Phase H** — Search, filtering, categories (mode tabs + search field
-   + filter chips). Visibility branches in `AddExtraTableButton` are
-   already prepared for filter state. Open a new CR (**CR-0014** — CR-0013
-   is taken by the Phase G UTC-offset hotfix) and walk the 7-stage flow.
-2. **Phase I** — Reports & export.
-3. **Phase J** — Testing & validation (run the Phase G Playwright suite
-   authored in `tests/e2e/phase_g_*.spec.ts` as part of the consolidated
-   E2E suite).
+1. **Phase I — Reports & Export.** Open CR-0015. Spec at
+   `/app/docs/08_reporting_export.md`. Endpoints `/api/reports/...`
+   need to be added; frontend `<ReportPage>` with 2 tabs
+   (Current Date / Day-Wise) + export buttons (xlsx/csv/pdf).
+2. **Phase J — Testing & validation.** Execute the Playwright suites
+   authored across phases G + H (`tests/e2e/phase_g_*.spec.ts`,
+   `tests/e2e/phase_h_filtering.spec.ts`).
+3. Deferred backlog (promote when scoped):
+   - Server clock-skew compensation (`useServerClockSkew` hook) —
+     proper fix for the symptom CR-0013a floors over.
+   - `.env.example` committed (closes latent U-05).
 NT_HANDOFF.md` §"Phase G — Awaiting Approval",
    capture approval verbatim into `CR_LEDGER.md`, then execute the 5 plan
    slices.

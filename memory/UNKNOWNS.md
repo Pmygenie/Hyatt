@@ -46,8 +46,10 @@
 | Raised | 2026-05-29 |
 | Phase | F |
 | Origin | phase-kickoff (Phase F dialog spec) |
-| Status | DEFERRED |
-| Notes | Customer spec says button is hidden when status/category/search filters are active. Phase H introduces those filters. Today the button only checks `breakfast_started`. Resolve at Phase H kickoff: either keep the deferred-branches pattern or move visibility logic behind a `useFilters()` hook. |
+| Status | RESOLVED |
+| Resolved | 2026-05-30 |
+| Closed by | CHANGELOG Δ-13 (CR-0014) |
+| Notes | **Decision**: `+ Add Extra Table` is visible iff `breakfast_started === true && selectedMode === null`. Hidden whenever a status mode tab is active (Not Arrived / Waiting / Seated). Doc 06 §6. Implemented in `TableGrid.jsx` Slice 5 of Phase H. |
 
 ### U-03 — Two-tab / two-device behaviour during Phase G polling is undefined for stale optimistic state
 

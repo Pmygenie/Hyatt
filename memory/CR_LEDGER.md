@@ -277,6 +277,23 @@
 | Owner comments | Surfaced minutes after CR-0013 shipped — once the TZ inflation was removed, residual server↔client clock skew became visible as `-2s` / `-1 Min` on freshly-reserved cards. Confirmed via direct measurement: container wall-clock was a few seconds ahead of the customer's device wall-clock. Server-side `waiting_sessions.seconds` is computed from two same-machine timestamps and is therefore clock-skew immune — Phase I reports will read accurate data regardless of this UI floor. Proper fix (`useServerClockSkew` hook) tracked as a deferred follow-up for Phase H or CR-0014. |
 | Approval comments | Verbatim: "yes" (acknowledging the floor-at-zero approach + report-impact summary). |
 
+### CR-0014 — Phase H: Search, Filtering & Categories
+
+| Field | Value |
+|---|---|
+| Type | phase |
+| Owner | customer (owner) + E1 agent (implementer) |
+| Raised | 2026-05-30 |
+| Approved | 2026-05-30 by customer ("1. customer (owner) + E1 agent (implementer) / 2.5 option a (Flutter parity, re-sort by status) / 3. approved") |
+| Closed | 2026-05-30 |
+| Status | CLOSED |
+| Discovery doc | `/app/docs/discovery/phase_h_discovery.md` (LOCKED) |
+| Plan doc | `/app/docs/plans/phase_h_plan.md` (LOCKED) |
+| CHANGELOG entries | Δ-13 |
+| CONSTRAINTS introduced | C-21, C-22, C-23, C-24 |
+| Owner comments | Phase H delivers 3 client-side filter dimensions (status mode tabs, id-substring search, category chips) + mode-specific layouts (special horizontal scroll for `Waiting` mode). Backend `POST /api/tables/categories/bulk` already existed from Phase F; Phase H is purely frontend. Customer approved Option A (Flutter parity — within-section re-sort by status priority) over Option B (stable positions). Responsive AppBar locked: 1 row desktop, 2 rows tablet, 3 rows mobile, with Reset + Report icon staying top-right on every viewport. |
+| Approval comments | Verbatim: "1.customer (owner) + E1 agent (implementer)  2.5 option a (Flutter parity, re-sort by status)  3.approved" |
+
 ---
 
 ## Resolved register (closed CRs)

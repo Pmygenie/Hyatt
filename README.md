@@ -28,42 +28,39 @@ full-stack web application.
 | D' | Bulk Table Management | ✅ COMPLETE |
 | E | Frontend Foundation | ✅ COMPLETE |
 | F | Reservation & Seating Workflow (UI) | ✅ COMPLETE (+ CR-0011 + CR-0012 polish) |
-| **G** | **Timers & State Sync** | ✅ **COMPLETE (CR-0010, 2026-05-30)** |
-| H | Search, Filtering, Categories | NOT STARTED |
-| I-K | (see roadmap) | NOT STARTED |
+| G | Timers & State Sync | ✅ COMPLETE (CR-0010 + CR-0013 + CR-0013a, 2026-05-30) |
+| **H** | **Search, Filtering, Categories** | ✅ **COMPLETE (CR-0014, 2026-05-30)** |
+| I | Reports & Export | NOT STARTED |
+| J-K | (see roadmap) | NOT STARTED |
 
-**Current state**: Phases A–G complete + CR-0013 hotfix shipped. Phase F polished via CR-0011
-(8 issues) and CR-0012 (4 issues + 2 latent), verified at 768/1280/1920
-viewports. Phase G (CR-0010) closed 2026-05-30: client-side 1s tick
-+ 10s mutation-aware REST polling. CR-0013 hotfix (same day) closed
-a latent UTC-offset bug surfaced by Phase G's live ticker — server
-now emits tz-aware ISO timestamps (C-19), client formats display
-strings locally (C-20). Hostess can run a full breakfast service
-end-to-end with live, correctly-localised waiting/elapsed timers.
-**Next phase: Phase H — Search, Filtering, Categories.**
+**Current state**: Phases A–H complete. Hostess can run the full
+breakfast service end-to-end with live timers, two-tab sync, search,
+status mode tabs, and category filtering. **Next phase: Phase I —
+Reports & Export.**
 
 ---
 
 ## ⚡ Next agent — read this first
 
-Phase G (CR-0010) is **CLOSED** as of 2026-05-30. The next change
-request waiting for action is **Phase H (Search, Filtering, Categories)**.
-Phase H has not yet been opened as a CR; the next agent should:
+Phases A–H are **CLOSED**. The next change request waiting for action
+is **Phase I (Reports & Export)**. Phase I has not yet been opened as
+a CR; the next agent should:
 
-1. Read `/app/memory/PRD.md` §6 P1 backlog for Phase H scope.
-2. Read `/app/docs/06_search_filter_category_spec.md` (if present) or
-   equivalent product spec.
-3. Open a new CR row (`CR-0013`) in `/app/memory/CR_LEDGER.md` with
+1. Read `/app/memory/PRD.md` §6 P1 backlog for Phase I scope.
+2. Read `/app/docs/08_reporting_export.md` (the parity spec) +
+   `/app/docs/18_phased_migration_roadmap.md` §"Phase I".
+3. Open a new CR row (`CR-0015`) in `/app/memory/CR_LEDGER.md` with
    Stage 1 intake; produce a Stage 2 discovery doc at
-   `/app/docs/discovery/phase_h_discovery.md`.
-4. Follow the 7-stage CR flow — same governance that Phase G ran through.
+   `/app/docs/discovery/phase_i_discovery.md`.
+4. Follow the 7-stage CR flow — same governance pattern that Phases
+   G and H ran through.
 
-For Phase G's audit trail, see:
-- `/app/memory/CR_LEDGER.md` row **CR-0010** (CLOSED)
-- `/app/docs/discovery/phase_g_discovery.md` (LOCKED)
-- `/app/docs/plans/phase_g_plan.md` (LOCKED)
-- `/app/docs/CHANGELOG.md` **Δ-11**
-- `/app/docs/CONSTRAINTS.md` **C-15 → C-18**
+For Phase H's audit trail, see:
+- `/app/memory/CR_LEDGER.md` row **CR-0014** (CLOSED)
+- `/app/docs/discovery/phase_h_discovery.md` (LOCKED)
+- `/app/docs/plans/phase_h_plan.md` (LOCKED)
+- `/app/docs/CHANGELOG.md` **Δ-13**
+- `/app/docs/CONSTRAINTS.md` **C-21 → C-24**
 
 ---
 

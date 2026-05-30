@@ -9,6 +9,19 @@ const useAppStore = create((set, get) => ({
   },
 
   /**
+   * Phase H (Δ-13) — client-only filter state. See C-22.
+   *
+   *   - selectedMode: null | 'Not Arrived' | 'Waiting' | 'Seated'
+   *   - searchQuery: lowercased-on-use, raw user input string
+   *
+   * NOT persisted across reloads. NOT round-tripped to backend.
+   */
+  selectedMode: null,
+  searchQuery: "",
+  setSelectedMode: (mode) => set({ selectedMode: mode }),
+  setSearchQuery: (q) => set({ searchQuery: q ?? "" }),
+
+  /**
    * Phase G (Δ-11) — global 1s tick.
    *
    * Bumped by `useTimerTick` while the document is visible. Cards

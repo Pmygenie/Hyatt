@@ -60,6 +60,52 @@ Each entry includes:
 - **Reason / customer approval**: Customer requested standardized documentation
   ecosystem for multi-agent development. Approved 2026-02.
 
+### Δ-13 — Phase H: Search, Filtering & Categories (CR-0014)
+
+- **Reason / customer approval**: Phase H of the migration roadmap.
+  Adds the 3 filter dimensions specified in
+  `/app/docs/06_search_filtering.md` to the React frontend. Backend
+  endpoint `POST /api/tables/categories/bulk` already existed from
+  Phase F. Approved 2026-05-30 by customer ("1. customer (owner) +
+  E1 agent (implementer) / 2.5 option a / 3. approved").
+- **Locked design decisions**:
+  1. **Search semantics**: matches table `code` only (Flutter parity).
+     `tableNumber` and `comments` are NOT consulted, despite the
+     README claiming otherwise. Doc 06 §3.3.
+  2. **Client-only filter state**: `selectedMode` and `searchQuery`
+     live in Zustand, are NOT persisted across reloads, and never
+     round-trip to the backend. Only `active_category_filters` is
+     server-persisted (already in `app_state` since Phase D).
+  3. **`Waiting` mode sort**: by raw `waiting_start_time` ASC
+     (oldest first → longest waiting on the left). Skew-immune
+     (C-23). Inherits lesson from CR-0013a.
+  4. **"All" mode sort within a section**: tuple
+     `(statusPriority, extractNumber(code))` where status priority is
+     `available=0, reserved=1, occupied=2`. This means when R#005
+     flips from available → reserved, it visually leapfrogs to the
+     reserved cluster within Section 0. Picked over "stable positions"
+     by the customer (Stage 3 Q2.5 Option A) for full Flutter parity.
+  5. **Responsive AppBar**: 1 row at ≥1280px, 2 rows at 768-1279px,
+     3 rows at <768px. Reset + Report icon stay top-right on every
+     viewport. On <768px, search collapses to icon + expand interaction.
+- **Constraints introduced**: C-21 (id-only search), C-22
+  (client-only `selectedMode` + `searchQuery`), C-23 (`Waiting` sort
+  by raw timestamp ASC), C-24 ("All" mode re-sort by status priority).
+- **Files changed**:
+  - NEW: `frontend/src/utils/formatRoomId.js`
+  - NEW: `frontend/src/hooks/useFilteredTables.js`
+  - NEW: `frontend/src/components/appbar/ModeTabs.jsx`
+  - NEW: `frontend/src/components/appbar/SearchField.jsx`
+  - NEW: `frontend/src/components/appbar/CategoryFilterChips.jsx`
+  - NEW: `tests/e2e/phase_h_filtering.spec.ts` (authored, not run)
+  - MOD: `frontend/src/store/useAppStore.js` (+selectedMode, +searchQuery, +setters)
+  - MOD: `frontend/src/hooks/useTableMutations.js` (+useToggleCategoryFilter)
+  - MOD: `frontend/src/api/mutations.js` (+toggleCategoryFilter API call)
+  - MOD: `frontend/src/components/layout/AppBar.jsx` (responsive 1/2/3-row layout)
+  - MOD: `frontend/src/components/grid/TableGrid.jsx` (consumes useFilteredTables; horizontal scroll for Waiting mode; AddExtra visibility gated on `selectedMode === null`)
+
+
+
 ### Δ-12a — Phase G hotfix cosmetic patch: floor card timers at zero
 
 - **Reason / customer approval**: Right after Δ-12 shipped, customer
