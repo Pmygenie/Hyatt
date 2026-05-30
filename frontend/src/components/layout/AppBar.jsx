@@ -1,16 +1,15 @@
 /**
  * Phase H (Δ-13) — responsive AppBar.
  *
- * CR-0014a polish (Δ-13a, 2026-05-30):
- *  - Desktop (≥xl): single row with search **centred** between
- *    left brand+tabs cluster and right chips+lifecycle cluster.
- *  - Tablet (md to xl): 2 rows. Row 1 brand + actions. Row 2 inline
- *    tabs + search + chips.
- *  - Mobile (<md): 3 rows. Row 1 brand + actions. Row 2 tabs only
- *    (ALWAYS VISIBLE). Row 3 = chips + circular 🔍 icon. On
- *    icon-tap, Row 3 collapses chips and expands the search input
- *    to fill the row. ✕ restores chips view.
- *  - `Reset` + Report icon stay top-right on every viewport.
+ * CR-0014b polish (Δ-13b, 2026-05-30):
+ *  - Mobile (<md): search icon MOVED to tab row. When expanded, tabs
+ *    hide (not chips). Chips stay visible in their own row, centred.
+ *  - Tablet (md to xl): 3-section flex. Tabs LEFT, search CENTRED,
+ *    chips RIGHT. `pt-3` for breathing room from brand row.
+ *  - Pill geometry on tabs/chips/search → rounded-md (handled in
+ *    child components).
+ *  - Desktop (≥xl): unchanged. Search centred between brand+tabs
+ *    cluster (left) and chips+actions cluster (right).
  */
 import { useState } from "react";
 import { BarChart3 } from "lucide-react";
@@ -33,11 +32,9 @@ export default function AppBar() {
       className="sticky top-0 z-50"
       style={{ backgroundColor: "#FFFFFF", borderBottom: "1px solid #E0E0E0" }}
     >
-      {/* Row 1: brand left, lifecycle + report right.
-          On desktop (≥xl): also hosts tabs (left) and centred search and
-          right-aligned chips for the single-row layout. */}
+      {/* Row 1: brand left, lifecycle + report right. Desktop (≥xl)
+          also inlines tabs (left) + centred search + right-aligned chips. */}
       <div className="flex items-center px-4 py-3 gap-3">
-        {/* Left cluster: brand + (xl) tabs */}
         <div className="flex items-center gap-3 shrink-0 min-w-0">
           <div
             data-testid="app-logo"
@@ -57,12 +54,12 @@ export default function AppBar() {
           </div>
         </div>
 
-        {/* Centre cluster — only at ≥xl: centred search */}
+        {/* Desktop centre — centred search at ≥xl */}
         <div className="hidden xl:flex flex-1 justify-center">
           <SearchField />
         </div>
 
-        {/* Right cluster: (xl) chips + always lifecycle + report */}
+        {/* Right cluster */}
         <div className="flex items-center gap-2 shrink-0 ml-auto xl:ml-0">
           <div className="hidden xl:flex">
             <CategoryFilterChips />
@@ -78,66 +75,59 @@ export default function AppBar() {
         </div>
       </div>
 
-      {/* TABLET (md to <xl): single secondary row with tabs + search + chips */}
+      {/* TABLET (md to <xl): 3-section row. Tabs left · search centred · chips right.
+          `pt-3` gives breathing room from brand row. Δ-13b. */}
       <div
         data-testid="filter-row-tablet"
-        className="hidden md:flex xl:hidden items-center gap-3 px-4 pb-3 pt-1 border-t"
+        className="hidden md:flex xl:hidden items-center gap-3 px-4 pb-3 pt-3 border-t"
         style={{ borderColor: "#F3F4F6", backgroundColor: "#FAFAFA" }}
       >
-        <ModeTabs />
-        <SearchField />
-        <CategoryFilterChips />
+        <div className="shrink-0">
+          <ModeTabs />
+        </div>
+        <div className="flex-1 flex justify-center">
+          <SearchField />
+        </div>
+        <div className="shrink-0">
+          <CategoryFilterChips />
+        </div>
       </div>
 
-      {/* MOBILE (<md): Row 2 — tabs only, ALWAYS visible. */}
+      {/* MOBILE (<md) Row 2 — TABS + SEARCH ICON share the row.
+          When expanded, tabs hide and search input fills the row. Δ-13b. */}
       <div
         data-testid="filter-row-mobile-tabs"
-        className="md:hidden flex items-center px-4 pt-2 pb-1 border-t"
+        className="md:hidden flex items-center gap-2 px-4 pt-3 pb-1 border-t"
         style={{ borderColor: "#F3F4F6", backgroundColor: "#FAFAFA" }}
       >
-        <ModeTabs />
+        {!mobileSearchExpanded && (
+          <>
+            <div className="flex-1 min-w-0 overflow-hidden">
+              <ModeTabs />
+            </div>
+            <SearchField
+              mobileExpanded={false}
+              onToggleMobile={setMobileSearchExpanded}
+            />
+          </>
+        )}
+        {mobileSearchExpanded && (
+          <SearchField
+            mobileExpanded={true}
+            onToggleMobile={setMobileSearchExpanded}
+          />
+        )}
       </div>
 
-      {/* MOBILE (<md): Row 3 — chips + 🔍 icon when collapsed,
-          full-width search input when expanded (chips hidden). */}
+      {/* MOBILE (<md) Row 3 — chips CENTERED. Stays visible even when
+          search is expanded. Δ-13b. */}
       {breakfastStarted && (
         <div
           data-testid="filter-row-mobile-chips"
-          className="md:hidden flex items-center gap-2 px-4 pb-3 pt-1"
+          className="md:hidden flex items-center gap-2 px-4 pb-3 pt-2"
           style={{ backgroundColor: "#FAFAFA" }}
         >
-          {!mobileSearchExpanded && (
-            <>
-              <div className="flex-1 min-w-0 overflow-hidden">
-                <CategoryFilterChips />
-              </div>
-              <SearchField
-                mobileExpanded={false}
-                onToggleMobile={setMobileSearchExpanded}
-              />
-            </>
-          )}
-          {mobileSearchExpanded && (
-            <SearchField
-              mobileExpanded={true}
-              onToggleMobile={setMobileSearchExpanded}
-            />
-          )}
-        </div>
-      )}
-
-      {/* MOBILE (<md): when breakfast NOT started, no chips — but search
-          icon still useful. Provide a thin row with just the icon. */}
-      {!breakfastStarted && (
-        <div
-          data-testid="filter-row-mobile-search-only"
-          className="md:hidden flex items-center justify-end gap-2 px-4 pb-3 pt-1"
-          style={{ backgroundColor: "#FAFAFA" }}
-        >
-          <SearchField
-            mobileExpanded={mobileSearchExpanded}
-            onToggleMobile={setMobileSearchExpanded}
-          />
+          <CategoryFilterChips centerOnMobile />
         </div>
       )}
     </header>

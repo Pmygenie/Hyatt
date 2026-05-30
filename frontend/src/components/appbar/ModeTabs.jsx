@@ -33,7 +33,7 @@ export default function ModeTabs() {
             key={m.id}
             data-testid={testId}
             onClick={() => setSelectedMode(active ? null : m.id)}
-            className="whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium transition-colors"
+            className="whitespace-nowrap rounded-md px-3 py-1 text-xs font-medium transition-colors"
             style={{
               backgroundColor: active ? "#424242" : "transparent",
               border: `1px solid ${active ? "#424242" : "#E0E0E0"}`,

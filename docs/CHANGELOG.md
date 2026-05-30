@@ -60,6 +60,44 @@ Each entry includes:
 - **Reason / customer approval**: Customer requested standardized documentation
   ecosystem for multi-agent development. Approved 2026-02.
 
+### Δ-13b — Phase H polish pass 2: 5 UI corrections (CR-0014b)
+
+- **Reason / customer approval**: Five corrections raised after
+  reviewing the Δ-13a build on iPhone (375×667) and iPad (768×1024)
+  viewports: (1) pill radius too round vs Reset button, (2) mobile
+  search icon belongs in tabs row (not chips row) with search-expand
+  hiding tabs instead of chips, (3) mobile chips should be centred,
+  (4) tablet row needs explicit 3-section distribution (tabs LEFT,
+  search CENTRE, chips RIGHT), (5) tablet row needs top padding from
+  brand row. Approved 2026-05-30 by customer ("approved").
+- **Migration behaviour**:
+  1. All `rounded-full` pills (tabs, chips, desktop search input,
+     mobile-expanded search input) → `rounded-md` to match the Reset
+     button. Mobile **collapsed** search-icon button keeps
+     `rounded-full` (it is meant to be a circle by spec).
+  2. Mobile layout swapped:
+     - Row 2 (tabs row) now hosts tabs + circular 🔍 icon (right).
+     - On expand: tabs hide, search input fills Row 2.
+     - Row 3 (chips row) is unaffected by expand — chips stay
+       visible so hostess can filter while typing.
+  3. Mobile chips row uses `justify-center` via new `centerOnMobile`
+     prop on `<CategoryFilterChips>`.
+  4. Tablet row rebuilt as 3-section flex:
+     `<div shrink-0><ModeTabs/></div>`,
+     `<div flex-1 justify-center><SearchField/></div>`,
+     `<div shrink-0><CategoryFilterChips/></div>`.
+  5. Tablet row padding `pt-1` → `pt-3`.
+- **Risk register link**: N/A.
+- **Constraints touched**: none (pure UI polish).
+- **Files changed**:
+  - MOD: `frontend/src/components/appbar/ModeTabs.jsx`
+  - MOD: `frontend/src/components/appbar/SearchField.jsx`
+  - MOD: `frontend/src/components/appbar/CategoryFilterChips.jsx`
+    (+ optional `centerOnMobile` prop)
+  - MOD: `frontend/src/components/layout/AppBar.jsx`
+
+
+
 ### Δ-13a — Phase H polish: 6 UI corrections (CR-0014a)
 
 - **Reason / customer approval**: Right after Δ-13 shipped, customer

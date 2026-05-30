@@ -311,6 +311,23 @@
 | Owner comments | Six UI corrections raised right after Δ-13 shipped: pill geometry, drop "All" tab + toggle-off-on-reclick, optimistic chip update, smaller search bar (60% width), mobile layout rebuild (tabs always visible, search/chips share a row, search hides chips on expand, search centred on desktop), Waiting view becomes flat vertical grid (no sections/dividers). All 6 implemented in one pass without governance shortcut — 7-stage flow honoured by walking customer through the spec twice + approval. |
 | Approval comments | Verbatim: "1. default (customer - owner , agent - implementor)  2.yes  3.approve" |
 
+### CR-0014b — Phase H polish pass 2: 5 UI corrections (sub-CR of CR-0014)
+
+| Field | Value |
+|---|---|
+| Type | bug / polish |
+| Owner | customer (owner) + E1 agent (implementer) |
+| Raised | 2026-05-30 |
+| Approved | 2026-05-30 by customer ("approved") |
+| Closed | 2026-05-30 |
+| Status | CLOSED |
+| Discovery doc | inline in chat (4-screenshot reference + 5-issue table) |
+| Plan doc | inline in chat (per-viewport visual mockups + file-level scope table) |
+| CHANGELOG entries | Δ-13b |
+| CONSTRAINTS introduced | none |
+| Owner comments | Five corrections raised after reviewing Δ-13a output on iPhone 7 (375px) and iPad (768px) viewports: (1) all pills should share Reset button's `rounded-md` radius — `rounded-full` looked too pill-y next to Reset; (2) on mobile, search icon belongs in TAB row (collapsed) and on expand TABS hide (not chips); (3) mobile chips should be centred; (4) tablet row needs explicit 3-section flex (tabs LEFT · search CENTRE · chips RIGHT); (5) tablet row needs `pt-3` breathing room from brand row. Pure UI polish — no contract changes, no backend, no data migration. |
+| Approval comments | Verbatim: "approved" |
+
 ---
 
 ## Resolved register (closed CRs)
