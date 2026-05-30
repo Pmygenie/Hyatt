@@ -10,7 +10,6 @@ import { ArrowLeft } from "lucide-react";
 
 import ReportTabs from "@/components/report/ReportTabs";
 import DateRangeCard from "@/components/report/DateRangeCard";
-import QuickFilterRow from "@/components/report/QuickFilterRow";
 import SummaryGrid from "@/components/report/SummaryGrid";
 import RoomCard from "@/components/report/RoomCard";
 import DayWiseTable from "@/components/report/DayWiseTable";
@@ -62,7 +61,7 @@ export default function ReportPage() {
       className="min-h-screen"
       style={{ backgroundColor: "#F3F4F6" }}
     >
-      {/* Header with back button */}
+      {/* Header with back arrow + page title (CR-0015a Δ-14a: drop "Back" text). */}
       <div
         className="flex items-center px-4 py-3 bg-white border-b"
         style={{ borderColor: "#E5E7EB" }}
@@ -70,14 +69,13 @@ export default function ReportPage() {
         <button
           data-testid="report-back"
           onClick={() => navigate("/")}
-          className="flex items-center gap-2 text-sm font-medium"
-          style={{ color: "#111827" }}
+          className="flex items-center justify-center rounded-md p-2 -ml-2 hover:bg-gray-100 transition-colors"
+          aria-label="Back"
         >
-          <ArrowLeft size={20} />
-          Back
+          <ArrowLeft size={22} style={{ color: "#111827" }} />
         </button>
-        <div className="ml-4 text-lg font-bold" style={{ color: "#111827" }}>
-          Reports
+        <div className="ml-2 text-lg font-bold" style={{ color: "#111827" }}>
+          Report
         </div>
       </div>
 
@@ -88,9 +86,9 @@ export default function ReportPage() {
         to={to}
         onFromChange={(v) => setParam("from", v)}
         onToChange={(v) => setParam("to", v)}
+        tab={tab}
+        onRangeChange={setRange}
       />
-
-      <QuickFilterRow tab={tab} from={from} to={to} onRangeChange={setRange} />
 
       {isLoading && <LoadingSkeleton />}
 
@@ -106,11 +104,11 @@ export default function ReportPage() {
           {(!data.rooms || data.rooms.length === 0) ? (
             <EmptyState onTryWeek={setRange} />
           ) : (
-            data.rooms.map((room, idx) => (
+            data.rooms.map((room) => (
               <RoomCard
                 key={room.code}
                 room={room}
-                defaultExpanded={idx === 0}
+                defaultExpanded={false}
               />
             ))
           )}

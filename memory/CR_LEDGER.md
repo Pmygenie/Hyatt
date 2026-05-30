@@ -362,6 +362,23 @@
 | Owner comments | Phase I delivers the report screen + 3 export formats (XLSX/CSV/PDF). UI follows two locked screenshots: Current Date tab = expandable Room cards with 5-card Summary above (Rooms/Sessions/Avg/Max/Min in 5 different bg colours); Day Wise tab = flat compact table with Date as leftmost (sticky on mobile horizontal scroll), value cells colour-coded green/red/purple to mirror Summary semantics. Quick filters: Today / Week (last 7 days inclusive) / Download (menu opening Excel/CSV/PDF). Date filtering uses Asia/Kolkata midnight boundaries — picker dates are interpreted in IST then converted to UTC for the Mongo `$gte` / `$lte` window. Existing `📊` icon in AppBar wired to new route `/reports`. URL state (tab/from/to) for shareability. |
 | Approval comments | Verbatim: "A) Open CR-0015 now, write phase_i_discovery.md... a.2.yes" with Q1/Q2/Q4/Q5 answered as recommended; Q3 (PDF lib) skipped → default reportlab applied. |
 
+### CR-0015a — Phase I UI polish pass 1 (sub-CR of CR-0015)
+
+| Field | Value |
+|---|---|
+| Type | bug / polish |
+| Owner | customer (owner) + E1 agent (implementer) |
+| Raised | 2026-05-30 |
+| Approved | 2026-05-30 by customer ("A.go" — chose underline tab style + green-lit all 5 fixes) |
+| Closed | 2026-05-30 |
+| Status | CLOSED |
+| Discovery doc | inline in chat (5-issue table + per-element mockups) |
+| Plan doc | inline in chat (file-level change table) |
+| CHANGELOG entries | Δ-14a |
+| CONSTRAINTS introduced | none (refines C-27 visual style — tab pattern + table dividers + default expand) |
+| Owner comments | Five UI corrections raised after the CR-0015 closure smoke screenshot: (1) header should be `← Report` not `← Back Reports`; (2) green tab bar + white pill looked bad — replaced with **underline tabs** (Notion/Stripe style); (3) Date range row had dead space on desktop / broke on mobile — merged with QuickFilterRow into ONE card with two modes: md+ inline single row, mobile two stacked rows (From+To on row 1, chips on row 2); (4) Room cards were defaulting to first-expanded — switched to all-collapsed; (5) Day Wise table had no column dividers and was left-aligned — centred all content + added column dividers + row hover state. Pure UI polish — no contract changes, no backend, no schema. |
+| Approval comments | Verbatim: "A.go" |
+
 ---
 
 ## Resolved register (closed CRs)

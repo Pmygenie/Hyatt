@@ -20,6 +20,19 @@ Phase J (Testing & Validation).**
 
 ---
 
+## CR-0015a — Closed (Phase I UI polish pass 1, 2026-05-30)
+
+Five UI corrections after CR-0015 closure:
+1. Header: dropped "Back" text and pluralised "Reports" — now `← Report`.
+2. Tabs: replaced green-bar+white-pill design with **underline tabs** (white bg, orange underline + bold orange text on active, gray on inactive). Modern, accessible, contrast-safe.
+3. Date + Quick-filter merged into single card: desktop/tablet = one inline row; mobile = two rows (From+To same row, chips on next).
+4. Room cards now default to **all collapsed**; tap header to expand one.
+5. Day Wise table: cells `text-center` + vertical column dividers + row hover state.
+
+Files: `ReportPage.jsx`, `ReportTabs.jsx`, `DateRangeCard.jsx` (rewritten), `DayWiseTable.jsx` (rewritten). Lint clean (4/4). Visual smoke at 1920px both tabs ✅.
+
+---
+
 ## CR-0015 — Closed (Phase I — Reports & Export)
 
 ### Locked decisions (Δ-14)

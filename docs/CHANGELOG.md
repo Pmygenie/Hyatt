@@ -83,6 +83,19 @@ Each entry includes:
 
 ## Δ Entries (in chronological order)
 
+### Δ-14a — Phase I UI polish pass 1 (CR-0015a)
+
+- **Reason / customer approval**: Five UI corrections raised after CR-0015 closure smoke screenshot. Approved 2026-05-30 ("A.go").
+- **Locked changes**:
+  1. **Header**: drop "Back" text label and "Reports"→"Report". Header now shows `[← icon-only]  Report`.
+  2. **Tabs**: replace Δ-14 green-bar + white-pill with **underline tabs** (Notion / Stripe style). Clean white bg with bottom border; active tab = orange `#F97316` bold text with a 3px orange underline; inactive tab = `#6B7280` gray, regular weight. (Refines C-27 visual lock.)
+  3. **Date + Quick-filter**: merge into a single card (`DateRangeCard`). **Desktop/tablet (≥md)**: one row — calendar icon + From + To on the left; Today | Week | Download inline on the right. **Mobile (<md)**: two rows — From + To same row (compact), chips row below. `QuickFilterRow.jsx` retained as legacy file (not imported anywhere) — chips logic now embedded in `DateRangeCard.jsx`.
+  4. **Room cards** default to **all collapsed** (previously first expanded). User taps a card header to expand its session list. (Reverses U-I-05 decision based on owner re-review.)
+  5. **Day Wise table** polish: all `<th>` / `<td>` → `text-center`; vertical column dividers via `border-r` on every cell except the last; row hover state `bg-#FAFAFA`. Date column remains sticky-left on mobile horizontal scroll.
+- **Constraints introduced**: none. (Refines C-27.)
+- **Risk register link**: N/A — pure UI polish, no contract change.
+- **Files changed**: `frontend/src/pages/ReportPage.jsx`, `frontend/src/components/report/ReportTabs.jsx` (rewritten), `frontend/src/components/report/DateRangeCard.jsx` (rewritten with embedded chips), `frontend/src/components/report/DayWiseTable.jsx` (rewritten with centred + dividers + hover).
+
 ### Δ-14 — Phase I: Reports & Export (CR-0015)
 
 - **Reason / customer approval**: Original problem-statement deliverable (Phase I per roadmap). UI follows two locked reference screenshots: Current Date = expandable Room cards with 5-card Summary; Day Wise = flat 6-column table with sticky Date column. Approved 2026-05-30 with all 5 Stage 3 design questions answered (verbatim "a.2.yes" + 4 other responses).

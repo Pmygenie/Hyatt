@@ -1,5 +1,9 @@
 /**
- * ReportTabs — green bar with white-bg / orange-text active pill (C-27, CR-0015).
+ * ReportTabs — Underline tabs (CR-0015a / Δ-14a).
+ *
+ * Replaces the Δ-14 green-bar + white-pill design.
+ * Clean white background; active tab marked by a 3px orange underline.
+ * Inactive tabs: gray text, no underline.
  */
 export default function ReportTabs({ value, onChange }) {
   const TABS = [
@@ -9,8 +13,8 @@ export default function ReportTabs({ value, onChange }) {
   return (
     <div
       data-testid="report-tabs"
-      className="flex items-stretch w-full"
-      style={{ backgroundColor: "#22C55E" }}
+      className="flex items-stretch w-full bg-white border-b"
+      style={{ borderColor: "#E5E7EB" }}
     >
       {TABS.map((t) => {
         const active = value === t.id;
@@ -19,16 +23,27 @@ export default function ReportTabs({ value, onChange }) {
             key={t.id}
             data-testid={`report-tab-${t.id}`}
             onClick={() => onChange(t.id)}
-            className="flex-1 px-4 py-3 text-sm font-semibold transition-colors"
+            className="flex-1 py-3 text-sm font-semibold transition-colors relative"
             style={{
-              backgroundColor: active ? "#FFFFFF" : "transparent",
-              color: active ? "#F97316" : "#FFFFFF",
-              margin: active ? "8px 8px" : "0",
-              borderRadius: active ? "8px" : "0",
-              boxShadow: active ? "0 1px 3px rgba(0,0,0,0.1)" : "none",
+              color: active ? "#F97316" : "#6B7280",
+              fontWeight: active ? 700 : 500,
             }}
           >
             {t.label}
+            {active && (
+              <span
+                data-testid={`report-tab-underline-${t.id}`}
+                className="absolute left-0 right-0 -bottom-px mx-auto"
+                style={{
+                  height: 3,
+                  backgroundColor: "#F97316",
+                  width: "calc(100% - 24px)",
+                  marginLeft: 12,
+                  marginRight: 12,
+                  borderRadius: 2,
+                }}
+              />
+            )}
           </button>
         );
       })}
