@@ -25,7 +25,7 @@ export default function AddExtraTableButton({ visible = true }) {
         <button
           data-testid="add-extra-table-btn"
           onClick={() => setOpen(true)}
-          className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-white transition-colors hover:bg-gray-50"
+          className="w-full flex items-center justify-center gap-2 py-4 rounded-xl bg-white transition-colors hover:bg-gray-50"
           style={{
             border: "1px dashed #BDBDBD",
             color: "#424242",

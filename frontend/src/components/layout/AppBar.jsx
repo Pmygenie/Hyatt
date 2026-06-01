@@ -37,6 +37,7 @@ import {
 import ModeTabs from "@/components/appbar/ModeTabs";
 import SearchField from "@/components/appbar/SearchField";
 import CategoryFilterChips from "@/components/appbar/CategoryFilterChips";
+import CategoryMultiSelectPanel from "@/components/category/CategoryMultiSelectPanel";
 
 export default function AppBar() {
   const breakfastStarted = useAppStore((s) => s.appState?.breakfast_started);
@@ -157,6 +158,12 @@ export default function AppBar() {
           <CategoryFilterChips centerOnMobile />
         </div>
       )}
+
+      {/* Sticky pre-breakfast category-assignment panel. Self-gates on
+          selection.length === 0 (returns null). Lives inside the sticky
+          header so it pins below the brand/filter rows when the grid
+          scrolls. */}
+      {!breakfastStarted && <CategoryMultiSelectPanel />}
     </header>
   );
 }

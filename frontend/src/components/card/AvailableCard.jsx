@@ -19,7 +19,7 @@ export default function AvailableCard({ table }) {
       <div
         data-testid={`plus-icon-${table.code}`}
         className="flex items-center justify-center rounded-full"
-        style={{ width: 44, height: 44, backgroundColor: "#BDBDBD" }}
+        style={{ width: 40, height: 40, backgroundColor: "#BDBDBD" }}
       >
         <Plus size={20} color="#FFFFFF" strokeWidth={2.5} />
       </div>

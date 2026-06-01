@@ -1,9 +1,7 @@
 import AppShell from "@/components/layout/AppShell";
 import TableGrid from "@/components/grid/TableGrid";
-import CategoryMultiSelectPanel from "@/components/category/CategoryMultiSelectPanel";
 import useTables from "@/hooks/useTables";
 import useAppStateQuery from "@/hooks/useAppState";
-import useAppStore from "@/store/useAppStore";
 import useTimerTick from "@/hooks/useTimerTick";
 
 export default function HomePage() {
@@ -14,7 +12,6 @@ export default function HomePage() {
 
   const { isLoading: tablesLoading, error: tablesError } = useTables();
   const { isLoading: stateLoading } = useAppStateQuery();
-  const breakfastStarted = useAppStore((s) => s.appState?.breakfast_started);
 
   if (tablesLoading || stateLoading) {
     return (
@@ -44,7 +41,6 @@ export default function HomePage() {
 
   return (
     <AppShell>
-      {!breakfastStarted && <CategoryMultiSelectPanel />}
       <TableGrid />
     </AppShell>
   );
