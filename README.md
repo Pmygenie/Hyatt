@@ -37,63 +37,53 @@ full-stack web application.
 | post-I | UI polish (sticky panel + Emergent badge + button padding + "+" icon) | ✅ COMPLETE (CR-0018, 2026-06-01) |
 | post-I | First-second timer stall fix (phase-realign on Reserve) | ✅ COMPLETE (CR-0019, 2026-06-01) |
 | post-I | Reset confirmation dialog copy trim | ✅ COMPLETE (CR-0020, 2026-06-01) |
-| **post-I** | **Waiting-session analytics — report mixing** | 🟡 **OPEN — Stage 2 done, awaiting Stage 3 owner approval (CR-0021)** |
-| **post-I** | **Waiting-session analytics — report cache invalidation** | 🟡 **OPEN — Stage 2 done, awaiting Stage 3 owner approval (CR-0022)** |
+| post-I | Waiting-session analytics — report mixing | ✅ COMPLETE (CR-0021, Δ-20, 2026-06-01) |
+| post-I | Waiting-session analytics — report cache invalidation | ✅ COMPLETE (CR-0022, Δ-21, 2026-06-01) |
 | J | Testing & Validation | NOT STARTED |
 | J-K | (see roadmap) | NOT STARTED |
 
-**Current state** (2026-06-01): Phases A–I are CLOSED, plus six post-I
-CRs (CR-0016 through CR-0020) shipped today. **Two waiting-session
-analytics CRs are OPEN at the Stage 3 gate (CR-0021 + CR-0022).** Both
-have completed Stage 2 root-cause analysis; neither has been
-implemented; both need owner approval before any code change.
+**Current state** (2026-06-01): Phases A–I are CLOSED, plus eight post-I
+CRs (CR-0016 through CR-0022) shipped today. **The roadmap is now
+unblocked at the Stage 3 gate — no CR is currently OPEN.**
 
 **Next phase on the roadmap**: Phase J (Testing & Validation) — still
-NOT STARTED. Should be opened as its own CR (candidate CR-0023) after
-CR-0021 and CR-0022 are closed.
+NOT STARTED. Should be opened as its own CR (candidate CR-0023). Walk
+all 7 stages per the same governance pattern used for CR-0015 (Phase I).
 
 ---
 
 ## ⚡ Next agent — read this first
 
-**Two CRs are currently open at the Stage 3 gate and block any new
-work**. Do not start Phase J or any other change until you have walked
-both through Stages 3 → 4 → 5 → 6 → 7 of the governance flow.
+**No CRs are currently OPEN at any governance stage.** Phase J
+(Testing & Validation) is the next roadmap milestone. Open as a new
+CR (candidate CR-0023) and walk all 7 stages.
 
-### 🟡 OPEN — CR-0021: Reassign / Reserve-from-Occupied write `type="occupied"` sessions that the report UI cannot visually distinguish from customer-wait sessions
+### ✅ CLOSED — CR-0021 (Δ-20): Report layer now filters by session `type`
 
-| What | Where |
-|---|---|
-| Reproduction trace | `/app/memory/CR_LEDGER.md` § CR-0021 ("Owner comments") |
-| Root cause (Stage 2) | `backend/services/tables_service.py` writes `type="occupied"` rows in `reassign()` (lines 266-277) and `reserve_from_occupied()` (lines 322-333). `backend/services/reports_service.py` pulls all sessions regardless of `type` (lines 31-57). Frontend report components in `frontend/src/components/report/` don't reference `type` — both kinds are aggregated into the same per-room `n`/`avg`/`max`/`min`. |
-| Flutter parity context | `docs/03_table_state_machine.md` line 73 (Occupied→Occupied IS supposed to save a session) + `docs/14_mongodb_schema.md` lines 113, 227–228, 239–241 (the `type` discriminator exists *exactly* to unify the two Flutter SP keys — `waiting_time_<code>` and `waitingtime_<code>`). |
-| Stage 3 gate | **PENDING owner sign-off — three options A / B / C presented inline; owner has not yet picked.** |
-| Three options offered to owner | **A** (recommended): filter at report layer — add `?type=waiting` filter to `/api/reports/*` + hide `type="occupied"` in UI by default + optional toggle. Preserves Flutter parity, hides only the visual mixing. **B**: drop the `type="occupied"` inserts entirely — breaks Flutter parity, loses historical "previous customer dwell time" data forever. **C**: split the report into two side-by-side widgets matching Flutter's original `WaitingTimeReport` + `OccupiedTimeReport` — most faithful, biggest UI change. |
-| Re-Reserve safety verified | Yes — `assign()` is the **only** writer of `type="waiting"` (line 165). Every Reserved→Occupied transition terminates in `assign()`, so a `type="waiting"` filter (Option A) cleanly captures every customer-wait, including those that came via Occupied→Re-Reserve→Wait→Assign. Two records per Re-Reserve→Assign flow: one `occupied` at Re-Reserve, one `waiting` at Assign. The waiting row is preserved by the filter. |
+Owner picked **Option A** on 2026-06-01. Backend: `type:
+"waiting" | "occupied" | "all"` query param added to all 4 report
+endpoints (JSON + export, both tabs); default `"waiting"`. Frontend:
+new `include_occupied` URL param + iOS-style toggle directly under the
+date-range card. Default OFF hides `type="occupied"` rows; ON
+restores the Δ-14 merged view. Legacy `type`-missing documents are
+treated as `"waiting"` (defensive `$or` predicate). `useReport` query
+key includes `type` so toggling refetches cleanly. `exportUrl` +
+`DownloadMenu` thread the same filter so downloads match the screen.
 
-### 🟡 OPEN — CR-0022: Report screen shows stale session count until manual refresh
+### ✅ CLOSED — CR-0022 (Δ-21): Report cache invalidated on session-writing mutations
 
-| What | Where |
-|---|---|
-| Reproduction trace | `/app/memory/CR_LEDGER.md` § CR-0022 ("Owner comments") |
-| Root cause (Stage 2) | `frontend/src/hooks/useTableMutations.js` `invalidateAll()` invalidates only `["tables"]`, not `["report", …]`. `frontend/src/hooks/useReport.js` uses `queryKey: ["report", tab, from, to]` with `staleTime: 30_000`. After any session-writing mutation (Assign / Reassign / ReserveFromOccupied), the report query cache is never busted; navigating away then back, or full reload, is the only way to see fresh numbers. |
-| Stage 3 gate | **PENDING owner sign-off — single-design fix; ready to apply once approved.** |
-| Fix shape | 1-line addition to `invalidateAll()` in `useTableMutations.js`: `queryClient.invalidateQueries({ queryKey: ["report"] })`. Prefix match — invalidates every report query regardless of date range or tab. Zero backend change, zero contract change. UI-only / frontend-only. |
-
-### What the next agent must do
-
-1. **Read CR_LEDGER.md rows CR-0021 + CR-0022 in full** — both have complete Stage 2 discovery summaries.
-2. **Call `ask_human`** with the open A/B/C decision for CR-0021 + the simple go/no-go for CR-0022.
-3. **Capture verbatim Stage 3 approval** in both CR rows.
-4. Proceed to Stage 4 plan → Stage 5 implementation → Stage 6 QA → Stage 7 closure (Δ-20 + Δ-21 in CHANGELOG, CR row updates, AGENT_HANDOFF refresh, this README's "Current migration status" table updated).
-5. **Only after both are CLOSED**, propose opening Phase J as the next CR.
+Owner approved the 1-line fix on 2026-06-01. `invalidateAll()` in
+`frontend/src/hooks/useTableMutations.js` now invalidates `["report"]`
+in addition to `["tables"]`. Prefix-match flushes every report query
+regardless of tab / date range / CR-0021 `type` filter. Zero backend
+change.
 
 ### Recent audit trail (most-recent first)
 
 | CR | Status | Δ entry | What it did |
 |----|--------|---------|-------------|
-| **CR-0022** | 🟡 OPEN @ Stage 3 gate | — | Report cache invalidation |
-| **CR-0021** | 🟡 OPEN @ Stage 3 gate | — | Waiting-session report mixing |
+| **CR-0022** | ✅ CLOSED 2026-06-01 | Δ-21 | Report cache invalidation on session-writing mutations |
+| **CR-0021** | ✅ CLOSED 2026-06-01 | Δ-20 | Waiting-session report `type` filter + UI toggle (Option A) |
 | CR-0020 | ✅ CLOSED 2026-06-01 | Δ-19 | Reset confirmation dialog copy trim |
 | CR-0019 | ✅ CLOSED 2026-06-01 | Δ-18 | First-second timer stall fix (phase-realign on Reserve) |
 | CR-0018 | ✅ CLOSED 2026-06-01 | Δ-17 | UI polish: sticky panel + Emergent badge + button padding + "+" icon |

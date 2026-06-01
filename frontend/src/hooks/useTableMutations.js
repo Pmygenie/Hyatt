@@ -51,6 +51,10 @@ function handleError(error, queryClient) {
 
 function invalidateAll(queryClient) {
   queryClient.invalidateQueries({ queryKey: ["tables"] });
+  // CR-0022 (Δ-21): bust every report query (prefix match across tab,
+  // date range, and CR-0021 `type` filter) so the report screen
+  // refreshes immediately after Assign / Reassign / ReserveFromOccupied.
+  queryClient.invalidateQueries({ queryKey: ["report"] });
 }
 
 // ── State machine mutators ────────────────────────────────────────────────

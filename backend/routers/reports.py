@@ -1,6 +1,9 @@
 """Reports router — JSON queries + streamed file exports.
 
 Phase I (CR-0015 / Δ-14). Contracts locked in discovery §7.
+CR-0021 (Δ-20): added `type` query param (`waiting` | `occupied` | `all`)
+to JSON + export endpoints. Defaults to `"waiting"` so the UI no longer
+mixes occupied-dwell sessions into the customer-wait aggregate.
 """
 from __future__ import annotations
 
@@ -17,6 +20,10 @@ from services.report_exporters import csv_ as csv_writer
 from services.report_exporters import pdf as pdf_writer
 
 router = APIRouter(prefix="/reports", tags=["reports"])
+
+# CR-0021 (Δ-20): shared FastAPI Query alias for the `type` filter so the
+# JSON and export endpoints stay in lock-step.
+TypeFilterParam = Literal["waiting", "occupied", "all"]
 
 
 def _parse_date(s: str) -> date:
@@ -51,20 +58,22 @@ def _filename(scope: str, from_d: date, to_d: date, ext: str) -> str:
 async def current_date(
     from_: str = Query(..., alias="from"),
     to_: str = Query(..., alias="to"),
+    type_: TypeFilterParam = Query("waiting", alias="type"),
 ):
     f, t = _normalize_range(from_, to_)
     svc = ReportsService()
-    return await svc.current_date_report(f, t)
+    return await svc.current_date_report(f, t, type_)
 
 
 @router.get("/day-wise")
 async def day_wise(
     from_: str = Query(..., alias="from"),
     to_: str = Query(..., alias="to"),
+    type_: TypeFilterParam = Query("waiting", alias="type"),
 ):
     f, t = _normalize_range(from_, to_)
     svc = ReportsService()
-    return await svc.day_wise_report(f, t)
+    return await svc.day_wise_report(f, t, type_)
 
 
 # ── Export endpoints ──────────────────────────────────────────────────────
@@ -100,10 +109,11 @@ async def export_current_date(
     from_: str = Query(..., alias="from"),
     to_: str = Query(..., alias="to"),
     format: Literal["xlsx", "csv", "pdf"] = Query("xlsx"),
+    type_: TypeFilterParam = Query("waiting", alias="type"),
 ):
     f, t = _normalize_range(from_, to_)
     svc = ReportsService()
-    report = await svc.current_date_report(f, t)
+    report = await svc.current_date_report(f, t, type_)
     media_type, ext = _FORMATS[format]
     data = _build(report, format, "CurrentDate")
     return StreamingResponse(
@@ -120,10 +130,11 @@ async def export_day_wise(
     from_: str = Query(..., alias="from"),
     to_: str = Query(..., alias="to"),
     format: Literal["xlsx", "csv", "pdf"] = Query("xlsx"),
+    type_: TypeFilterParam = Query("waiting", alias="type"),
 ):
     f, t = _normalize_range(from_, to_)
     svc = ReportsService()
-    report = await svc.day_wise_report(f, t)
+    report = await svc.day_wise_report(f, t, type_)
     media_type, ext = _FORMATS[format]
     data = _build(report, format, "DayWise")
     return StreamingResponse(

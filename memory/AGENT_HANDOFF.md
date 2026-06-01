@@ -1,51 +1,44 @@
 # Agent Handoff — Operational Continuity
 
-> Last updated: 2026-06-01 (CR-0016, CR-0016a, CR-0017, CR-0018, CR-0019, CR-0020 all CLOSED. **CR-0021 + CR-0022 OPEN at Stage 3 gate** — awaiting owner approval, no implementation started.)
+> Last updated: 2026-06-01 (CR-0016 through CR-0022 all CLOSED. **No CR is currently OPEN at any governance stage. Phase J is the next roadmap milestone.**)
 
 ---
 
 ## ⚡ Next Agent — Read This First
 
-**TWO CRs are OPEN at the Stage 3 governance gate.** They block any new
-phase work (including Phase J). Do not skip these. Owner has reviewed
-the Stage 2 root-cause analysis for both but has NOT yet given the
-verbatim Stage 3 sign-off.
+**No CRs are currently OPEN.** Roadmap is unblocked. The next
+roadmap milestone is **Phase J — Testing & Validation**, still NOT
+STARTED. Open it as its own CR (candidate CR-0023) and walk all 7
+stages per the same governance pattern used for CR-0015 (Phase I).
 
-### 🟡 CR-0021 — Reports mix `type="occupied"` rows with `type="waiting"` rows
+### ✅ CLOSED 2026-06-01 — CR-0021 (Δ-20): waiting-session report `type` filter + UI toggle
 
-**Owner report (2026-06-01)**: After Reassign on R#006 (Occupied → Reassign → Occupied), a "waiting session" appears in the report. Also: 2 sessions instead of 3 after Re-Reserve→Assign. (Counter-check: 2 records ARE correct per Flutter — one `occupied` at Re-Reserve + one `waiting` at Assign. The visible miscount = "occupied" rows leaking into the displayed "waiting" count.)
+Owner picked **Option A** verbatim on 2026-06-01: *"CR-0021 (option A) and CR-0022 (Approved) -- go ahead and update the docs as well"*.
 
-**Root cause** (Stage 2 confirmed):
-- `backend/services/tables_service.py` writes `type="occupied"` rows in BOTH `reassign()` (lines 266-277) and `reserve_from_occupied()` (lines 322-333). The `assign()` method (lines 161-172) is the **only** writer of `type="waiting"`.
-- `backend/services/reports_service.py:31-57` pulls every session in the date range with NO `type` filter; the per-room aggregate (`n`, `_sum`, `max_seconds`, `min_seconds`) folds both types together.
-- Frontend `components/report/SessionRow.jsx` / `RoomCard.jsx` / `CurrentDateView.jsx` never reference `type`.
-- **Per Flutter parity** (`docs/03_table_state_machine.md` row 73 + `docs/14_mongodb_schema.md` lines 113, 227-228, 239-241), the data writes are CORRECT — Flutter maintained two SP keys (`waiting_time_<code>` + `waitingtime_<code>`) that the migration unified under the `type` discriminator. The drift is in the **report UI**, which lost Flutter's two-widget visual separation (`WaitingTimeReport` + `OccupiedTimeReport`).
+**What shipped**:
+- Backend: `type: "waiting" | "occupied" | "all"` query param added to `/api/reports/{current-date,day-wise}{,/export}` (4 endpoints). Default `"waiting"`. Mongo predicate uses `{$or: [{type: "waiting"}, {type: {$exists: false}}]}` for the `waiting` selection so legacy `type`-missing documents are treated as customer-waits.
+- Frontend: `include_occupied` URL search param (default off → `type=waiting`, `=1` → `type=all`). iOS-style pill toggle rendered directly under `DateRangeCard` on `/reports`. `useReport` query key now includes `type`. `exportUrl` + `DownloadMenu` thread `typeFilter` through so downloads match the screen.
+- Files touched: `backend/services/reports_service.py`, `backend/routers/reports.py`, `frontend/src/api/reports.js`, `frontend/src/hooks/useReport.js`, `frontend/src/pages/ReportPage.jsx`, `frontend/src/components/report/DateRangeCard.jsx`, `frontend/src/components/report/DownloadMenu.jsx`.
 
-**Re-Reserve safety verified**: A `type="waiting"` UI filter is safe. `assign()` is the sole writer of `type="waiting"`, and every Reserved→Occupied transition (whether via Available→Reserve or Occupied→Re-Reserve) terminates in that one call. No customer-wait data can be hidden under Option A.
+**Stage 6 QA — manual smoke (2026-06-01)**: seeded 3 sessions (2 `type="waiting"` @ 120s + 300s, 1 `type="occupied"` @ 900s) + 1 legacy `type`-missing @ 60s. Verified:
+- `?type=waiting` (default) → 3 sessions, avg 160s, max 300s. ✓
+- `?type=occupied` → 1 session, avg 900s. ✓
+- `?type=all` → 4 sessions, avg 345s, max 900s. ✓
+- `?type=garbage` → 422 literal_error. ✓
+- UI toggle round-trips via `include_occupied=1` URL param. ✓
+- Export URL inherits the same `type` so XLSX/CSV/PDF match the on-screen filter. ✓
 
-**Three options awaiting owner pick** (Stage 3):
-- **A** (agent recommendation): filter at the report layer — `?type=waiting` query param on `/api/reports/*` + UI hides `type="occupied"` by default + optional toggle. Preserves Flutter parity, keeps both data streams in DB, low effort.
-- **B**: drop the `type="occupied"` insert blocks entirely. Breaks Flutter parity, loses historical occupied-duration data permanently.
-- **C**: split the report into two side-by-side widgets matching Flutter's `WaitingTimeReport` + `OccupiedTimeReport`. Highest parity, biggest UI change.
+### ✅ CLOSED 2026-06-01 — CR-0022 (Δ-21): report cache invalidation on session-writing mutations
 
-**Action for next agent**: call `ask_human` to capture owner's verbatim A/B/C decision, then advance the CR row through Stages 4 → 7.
+Owner approved verbatim on 2026-06-01 along with CR-0021.
 
-### 🟡 CR-0022 — Report screen shows stale session count after Reserve→Assign
+**What shipped**: 1-line addition (+ 1 comment line) inside `invalidateAll()` in `frontend/src/hooks/useTableMutations.js`:
 
-**Owner report (2026-06-01)**: After a fresh Reserve→Assign on R#006 (already had 3 sessions), the report still shows 3 until you navigate away + back or refresh the page.
+```js
+queryClient.invalidateQueries({ queryKey: ["report"] });
+```
 
-**Root cause** (Stage 2 confirmed):
-- `frontend/src/hooks/useTableMutations.js:52-54` `invalidateAll()` only invalidates `["tables"]`, not `["report", …]`.
-- `frontend/src/hooks/useReport.js:9` uses `queryKey: ["report", tab, from, to]` with `staleTime: 30_000`.
-- Reports cache is never busted by session-writing mutations.
-
-**Fix shape** (single design — agreed pre-implementation): add `queryClient.invalidateQueries({ queryKey: ["report"] })` to `invalidateAll()`. Prefix match — invalidates every report query regardless of range. 1-line frontend change. Zero backend / contract impact.
-
-**Action for next agent**: call `ask_human` for go/no-go (bundle with CR-0021 ask), then advance through Stages 4 → 7.
-
-### After both CRs close
-
-Phase J (Testing & Validation) remains the next roadmap milestone. Open as a new CR (candidate CR-0023). Walk all 7 stages per the same governance pattern used for CR-0015 (Phase I).
+Prefix-match invalidation — flushes every report query regardless of tab, date range, or CR-0021 `type` filter. Zero backend / contract / data impact. The 409 error path in `handleError` was deliberately left untouched: a 409 means the mutation did not actually write a session, so the report cache does not need busting there.
 
 ### Deferred follow-up (not blocking)
 
@@ -54,15 +47,15 @@ Phase J (Testing & Validation) remains the next roadmap milestone. Open as a new
 
 ---
 
-## CR-0022 — OPEN at DISCOVERY (report cache invalidation, 2026-06-01)
+## CR-0022 — Closed (Report cache invalidation, 2026-06-01)
 
-Stage 2 root-cause and fix design captured in CR_LEDGER.md row CR-0022 and in the "Next Agent — Read This First" block above. Single-design fix; ready to apply once Stage 3 owner sign-off is captured.
+Stage 3 sign-off and full QA log captured in CR_LEDGER.md row CR-0022 and in the "Next Agent — Read This First" block above.
 
 ---
 
-## CR-0021 — OPEN at DISCOVERY (waiting-session report mixing, 2026-06-01)
+## CR-0021 — Closed (Waiting-session report mixing, 2026-06-01)
 
-Stage 2 root-cause + Flutter-parity audit captured in CR_LEDGER.md row CR-0021 and in the "Next Agent — Read This First" block above. Three options (A/B/C) on the table; owner has NOT yet picked.
+Stage 3 sign-off (Option A picked verbatim by owner) and full QA log captured in CR_LEDGER.md row CR-0021 and in the "Next Agent — Read This First" block above.
 
 ---
 

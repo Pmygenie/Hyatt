@@ -83,6 +83,33 @@ Each entry includes:
 
 ## Δ Entries (in chronological order)
 
+### Δ-20 — Waiting-session report `type` filter + UI toggle (CR-0021)
+
+- **Reason / customer approval**: CR-0021 (Stage 3 verbatim 2026-06-01 — *"CR-0021 (option A) and CR-0022 (Approved) -- go ahead and update the docs as well"*). Owner reported that Reassign / Reserve-from-Occupied flows were inflating the per-room "waiting sessions" count in `/reports` because both `type="waiting"` (customer wait) and `type="occupied"` (previous-customer dwell) sessions were aggregated together. Δ-14 §11 had locked the merged behaviour; Δ-20 reverses §11 with a filter at the report layer instead of dropping the data, preserving Flutter parity at the storage layer.
+- **Flutter behaviour**: Flutter rendered two separate widgets — `WaitingTimeReport` (reading SP key `waiting_time_<code>`) and `OccupiedTimeReport` (reading SP key `waitingtime_<code>`). The two streams never visually mixed.
+- **Migration behaviour**: Mongo continues to store both kinds in `waiting_sessions` under the unified `type` discriminator (per `docs/14_mongodb_schema.md` lines 227-228, 239-241). The report layer now filters by `type`:
+  - Backend: `GET /api/reports/{current-date,day-wise}{,/export}` accept `type: "waiting" | "occupied" | "all"` (default `"waiting"`). The Mongo predicate is `{$or: [{type: "waiting"}, {type: {$exists: false}}]}` when `type=waiting` so legacy documents predating the field are treated as customer-waits.
+  - Frontend: new URL param `include_occupied` (default off → `type=waiting`, `=1` → `type=all`). A pill toggle ("Include occupied durations") appears directly under the date-range card on `/reports`. URL is the source of truth so the toggled view is shareable. `useReport` query key now includes `type` so React Query refetches on toggle. `exportUrl` + `DownloadMenu` thread `typeFilter` so downloads match the on-screen view.
+- **Constraints introduced**: none — this Δ amends Δ-14 §11.
+- **Risk register link**: closes R-01 *visually* (occupied durations no longer hidden — they are one click away via the toggle) while reversing the Δ-14 §11 default that mixed both into a single number.
+- **Files changed**:
+  - `backend/services/reports_service.py` — `current_date_report` + `day_wise_report` accept `type_filter` parameter; module-level `_type_query()` helper.
+  - `backend/routers/reports.py` — `type` Query param added to all 4 endpoints (JSON + export, both tabs).
+  - `frontend/src/api/reports.js` — `fetchCurrentDate`, `fetchDayWise`, `exportUrl` accept `type`.
+  - `frontend/src/hooks/useReport.js` — `type` threaded through queryKey + fetcher args.
+  - `frontend/src/pages/ReportPage.jsx` — read `include_occupied` URL param; render toggle; pass `typeFilter` to `useReport` + `DateRangeCard`.
+  - `frontend/src/components/report/DateRangeCard.jsx` — forward `typeFilter` to `DownloadMenu` (both desktop + mobile rows).
+  - `frontend/src/components/report/DownloadMenu.jsx` — accept `typeFilter` and forward to `exportUrl`.
+
+### Δ-21 — Report query cache invalidation on session-writing mutations (CR-0022)
+
+- **Reason / customer approval**: CR-0022 (Stage 3 verbatim 2026-06-01 — *"CR-0021 (option A) and CR-0022 (Approved) -- go ahead and update the docs as well"*). Owner reported that the report screen showed a stale session count after Reserve→Assign until manual navigation-away/refresh.
+- **Flutter behaviour**: Flutter persisted to local `SharedPreferences` and re-read on every screen open — there was no client cache layer.
+- **Migration behaviour**: The React frontend caches both `["tables"]` and `["report", tab, from, to, type]` via TanStack Query with a 30s stale time. Prior to Δ-21, `invalidateAll()` (in `frontend/src/hooks/useTableMutations.js`) only invalidated `["tables"]`. After any session-writing mutation (`useAssignTable`, `useReassignTable`, `useReserveFromOccupied`, etc.), the report cache remained stale until natural expiry or a manual refetch trigger. Δ-21 adds a second `queryClient.invalidateQueries({ queryKey: ["report"] })` call inside `invalidateAll()`. Prefix-match invalidation flushes every report cache entry regardless of tab / range / `type`. 1-line frontend change; zero backend / contract / data impact.
+- **Constraints introduced**: none.
+- **Risk register link**: N/A — purely a client-side freshness fix.
+- **Files changed**: `frontend/src/hooks/useTableMutations.js` (single 2-line addition inside `invalidateAll`).
+
 ### Δ-14a — Phase I UI polish pass 1 (CR-0015a)
 
 - **Reason / customer approval**: Five UI corrections raised after CR-0015 closure smoke screenshot. Approved 2026-05-30 ("A.go").
