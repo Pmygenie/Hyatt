@@ -34,7 +34,7 @@ export default function TableDialog({ table, open, onClose }) {
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
       <DialogContent
         data-testid={`table-dialog-${table.code}`}
-        className="max-w-[440px] p-0 gap-0 [&>button]:hidden"
+        className="w-[calc(100%-2rem)] max-w-[440px] max-h-[calc(100vh-2rem)] overflow-y-auto rounded-lg p-0 gap-0 [&>button]:hidden"
       >
         {/* Header — only the table code */}
         <div

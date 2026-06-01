@@ -70,7 +70,10 @@ export function ResetButton() {
       </button>
 
       <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-        <AlertDialogContent data-testid="reset-confirm-dialog">
+        <AlertDialogContent
+          data-testid="reset-confirm-dialog"
+          className="w-[calc(100%-2rem)] max-w-[440px] max-h-[calc(100vh-2rem)] overflow-y-auto rounded-lg"
+        >
           <AlertDialogHeader>
             <AlertDialogTitle>Reset breakfast service?</AlertDialogTitle>
             <AlertDialogDescription>

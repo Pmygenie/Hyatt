@@ -83,6 +83,26 @@ Each entry includes:
 
 ## Δ Entries (in chronological order)
 
+### Δ-24 — Mobile dialog outer-presentation tightening (CR-0026)
+
+- **Reason / customer approval**: CR-0026 (Stage 3 verbatim 2026-06-01 — *"go"* on the Stage 4 plan with the 6 sub-decisions locked in: gutter 16 px, `rounded-lg` at all sizes, include max-height + `overflow-y-auto` safety, apply same treatment to `ConfirmResetDialog`, no internal spacing / typography / button / field-layout changes, no safe-area handling). Owner explicitly bounded scope: *"Do not modify: field layout, button alignment, input heights, font sizes, desktop appearance, other screen size appearance, backend logic."*
+- **Surfaces shipped** (all *Mandatory under CR-0026*):
+  - `frontend/src/components/dialog/TableDialog.jsx:37` — `DialogContent` className gained `w-[calc(100%-2rem)] max-h-[calc(100vh-2rem)] overflow-y-auto rounded-lg`. `max-w-[440px] p-0 gap-0 [&>button]:hidden` preserved.
+  - `frontend/src/components/controls/LifecycleButtons.jsx:75` — `AlertDialogContent` (the Reset confirmation dialog) gained `w-[calc(100%-2rem)] max-w-[440px] max-h-[calc(100vh-2rem)] overflow-y-auto rounded-lg` className.
+- **Layout math**:
+  - At viewport `< 472 px`: dialog renders at `viewport − 32 px` width with 16 px gutter each side and 16 px gutter top + bottom budget reserved for vertical overflow.
+  - At viewport `≥ 472 px`: dialog capped at `max-w-[440px]` and continues to centre — visual appearance pixel-identical to today.
+  - `rounded-lg` (`0.5rem`) applies at every viewport (overrides shadcn's `sm:rounded-lg` default, which would have left square corners below the `sm` breakpoint).
+- **Surfaces deliberately preserved** (per owner "Do not modify" list):
+  - All three `TableDialog` variants' field layout, button alignment, input heights, font sizes, header padding, body padding (`px-5 py-4 space-y-4`), label sizes, radio layout — **untouched**.
+  - Desktop / tablet appearance — **untouched** (gutter only kicks in below 472 px viewport because `max-w-[440px]` caps width, leaving `w-[calc(100%-2rem)]` as a no-op at wider viewports).
+  - Animation, backdrop, test ids, mutations, contracts — **untouched**.
+  - No safe-area-inset handling (flat 16 px on every device including notched ones, per Stage-3 sub-decision 6).
+- **Out-of-scope finding flagged at Stage 6**: a third `DialogContent` instance exists in `frontend/src/components/dialog/AddDynamicTableDialog.jsx:40`. It was NOT in the Stage 3 approval scope (owner approval named only `ConfirmResetDialog` for parity), so per Q6 authoring rule 7 it was left untouched. Surfaced to owner for a future CR if visual parity across all three dialogs is desired.
+- **Constraints introduced**: none.
+- **Risk register link**: N/A.
+- **Files changed**: `frontend/src/components/dialog/TableDialog.jsx`, `frontend/src/components/controls/LifecycleButtons.jsx`. **Backend untouched. All other frontend files untouched.**
+
 ### Δ-23 — Lock comment field in Occupied dialog + make card-level Clear bar passive (CR-0025)
 
 - **Reason / customer approval**: CR-0025 (Stage 3 verbatim 2026-06-01 — *"Approved - go ahead"* on the bundle: A1+A2+A3+A4 for the comment lock, B1+B2+B3+B4 for the passive Clear bar). CR was authored Q6-compliant with zero optional sub-clauses.

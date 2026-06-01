@@ -1,6 +1,6 @@
 # Agent Handoff — Operational Continuity
 
-> Last updated: 2026-06-01 (CR-0025 CLOSED via Δ-23 — Occupied-dialog comment lock + passive card-level Clear bar. Q6 governance rule active. **No CR is currently OPEN at any governance stage.**)
+> Last updated: 2026-06-01 (CR-0026 CLOSED via Δ-24 — mobile dialog 16 px gutter + rounded-lg + overflow safety. Q6 governance rule active. **No CR is currently OPEN at any governance stage. AddDynamicTableDialog flagged for a potential future parity CR.**)
 
 ---
 
@@ -57,8 +57,31 @@ Authoring rules 7 + 8. This block is the operational reminder.
 
 **No CRs are currently OPEN.** Roadmap is unblocked. The next
 roadmap milestone is **Phase J — Testing & Validation**, still NOT
-STARTED. Open it as its own CR (candidate CR-0026) and walk all 7
+STARTED. Open it as its own CR (candidate CR-0027) and walk all 7
 stages per the Q6-compliant pattern.
+
+### Flagged for a potential future CR (owner aware, not yet opened)
+
+`frontend/src/components/dialog/AddDynamicTableDialog.jsx:40` is the
+third `DialogContent` in the app. It was **not** included in CR-0026's
+mobile-gutter treatment (owner approval named only `ConfirmResetDialog`
+for parity, and per Q6 it was left untouched). If owner wants visual
+parity across all three dialogs, this should become its own
+Q6-compliant CR. Surfaced at CR-0026 Stage 6.
+
+### ✅ CLOSED 2026-06-01 — CR-0026 (Δ-24): mobile dialog outer-presentation tightening
+
+Owner approved verbatim on 2026-06-01. Six locked sub-decisions: gutter 16 px, `rounded-lg` at all sizes, include max-height + `overflow-y-auto` safety, apply same treatment to `ConfirmResetDialog`, no internal-spacing / typography / button / field-layout changes, no safe-area handling.
+
+**What shipped (all *Mandatory under CR-0026*)**:
+- `frontend/src/components/dialog/TableDialog.jsx:37` — `DialogContent` className gained `w-[calc(100%-2rem)] max-h-[calc(100vh-2rem)] overflow-y-auto rounded-lg`.
+- `frontend/src/components/controls/LifecycleButtons.jsx:75` — `AlertDialogContent` (Reset confirmation) gained `w-[calc(100%-2rem)] max-w-[440px] max-h-[calc(100vh-2rem)] overflow-y-auto rounded-lg`.
+
+**Layout math**: at viewport `< 472 px` the dialog renders at `viewport − 32 px` width with 16 px gutter each side and 16 px vertical budget; at `≥ 472 px` capped at `max-w-[440px]` (pixel-identical to today's desktop / tablet appearance).
+
+**What stayed untouched (per owner "Do not modify" list)**: field layout, button alignment, input heights, font sizes, header padding, body padding (`px-5 py-4 space-y-4`), label sizes, radio layout, animation, backdrop, test ids, mutations, contracts, backend.
+
+**Q6 Stage-6 split-diff**: zero unapproved surfaces leaked. `AddDynamicTableDialog.jsx:40` flagged as out-of-scope third dialog and explicitly NOT touched — surfaced to owner for potential future parity CR.
 
 ### ✅ CLOSED 2026-06-01 — CR-0025 (Δ-23): lock Occupied-dialog comment + passive card-level Clear bar
 

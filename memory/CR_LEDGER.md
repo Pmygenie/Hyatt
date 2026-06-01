@@ -48,6 +48,23 @@
 
 ## Active register
 
+### CR-0026 — Mobile dialog outer-presentation tightening (16 px gutter + rounded-lg + overflow safety)
+
+| Field | Value |
+|---|---|
+| Type | UI / responsive polish (outer dialog presentation only) |
+| Owner | customer (owner) |
+| Raised | 2026-06-01 |
+| Approved | **2026-06-01** — Stage 3 verbatim owner sign-off: *"Stage 3 Approval — 1. Gutter size: 16px · 2. Border radius: rounded-lg at all viewport sizes · 3. Include max-height + overflow-y-auto safety · 4. Apply the same dialog-shell treatment to ConfirmResetDialog for consistency · 5. No internal spacing, typography, button-layout, or field-layout changes in this CR · 6. No safe-area handling in this CR · Keep the scope limited to outer dialog presentation only. Do not modify: field layout, button alignment, input heights, font sizes, desktop appearance, other screen size appearance, backend logic. The goal is simply to make mobile dialogs feel like centered popups with proper spacing around them instead of edge-to-edge sheets."* Final go signal: *"go"*. |
+| Closed | **2026-06-01** (Δ-24) |
+| Status | **CLOSED** (Stages 3 → 7 walked in single session) |
+| Discovery doc | inline. Owner uploaded a mobile screenshot of the Available-state dialog on R#108 showing the dialog filling the full viewport edge-to-edge with no gutter, lopsided right-clustered buttons, and visually "congested" stacking. Root cause: shadcn `DialogContent` ships `w-full max-w-lg` with `sm:rounded-lg` and only `max-w-[440px]` is added by `TableDialog`; below 440 px viewport the dialog flexes to full width with 0 px lateral gutter. Owner explicitly scoped the fix to *outer* presentation only (gutter + radius + overflow safety), explicitly deferring all internal-spacing / typography / button-layout work to a future CR. |
+| Plan doc | **inline plan (Stage 4 — Q6 Mandatory-vs-Optional split)**: all 6 clauses (M1–M6) tagged *Mandatory under approved option*. Zero optional sub-decisions — CR was authored Q6-compliant. **M1**: mobile width = `calc(100% − 2rem)`, capped at `max-w-[440px]`. **M2**: `max-h-[calc(100vh − 2rem)]` + `overflow-y-auto`. **M3**: `rounded-lg` at every viewport. **M4**: identical treatment on `ConfirmResetDialog` (the Reset confirmation `AlertDialogContent` in `LifecycleButtons.jsx`). **M5**: nothing else changes. **M6**: no safe-area-inset. Files: `TableDialog.jsx`, `LifecycleButtons.jsx`. Backend untouched. |
+| CHANGELOG entries | Δ-24 (2026-06-01) |
+| CONSTRAINTS introduced | none |
+| Owner comments | Owner provided screenshot at mobile width (R#108 dialog edge-to-edge, buttons cluster right) and requirement list. Sub-decisions picked verbatim at Stage 3 after agent surfaced 6 sub-decisions. |
+| Approval comments | **2026-06-01 — Stage 3 verbatim owner sign-off**: *"go"*. **Stage 6 QA — manual verification (2026-06-01)**: ESLint clean on both touched files (`TableDialog.jsx`, `LifecycleButtons.jsx`). Source-level grep confirmed `w-[calc(100%-2rem)] max-w-[440px] max-h-[calc(100vh-2rem)] overflow-y-auto rounded-lg` applied at `TableDialog.jsx:37` and `LifecycleButtons.jsx:75`. **Q6 split-diff confirmation**: zero unapproved surfaces leaked into the Stage-5 build. Every shipped surface matches a Mandatory entry in the Stage-4 plan. Layout math verified: at viewport 390 px, dialog width = 358 px with 16 px gutter each side; at viewport ≥ 472 px, dialog stays capped at 440 px (desktop / tablet pixel-identical to today). **Out-of-scope finding flagged**: a third `DialogContent` exists in `frontend/src/components/dialog/AddDynamicTableDialog.jsx:40` that was NOT in the Stage 3 approval scope (owner named only `ConfirmResetDialog` for parity). Per Q6 authoring rule 7 it was left untouched. Surfaced to owner for a potential follow-up CR if cross-dialog visual parity is desired. **Q6 Stage-7 closure tag**: every surface in Δ-24 tagged *Mandatory under CR-0026*. |
+
 ### CR-0025 — Lock comment field in Occupied dialog + make card-level Clear bar passive
 
 | Field | Value |

@@ -42,11 +42,12 @@ full-stack web application.
 | post-I | Governance rule Q6 (explicit approval per sub-decision) | ✅ COMPLETE (CR-0023, 2026-06-01) |
 | post-I | Rollback of CR-0021 optional toggle | ✅ COMPLETE (CR-0024, Δ-22, 2026-06-01 — Option A) |
 | post-I | Lock Occupied-dialog comment + passive card Clear bar | ✅ COMPLETE (CR-0025, Δ-23, 2026-06-01) |
+| post-I | Mobile dialog outer-presentation tightening | ✅ COMPLETE (CR-0026, Δ-24, 2026-06-01) |
 | J | Testing & Validation | NOT STARTED |
 | J-K | (see roadmap) | NOT STARTED |
 
 **Current state** (2026-06-01): Phases A–I are CLOSED. CR-0016 through
-CR-0025 are CLOSED. **No CR is currently OPEN at any governance stage.**
+CR-0026 are CLOSED. **No CR is currently OPEN at any governance stage.**
 Roadmap is unblocked.
 
 ---
@@ -71,8 +72,28 @@ text and Stage-4 / Stage-6 / Stage-7 checklists live in
 
 **No CRs are currently OPEN at any governance stage.** Roadmap is
 unblocked. **Phase J (Testing & Validation)** is the next milestone —
-open it as its own CR (candidate CR-0026) and walk all 7 stages per the
+open it as its own CR (candidate CR-0027) and walk all 7 stages per the
 Q6-compliant pattern.
+
+### Flagged for a potential future CR (owner aware, not yet opened)
+
+`frontend/src/components/dialog/AddDynamicTableDialog.jsx:40` is the
+third `DialogContent` in the app and was **not** included in CR-0026's
+mobile-gutter treatment. Surfaced at Stage 6 of CR-0026 and explicitly
+left untouched per Q6 (owner approval named only `ConfirmResetDialog`
+for parity). If owner wants visual parity across all dialogs, this
+should become its own Q6-compliant CR.
+
+### ✅ CLOSED — CR-0026 (Δ-24): mobile dialog outer-presentation tightening
+
+Owner approved on 2026-06-01: gutter 16 px, `rounded-lg` at all sizes,
+max-height + `overflow-y-auto` safety, identical treatment on
+`ConfirmResetDialog`. Internal layout / typography / buttons / fields
+explicitly out of scope. `TableDialog.jsx:37` and `LifecycleButtons.jsx:75`
+gained `w-[calc(100%-2rem)] max-w-[440px] max-h-[calc(100vh-2rem)]
+overflow-y-auto rounded-lg`. At viewport `< 472 px` dialog renders with
+16 px gutter each side; at `≥ 472 px` desktop / tablet appearance is
+pixel-identical to today. Backend untouched.
 
 ### ✅ CLOSED — CR-0025 (Δ-23): lock comment field in Occupied dialog + passive card-level Clear bar
 
@@ -125,7 +146,8 @@ later rolled back under CR-0024 / Δ-22 — see above.
 
 | CR | Status | Δ entry | What it did |
 |----|--------|---------|-------------|
-| **CR-0025** | ✅ CLOSED 2026-06-01 | Δ-23 | Lock Occupied-dialog comment field + passive card-level Clear bar |
+| **CR-0026** | ✅ CLOSED 2026-06-01 | Δ-24 | Mobile dialog outer-presentation tightening (16 px gutter + rounded-lg + overflow safety) |
+| CR-0025 | ✅ CLOSED 2026-06-01 | Δ-23 | Lock Occupied-dialog comment field + passive card-level Clear bar |
 | CR-0024 | ✅ CLOSED 2026-06-01 | Δ-22 | Rollback of CR-0021 optional toggle (Option A) |
 | CR-0023 | ✅ CLOSED 2026-06-01 | (governance, no Δ) | Q6 governance rule — explicit approval for every sub-decision |
 | CR-0022 | ✅ CLOSED 2026-06-01 | Δ-21 | Report cache invalidation on session-writing mutations |
