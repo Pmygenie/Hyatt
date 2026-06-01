@@ -1,22 +1,151 @@
 # Agent Handoff — Operational Continuity
 
-> Last updated: 2026-05-30 (CR-0015 closed — Phase I Reports & Export shipped)
+> Last updated: 2026-06-01 (CR-0016, CR-0016a, CR-0017, CR-0018 closed; CR-0019 open at DISCOVERY awaiting Stage 3 owner approval)
 
 ---
 
 ## ⚡ Next Agent — Read This First
 
-**You are picking this up after CR-0015 closure. Phases A–I are all
-complete plus three Phase H sub-polish CRs (CR-0014a / CR-0014b /
-CR-0014c). The codebase is stable. The next phase on the roadmap is
-Phase J (Testing & Validation).**
+**You are picking this up mid-session on 2026-06-01. Phases A–I remain
+complete. Four small CRs were closed today (CR-0016 / CR-0016a / CR-0017
+/ CR-0018) and one is open at the Stage 3 gate (CR-0019). The codebase
+is functional end-to-end (177 tables seeded, reports endpoints live).**
 
-### Single pending phase: Phase J — open a new CR (CR-0016)
+### Single OPEN CR: CR-0019 — first-second timer stall fix (Option 1)
 
 | What | Where |
 |---|---|
-| Roadmap entry | `/app/docs/18_phased_migration_roadmap.md` §"Phase J" |
-| Phase I audit trail (governance template) | `CR_LEDGER.md` CR-0015, `discovery/phase_i_discovery.md`, `plans/phase_i_plan.md`, CHANGELOG Δ-14, CONSTRAINTS C-26/C-27 |
+| Owner report | "Reserve Table → 0s → stays 0s for ~2s → then 1s, 2s, 3s" — owner verbatim 2026-06-01. |
+| Stage 2 discovery | Inline in chat (interval-phase aliasing analysis on `useTimerTick.js:29` `setInterval(1000)` + `Math.floor` in `utils/time.js:40`). Re-summarised in CHANGELOG draft below. |
+| Stage 2 impact analysis | Inline in chat (6-section table: backend ❌ / reporting ❌ / state machine ❌ / timer math ❌ unchanged / architecture ❌ / risk = UI-only). |
+| Stage 3 gate | **PENDING — call `ask_human` for verbatim spec-freeze approval before Stage 4.** |
+| Anticipated scope (Stage 4 draft) | Add `bumpTick()` in `onSuccess` of `useReserveTable` (+ optionally `useReassignTable` + `useReserveFromOccupied`). Optionally expose a `resyncTick()` from `useTimerTick` that clears + restarts the interval phase-aligned to `Date.now()`. ≤ 2 files touched. |
+| Files anticipated to change | `frontend/src/hooks/useTableMutations.js`, possibly `frontend/src/hooks/useTimerTick.js`. Zero backend. |
+| Governance reminder | Per authoring rule #3 in `CR_LEDGER.md`, owner approval is mandatory before Stage 4 (Planning) begins. Do not implement until that gate clears. |
+
+### Roadmap-level pending phase: Phase J (Testing & Validation)
+
+Still NOT STARTED. Open as a separate CR when ready. README §"⚡ Next agent — read this first" stale claim about "Phase I" is preserved as-is per repo convention (README header drift documented in earlier session note).
+
+---
+
+## CR-0019 — OPEN at DISCOVERY (first-second timer stall)
+
+### Root cause (Stage 2 confirmed)
+
+Three pieces interact:
+
+1. **Single global `setInterval(1000)`** in `useTimerTick.js:29`, anchored at `<HomePage>` mount time `T0`. Beats land at `T0, T0+1000, T0+2000, …` independent of any reserve click.
+2. **`Math.floor((Date.now() − waiting_start_time) / 1000)`** in `utils/time.js:40`. Reads `0` while elapsed < 1000 ms.
+3. **`ReservedCard` only re-renders on `tick`** (`useMemo([table.waiting_start_time, tick])`, `ReservedCard.jsx:18`).
+
+So between Reserve click and the NEXT global tick beat there can be up to ~1 s of "0s" rendering; at the next beat elapsed is still 999 ms in the unlucky case (still floors to 0); only the beat AFTER that crosses 1000 ms and renders "1s". Visible "0s" window: ~1.0 s to ~2.0 s depending on phase.
+
+Not optimistic-update lag. Not clock skew (CR-0013a floor unrelated). Not backend.
+
+### Impact analysis (Stage 2 confirmed UI-only)
+
+| Dimension | Impact |
+|---|---|
+| Backend (FastAPI / Mongo / API contracts / `waiting_start_time`) | ❌ None |
+| Reports (avg/max/min/day-wise/exports/multi-browser) | ❌ None — server-computed from persisted UTC timestamps |
+| State machine (Reserve/Assign/Reassign/Close/Clear/Reset) | ❌ None — only `onSuccess` callback augmented |
+| Timer math (`Math.floor` formula) | ❌ Unchanged |
+| Single-fanout global tick (C-17) | ✅ Preserved (one extra `bumpTick()` per reserve, not per card) |
+| Polling | ❌ Untouched |
+| React Query / Zustand | ❌ Untouched (reuses existing `bumpTick` action) |
+| Persisted data | ❌ None |
+| Risk classification | UI-only / Frontend-only |
+
+### Awaiting Stage 3 gate
+
+Per authoring rule #3, owner approval is required before Stage 4 begins. Next action for the agent picking this up: call `ask_human` with the spec-freeze question — typically:
+
+> *"CR-0019 — Option 1 (force-bump + phase-realign on Reserve mutation success). Impact analysis confirmed UI-only / frontend-only. Approve Stage 3 → Stage 4?"*
+
+Once verbatim approval is captured, append to CR-0019 row, then draft Stage 4 plan and proceed.
+
+---
+
+## CR-0018 — Closed (UI polish: sticky panel + Emergent badge + button padding + "+" icon)
+
+### Locked decisions (Δ-17)
+
+| # | Decision |
+|---|---|
+| 1 | `<CategoryMultiSelectPanel />` lifted from `HomePage.jsx` into `<AppBar>` as a 4th row gated on `!breakfastStarted` (Option A). Inherits header `sticky top-0 z-50` — panel y stays at 62 px after `scrollTo(0, 4000)`. |
+| 2 | `<script src="https://assets.emergent.sh/scripts/emergent-main.js">` removed from `public/index.html`. Inline `<a id="emergent-badge">…</a>` block removed; hidden empty stub anchor retained as defensive no-op. Owner accepted platform-rebuild re-injection caveat. |
+| 3 | `AddExtraTableButton.jsx` padding `py-3` → `py-4` (~56 px tall). |
+| 4 | `AvailableCard.jsx` plus-icon container 44×44 → 40×40 (glyph size unchanged). |
+
+### Files delivered
+
+| Path | Change |
+|---|---|
+| `frontend/src/components/layout/AppBar.jsx` | MOD — import + render `<CategoryMultiSelectPanel />` as gated 4th row |
+| `frontend/src/pages/HomePage.jsx` | MOD — drop panel mount; trim unused `useAppStore`/`breakfastStarted` |
+| `frontend/public/index.html` | MOD — remove `emergent-main.js` script + inline badge anchor |
+| `frontend/src/components/controls/AddExtraTableButton.jsx` | MOD — `py-3` → `py-4` |
+| `frontend/src/components/card/AvailableCard.jsx` | MOD — plus-icon container 44 → 40 |
+
+### QA outcome (Stage 6)
+
+| Bar | Result |
+|---|---|
+| Visual smoke desktop 1920×800 | ✅ Panel sticky at y=62 after scroll-to-4000; emergent badge `display: none`; "Made with Emergent" text node absent from DOM; plus-icon bounding box = 40×40. |
+| Backend pytest | n/a — frontend-only. |
+| Frontend unit + Playwright | ⚠️ Not authored this session — folded into Phase J. |
+
+---
+
+## CR-0017 — Closed (env bootstrap: install missing deps + seed)
+
+### Root cause (Stage 2)
+
+After pulling branch `Emergent_01_06_26_09_38`, `pip install -r backend/requirements.txt` aborted with `ResolutionImpossible` on the `emergentintegrations==0.1.2 ↔ litellm 1.80.0` pin (litellm wheel has no distribution for this pod's arch). Pip's resolver aborts the entire batch on first conflict, so all *other* deps including `openpyxl` and `reportlab` were left uninstalled. Backend supervisor crashed at import time. Additionally, the fresh pod's Mongo had no `tables` collection.
+
+### Fix (Stage 5)
+
+1. `pip install openpyxl` (3.1.5 + et-xmlfile 2.0.0).
+2. `pip install reportlab` (4.5.1).
+3. `sudo supervisorctl restart backend` — clean startup, MongoDB ping OK.
+4. `cd /app/backend && python -m scripts.seed_v1` — 177 tables + 1 `app_state` doc.
+
+### Verification
+
+| Bar | Result |
+|---|---|
+| Backend supervisor status | ✅ RUNNING |
+| `GET /api/tables` | ✅ 200, count = 177 |
+| Frontend renders all sections | ✅ Verified screenshot |
+| Reports endpoints | ✅ Live (Phase I delivery from CR-0015) |
+
+### Deferred follow-up (NEW backlog item — not blocking)
+
+- **Strip unused LLM deps from `requirements.txt`** to make a single `pip install -r requirements.txt` succeed on this arch. `grep -r emergentintegrations /app/backend/` returns zero hits — these packages are not actually used by MyGenie runtime. Safe removals: `emergentintegrations==0.1.2`, and the `litellm` entry sourced from `customer-assets.emergentagent.com/internal-asset/library/litellm-1.80.0-py3-none-any.whl`. Not done in this CR to honour the environment-protection rule about not rewriting deps files without explicit owner sign-off. Promote to its own CR (CR-0020 candidate) when scoped.
+
+---
+
+## CR-0016a — Closed (favicon-only swap to dedicated favicon asset)
+
+| # | Decision (Δ-15a) |
+|---|---|
+| 1 | New `frontend/public/favicon.png` committed (28.4 KB). |
+| 2 | `public/index.html` two `<link>` tags (`rel=icon` + `apple-touch-icon`) repointed `mygenie-logo.png` → `favicon.png`. |
+| 3 | Header `<img data-testid="app-logo">` still points at `/mygenie-logo.png` — explicit owner directive "remember only for favicon". |
+| 4 | Frontend restarted (CRA expands `%PUBLIC_URL%` at server boot, not on hot reload). |
+
+Verified: favicon `link[rel=icon].href === '/favicon.png'`, HTTP 200; header logo `naturalWidth === 47`; title = "MyGenie Hostess".
+
+---
+
+## CR-0016 — Closed (MyGenie logo in header + initial favicon)
+
+| # | Decision (Δ-15) |
+|---|---|
+| 1 | Customer-supplied asset committed at `frontend/public/mygenie-logo.png` (1.9 KB green-hat / orange "ug" face PNG). |
+| 2 | `AppBar.jsx` brand cell: grey `<div>MG</div>` placeholder replaced with `<img src="/mygenie-logo.png" alt="MyGenie Hostess logo" class="rounded-lg shrink-0 object-contain" style={{width:36, height:36}}>`. `data-testid="app-logo"` preserved. |
+| 3 | `public/index.html`: `<link rel=icon>` + `apple-touch-icon` added; `<title>` → "MyGenie Hostess"; meta description updated. |
 
 ---
 
@@ -218,13 +347,26 @@ Validation) per the roadmap.
 | 2026-05-30 | H | CR-0014a closed: 6-issue Phase H polish. (1) Unified pill geometry across tabs/search/chips. (2) Dropped "All" pill — active-tab-reclick toggles to null. (3) Optimistic chip toggle via mutation `onMutate`+`onError` rollback. (4) Search bar 240px→144px. (5) Mobile rebuilt: tabs ALWAYS visible Row 2; chips+circular🔍 share Row 3; expand swaps chips for full-row search input. Desktop search centred. (6) Waiting view becomes flat responsive grid (no sections/dividers/NR/AddExtra), sorted by `waiting_start_time` ASC, regular+dynamic intermixed. |
 | 2026-05-30 | H | CR-0014b closed: 5 polish corrections after iPhone+iPad review. (1) `rounded-full`→`rounded-md` on tabs/chips/search to match Reset (mobile collapsed icon stays a circle). (2) Mobile search 🔍 moved to TABS row; on expand tabs hide (chips stay). (3) Mobile chips centred. (4) Tablet row = 3-section flex (tabs LEFT · search CENTRE · chips RIGHT). (5) Tablet row `pt-3` breathing room. |
 | 2026-05-30 | H+ | CR-0014c closed: pre-breakfast filter row simplification. `<ModeTabs />` self-gates on `breakfast_started` (returns null pre-breakfast) — matches existing `CategoryFilterChips.jsx` precedent (C-25). `<SearchField />` stays mounted pre-breakfast and grows to `w-full max-w-md` (~448px capped) on desktop / `flex-1` on tablet+mobile, so the row never has a lonely 144px input floating in empty space. Mobile row 2 skips the icon-collapse state machine pre-breakfast — search input renders always-expanded. `selectedMode` is cleared to `null` in both `useResetApp.onSuccess` and `useStartBreakfast.onSuccess` so a previously-active tab never silently survives a lifecycle transition (C-25 amends C-22). 4 files touched (ModeTabs, SearchField, AppBar, useTableMutations). Visual smoke at desktop 1920px confirmed: tabs hidden pre-breakfast, tabs visible post-breakfast, Reset clears mode + re-widens search. |
+| 2026-06-01 | brand | CR-0016 closed: owner-supplied MyGenie logo (1.9 KB green-hat/orange-face PNG) committed at `frontend/public/mygenie-logo.png`. `AppBar.jsx` `MG` placeholder replaced with `<img>` at 36×36; `index.html` favicon + apple-touch-icon links + `<title>` updated to "MyGenie Hostess". |
+| 2026-06-01 | brand | CR-0016a closed: dedicated higher-resolution `favicon.png` (28.4 KB) added; the two `<link>` tags in `index.html` repointed `mygenie-logo.png` → `favicon.png`. Header `<img>` kept on `mygenie-logo.png` per explicit owner directive ("remember only for favicon"). Frontend restarted to flush CRA's `%PUBLIC_URL%` resolution. |
+| 2026-06-01 | env / IF-03 | CR-0017 closed: backend was 502'ing after fresh-pod branch checkout because `pip install -r requirements.txt` aborted on the `emergentintegrations`↔`litellm` arch-incompatible wheel — `openpyxl` and `reportlab` left uninstalled, supervisor crashed on import. Installed both packages individually + ran `python -m scripts.seed_v1` (177 tables + app_state). `GET /api/tables` → 200 count=177; UI renders all sections. Follow-up to strip unused LLM deps from `requirements.txt` promoted to deferred backlog. |
+| 2026-06-01 | UI | CR-0018 closed: 4 polish issues in one pass. (1) `<CategoryMultiSelectPanel />` lifted from `HomePage.jsx` into `<AppBar>` as a 4th sticky row gated on `!breakfastStarted` (Option A) — panel y=62 after `scrollTo(0, 4000)`. (2) `assets.emergent.sh/scripts/emergent-main.js` script + `<a id="emergent-badge">` block removed from `public/index.html`; hidden empty stub anchor retained. (3) `AddExtraTableButton.jsx` `py-3` → `py-4`. (4) `AvailableCard.jsx` plus-icon container 44×44 → 40×40. |
+| 2026-06-01 | UX (open) | CR-0019 opened at Stage 2 — first-second timer stall (interval-phase aliasing on global `setInterval(1000)`). Discovery + impact analysis complete; Stage 3 owner approval pending; implementation not started. |
 
 ---
 
 ## Active Task
 
-**None.** Phase G (CR-0010) is CLOSED. Awaiting next user instruction to
-open Phase H (CR-0013) per the roadmap.
+**CR-0019 — first-second timer stall fix (Option 1).** Currently at
+**Stage 2 → 3 boundary**. Stage 2 discovery + impact analysis complete
+(documented in this file and in `CR_LEDGER.md`). Awaiting verbatim
+Stage 3 spec-freeze approval from owner before Stage 4 (Planning).
+**Do not implement until that gate clears.** Per `CR_LEDGER.md` authoring
+rule #3, the agent MUST call `ask_human` with the spec-freeze question.
+
+Anticipated implementation footprint (≤ 2 files, frontend only):
+`frontend/src/hooks/useTableMutations.js`, optionally
+`frontend/src/hooks/useTimerTick.js`.
 
 ---
 
@@ -320,6 +462,18 @@ open Phase H (CR-0013) per the roadmap.
   `useTableMutations` per Phase G plan §7.3.
 
 ### Deferred follow-ups (not blocking — promote to a CR when scoped)
+- **Strip unused LLM deps from `requirements.txt`** (introduced as
+  open follow-up by CR-0017, 2026-06-01). `emergentintegrations==0.1.2`
+  and the `litellm` wheel sourced from
+  `customer-assets.emergentagent.com/internal-asset/library/litellm-1.80.0-py3-none-any.whl`
+  cause `pip install -r requirements.txt` to fail with
+  `ResolutionImpossible` on this pod's arch — the litellm wheel has no
+  matching distribution. `grep -r emergentintegrations /app/backend/`
+  returns zero hits, so neither package is actually used by MyGenie
+  runtime. Removing both should make `pip install -r requirements.txt`
+  succeed in a single shot. Candidate CR-0020. Not done in CR-0017 to
+  honour the environment-protection rule about not rewriting deps files
+  without explicit owner sign-off.
 - **Server clock-skew compensation** (`useServerClockSkew` hook).
   CR-0013a applied a cosmetic floor at zero; proper fix is to fetch
   a server `now` on app bootstrap (e.g. from `/api/healthz` Date

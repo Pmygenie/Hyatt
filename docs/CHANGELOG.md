@@ -628,3 +628,62 @@ traceability but not counted as Δ.
   - MOD: `frontend/src/components/card/OccupiedCard.jsx`
     (subscribe to `tick`, derive `elapsedDisplay` via `useMemo`)
   - MOD: `frontend/src/pages/HomePage.jsx` (mount `useTimerTick()`)
+
+
+### Δ-15 — Brand asset: MyGenie logo in header + initial favicon (CR-0016)
+
+- **Reason / customer approval**: Owner supplied a MyGenie brand logo (green-hat + orange "ug" face PNG) and requested it appear in the header and as the favicon. Approved 2026-06-01 (verbatim: "i attached the mygenie logo -- need to put this logo in the header as well as favicon -- summarize the changes").
+- **Flutter behaviour**: N/A — Flutter app's icon set was not part of this migration scope.
+- **Migration behaviour** — locked changes:
+  1. **Asset committed** at `frontend/public/mygenie-logo.png` (1.9 KB).
+  2. **Header brand cell** in `frontend/src/components/layout/AppBar.jsx`: replaced the placeholder `<div style="background:#424242">MG</div>` 36×36 square with an `<img src="/mygenie-logo.png" alt="MyGenie Hostess logo" class="rounded-lg shrink-0 object-contain" style="width:36;height:36">`. `data-testid="app-logo"` preserved so Playwright targets continue to resolve.
+  3. **Favicon + apple-touch-icon** added in `frontend/public/index.html` via `<link rel="icon" type="image/png" href="%PUBLIC_URL%/mygenie-logo.png">` and matching `apple-touch-icon`. `<title>` updated "Emergent | Fullstack App" → "MyGenie Hostess". Meta description updated to "MyGenie Hostess — table management".
+- **Constraints introduced**: none.
+- **Risk register link**: N/A — visual asset change.
+- **Files changed**: `frontend/public/mygenie-logo.png` (NEW), `frontend/src/components/layout/AppBar.jsx` (MOD), `frontend/public/index.html` (MOD).
+
+### Δ-15a — Favicon-only swap to dedicated favicon asset (CR-0016a)
+
+- **Reason / customer approval**: Owner provided a separate higher-resolution PNG specifically for favicon use and asked to point only the favicon (not the header) at it. Approved 2026-06-01 (verbatim: "for favicon -- we need to use this image that i attached -- remember only for favicon").
+- **Migration behaviour**:
+  1. New asset committed at `frontend/public/favicon.png` (28.4 KB).
+  2. The two `<link>` tags in `frontend/public/index.html` (`rel="icon"` and `apple-touch-icon`) repointed from `/mygenie-logo.png` → `/favicon.png`.
+  3. `AppBar.jsx` header `<img>` remains pointed at `/mygenie-logo.png` (unchanged from Δ-15) — explicit owner directive: "remember only for favicon".
+  4. Frontend restarted because CRA's dev server expands `%PUBLIC_URL%` at server boot, not on hot reload.
+- **Constraints introduced**: none.
+- **Risk register link**: N/A.
+- **Files changed**: `frontend/public/favicon.png` (NEW), `frontend/public/index.html` (MOD — 2 `<link>` href values).
+
+### Δ-17 — UI polish: sticky category panel + remove Emergent badge + Add-Extra padding + "+" icon size (CR-0018)
+
+- **Reason / customer approval**: Four pre-breakfast UX issues raised by owner 2026-06-01: (1) the category-assignment panel scrolled out of view when the hostess scrolled to lower sections (R#403+) to tag tables; (2) the "Made with Emergent" floating pill should not appear; (3) the "Add Extra Table" button felt too short; (4) the table-card "+" icon felt slightly oversized. Approved 2026-06-01 (verbatim: "1.option A  2. ok  3.40px is good  -- approved").
+- **Migration behaviour** — locked design decisions:
+  1. **Sticky pre-breakfast category panel (Option A)**: `<CategoryMultiSelectPanel />` lifted out of `pages/HomePage.jsx` and mounted inside `<AppBar>` as a 4th row, gated on `!breakfastStarted`. The panel inherits the existing `sticky top-0 z-50` of the header — it now stays pinned below the brand/search rows when the grid scrolls. The panel self-gates internally on `selectedCodes.length === 0`, so it only renders when there is something to assign. Verified: panel `bounding_box().y === 62` after `window.scrollTo(0, 4000)`. Now-unused `useAppStore`/`breakfastStarted` imports trimmed from `HomePage.jsx`.
+  2. **Remove "Made with Emergent" branding**: deleted the runtime loader `<script src="https://assets.emergent.sh/scripts/emergent-main.js">` from `public/index.html`, and the inline `<a id="emergent-badge">` block (the entire 178×40 fixed-position floating pill at bottom-right). A hidden empty `<a id="emergent-badge" style="display:none !important">` stub anchor was retained as a defensive no-op so any external code that probes `document.querySelector('#emergent-badge')` does not throw. **Caveat flagged to owner**: this is an Emergent platform asset; the platform may re-inject it on rebuilds — owner accepted this trade-off ("ok").
+  3. **Add Extra Table button padding**: `AddExtraTableButton.jsx` `py-3` → `py-4`. Button now ~56 px tall — comfortably above 44 px touch-target minimum. Dashed-border style and `Plus` icon size unchanged.
+  4. **Table-card "+" icon size**: `AvailableCard.jsx` circle container 44×44 → **40×40**. `Plus` glyph size kept at 20 px so the icon stays prominent inside the smaller fill. Measured plus-icon bounding box at 40 × 40 post-fix.
+- **Constraints introduced**: none. The sticky-stack pattern (header z-50, optional sub-row z-50) reuses C-21..C-25 conventions; no new invariant.
+- **Risk register link**: N/A — pure UI polish, zero contract/backend/data impact.
+- **Files changed**:
+  - MOD: `frontend/src/components/layout/AppBar.jsx` (import + mount `CategoryMultiSelectPanel` as gated 4th header row).
+  - MOD: `frontend/src/pages/HomePage.jsx` (drop panel mount + unused `useAppStore` import + `breakfastStarted` selector).
+  - MOD: `frontend/public/index.html` (remove `emergent-main.js` script + inline badge anchor markup; keep hidden stub).
+  - MOD: `frontend/src/components/controls/AddExtraTableButton.jsx` (`py-3` → `py-4`).
+  - MOD: `frontend/src/components/card/AvailableCard.jsx` (plus-icon container 44 → 40).
+
+### IF-03 — Env bootstrap: install `openpyxl` + `reportlab` + run Phase-C seed (CR-0017)
+
+- **Source**: Owner-reported bug on fresh pod after pulling branch `Emergent_01_06_26_09_38` ("see check the tables are not loading" — UI showed "Failed to load tables. Please try again.").
+- **Pre-existing condition (not a Δ — restores intended Phase-D/I behaviour)**:
+  1. The bulk `pip install -r backend/requirements.txt` fails with `ResolutionImpossible` because `emergentintegrations==0.1.2` pins `litellm 1.80.0` (sourced from an Emergent-internal wheel URL) and the wheel has no distribution matching this pod's architecture. Because pip's resolver aborts the entire run on first conflict, *no other* requirements got installed — including `openpyxl` (Phase D' bulk-import dep) and `reportlab` (Phase I PDF-export dep). The backend supervisor consequently crashed at import time (`ModuleNotFoundError: openpyxl` → after fix, then `ModuleNotFoundError: reportlab`), and `GET /api/tables` returned 502 at the ingress.
+  2. The fresh pod's MongoDB had never been seeded — `tables` collection was empty even after backend recovery, so the API returned `200 []` and the frontend rendered the "Failed to load tables" empty-error state.
+- **Fix applied**:
+  1. `pip install openpyxl` (3.1.5 + et-xmlfile 2.0.0).
+  2. `pip install reportlab` (4.5.1).
+  3. `sudo supervisorctl restart backend` — backend boots cleanly, MongoDB ping OK.
+  4. `cd /app/backend && python -m scripts.seed_v1` (the idempotent Phase-C seed) — inserted 177 regular tables (R#001-025, R#104-138, R#203-241, R#301-341, R#403-439) and created the singleton `app_state` document.
+- **Effect on the hostess**: `GET /api/tables` → 200 with 177 rows; UI renders the full floor plan; reports remain empty until the first service runs (waiting-sessions preserved across resets per C-06).
+- **Open follow-up** (promoted to deferred backlog in AGENT_HANDOFF): `requirements.txt` should drop `emergentintegrations==0.1.2` and `litellm 1.80.0` (neither is used by MyGenie runtime — verified by `grep -r emergentintegrations backend/`) so future `pip install -r requirements.txt` succeeds on the pod's arch in a single shot. Not done in this CR to avoid touching `requirements.txt` without explicit owner sign-off (per environment-protection rule about not rewriting deps files).
+- **Constraints introduced**: none.
+- **Files changed**: none (env-only fix — packages installed via pip; data inserted via existing `scripts/seed_v1.py`).
+

@@ -379,6 +379,91 @@
 | Owner comments | Five UI corrections raised after the CR-0015 closure smoke screenshot: (1) header should be `← Report` not `← Back Reports`; (2) green tab bar + white pill looked bad — replaced with **underline tabs** (Notion/Stripe style); (3) Date range row had dead space on desktop / broke on mobile — merged with QuickFilterRow into ONE card with two modes: md+ inline single row, mobile two stacked rows (From+To on row 1, chips on row 2); (4) Room cards were defaulting to first-expanded — switched to all-collapsed; (5) Day Wise table had no column dividers and was left-aligned — centred all content + added column dividers + row hover state. Pure UI polish — no contract changes, no backend, no schema. |
 | Approval comments | Verbatim: "A.go" |
 
+### CR-0016 — Brand asset: MyGenie logo in header + initial favicon
+
+| Field | Value |
+|---|---|
+| Type | feature / brand |
+| Owner | customer (owner) + E1 agent (implementer) |
+| Raised | 2026-06-01 |
+| Approved | 2026-06-01 by customer (implicit — "i attached the mygenie logo -- need to put this logo in the header as well as favicon -- summarize the changes") |
+| Closed | 2026-06-01 |
+| Status | CLOSED |
+| Discovery doc | inline in chat (asset URL provided by customer; placement targets identified: AppBar brand row + `public/index.html` `<link rel=icon>`) |
+| Plan doc | inline in chat (3-file change table: download asset, replace placeholder `<div>MG</div>`, add favicon `<link>`) |
+| CHANGELOG entries | Δ-15 |
+| CONSTRAINTS introduced | none |
+| Owner comments | Replaced the grey `MG` placeholder square in `AppBar.jsx` with the customer-supplied PNG (green-hat / orange "ug" face). Added `<link rel="icon">` + `apple-touch-icon` references and updated `<title>` from "Emergent | Fullstack App" → "MyGenie Hostess". Same asset (`/mygenie-logo.png`) used for both header and favicon in this pass; favicon then refined under CR-0016a. Logo verified visible at 36×36 with `naturalWidth=47`. |
+| Approval comments | Verbatim instruction: "i attached the mygenie logo -- need to put this logo in the header as well as favicon -- summarize the changes" |
+
+### CR-0016a — Favicon-only swap to dedicated favicon image (sub-CR of CR-0016)
+
+| Field | Value |
+|---|---|
+| Type | feature / brand |
+| Owner | customer (owner) + E1 agent (implementer) |
+| Raised | 2026-06-01 |
+| Approved | 2026-06-01 by customer ("for favicon -- we need to use this image that i attached -- remember only for favicon") |
+| Closed | 2026-06-01 |
+| Status | CLOSED |
+| Discovery doc | inline in chat (single delta — point the two `<link>` tags at the new asset, keep `AppBar.jsx` `<img>` source unchanged) |
+| Plan doc | inline in chat (1-file change to `public/index.html`) |
+| CHANGELOG entries | Δ-15a |
+| CONSTRAINTS introduced | none |
+| Owner comments | Header logo kept pointing at `/mygenie-logo.png`; only the two `<link>` tags (`rel=icon` + `apple-touch-icon`) repointed to a new larger 28 KB `/favicon.png` for sharper rendering at tab/bookmark scales. Frontend was restarted because CRA expands `%PUBLIC_URL%` at dev-server boot. Verified: `favicon` link href = `/favicon.png`, HTTP 200; header `<img data-testid=app-logo>` src still `/mygenie-logo.png`. |
+| Approval comments | Verbatim: "for favicon -- we need to use this image that i attached -- remember only for favicon" |
+
+### CR-0017 — Env bootstrap: install missing backend deps + run Phase-C seed
+
+| Field | Value |
+|---|---|
+| Type | bug / env / deviation |
+| Owner | customer (owner) + E1 agent (implementer) |
+| Raised | 2026-06-01 |
+| Approved | 2026-06-01 by customer (implicit — bug report screenshot "Failed to load tables. Please try again.") |
+| Closed | 2026-06-01 |
+| Status | CLOSED |
+| Discovery doc | inline in chat (root cause stack — `GET /api/tables → 502` because backend supervisor crashed on `ModuleNotFoundError: openpyxl` then `ModuleNotFoundError: reportlab`. Root upstream cause: `pip install -r requirements.txt` failed earlier on `emergentintegrations==0.1.2 ↔ litellm 1.80.0` wheel — `litellm` wheel has no matching distribution for the pod's arch). |
+| Plan doc | inline in chat (3 steps — `pip install openpyxl`, `pip install reportlab`, `cd /app/backend && python -m scripts.seed_v1`) |
+| CHANGELOG entries | IF-03 |
+| CONSTRAINTS introduced | none (deviation documented; no new runtime invariant) |
+| Owner comments | After pulling branch `Emergent_01_06_26_09_38`, the bulk pip install failed on the `emergentintegrations`/`litellm` resolver — neither package is used by MyGenie at runtime, but the failure cascaded and left Phase D and Phase I deps uninstalled. Installed `openpyxl` (used by `services/bulk_import_service.py`) and `reportlab` (used by `services/report_exporters/pdf.py`) individually. Then ran `seed_v1` because the fresh pod's Mongo had no `tables` collection → 177 regular tables seeded idempotently + `app_state` singleton created. Verified `GET /api/tables` → 200, `count = 177`, UI now renders all cards. **Open follow-up**: `requirements.txt` should drop `emergentintegrations` and `litellm` to make `pip install -r requirements.txt` succeed on this arch — promoted to deferred backlog (see AGENT_HANDOFF). |
+| Approval comments | Verbatim bug report: "see check the tables are not loading" + attached screenshot showing the "Failed to load tables. Please try again." error state. Fix-and-summarise approval was implicit in the bug report; customer confirmed end-state by moving on to the next UI request without further comment. |
+
+### CR-0018 — UI polish: sticky category panel + remove Emergent badge + Add-Extra padding + "+" icon size
+
+| Field | Value |
+|---|---|
+| Type | bug / polish |
+| Owner | customer (owner) + E1 agent (implementer) |
+| Raised | 2026-06-01 |
+| Approved | 2026-06-01 by customer ("1.option A / 2. ok / 3.40px is good / -- approved") |
+| Closed | 2026-06-01 |
+| Status | CLOSED |
+| Discovery doc | inline in chat (4-issue table — sticky-scroll diagnosis pointing at `HomePage.jsx:47` flow-position of the panel; `<a id=emergent-badge>` + `assets.emergent.sh/scripts/emergent-main.js` injection points; `py-3` in `AddExtraTableButton.jsx`; `width/height: 44` in `AvailableCard.jsx`) |
+| Plan doc | inline in chat (proposal/risk table + 3 explicit owner Qs: Option A vs B for panel placement, OK to remove Emergent badge incl. caveat about platform re-injection, 40 px vs 38 px for "+" icon) |
+| CHANGELOG entries | Δ-17 |
+| CONSTRAINTS introduced | none |
+| Owner comments | Four pre-breakfast UX gaps fixed in one pass. (1) `<CategoryMultiSelectPanel />` was scrolling away when the hostess scrolled to Section 4 to tag R#403+ — lifted inside `<AppBar>` as a 4th row (Option A) gated on `!breakfastStarted` so it inherits the existing `sticky top-0 z-50`; panel y-coord stays at 62 px after `window.scrollTo(0, 4000)`. (2) Removed `<script src=assets.emergent.sh/scripts/emergent-main.js>` and the entire inline `<a id=emergent-badge>…Made with Emergent</a>` block from `public/index.html`; kept a hidden empty stub anchor as a defensive no-op. Flagged platform-rebuild re-injection risk to owner. (3) `AddExtraTableButton.jsx` padding `py-3` → `py-4` (button ~56 px tall, > 44 px touch-target minimum). (4) `AvailableCard.jsx` plus-icon container 44×44 → **40×40** (glyph stays `size={20}`). Measured plus-icon bounding box at 40×40 post-fix. |
+| Approval comments | Verbatim: "1.option A  2. ok  3.40px is good  -- approved" |
+
+### CR-0019 — First-second timer stall fix (Option 1: force-bump + phase-realign on Reserve)
+
+| Field | Value |
+|---|---|
+| Type | bug / UX-defect |
+| Owner | customer (owner) + E1 agent (implementer) |
+| Raised | 2026-06-01 |
+| Approved | **PENDING** — Stage 3 owner sign-off required before implementation |
+| Closed | — |
+| Status | **DISCOVERY** (Stage 2 complete, awaiting Stage 3 spec-freeze approval) |
+| Discovery doc | inline in chat (interval-phase aliasing root-cause walkthrough: shared `setInterval(1000)` anchored at `<HomePage>` mount → `floor((Date.now() − waiting_start_time) / 1000)` reads `0` for between ~1.0 s and ~2.0 s depending on when the click lands relative to the global tick beat) + impact analysis (frontend-only, zero backend/reporting/state-machine/persisted-data impact, single global tick architecture preserved, C-15..C-18 untouched) |
+| Plan doc | (to be authored at Stage 4, after Stage 3 approval) — anticipated scope: add `bumpTick()` to `onSuccess` of `useReserveTable` (and for symmetry `useReassignTable` + `useReserveFromOccupied`); optionally expose a `resyncTick()` from `useTimerTick` that clears + restarts the interval phase-aligned to `Date.now()` |
+| CHANGELOG entries | (to be assigned at Stage 5) |
+| CONSTRAINTS introduced | none anticipated (C-17 single-fanout global tick preserved; C-16 at-most-once-per-second cadence preserved post-resync) |
+| Owner comments | Surfaced 2026-06-01 from owner: "Reserve Table → Timer shows 0s → Stays at 0s for ~2 seconds → Then starts counting normally (1s, 2s, 3s)". Diagnosed as a classic interval-phase aliasing bug: not a backend lag, not optimistic-update jitter, not clock skew (CR-0013a already floors negatives). Three theoretical fix options weighed in chat; **Option 1 (force-bump + phase realign on Reserve mutation success)** chosen for being minimally invasive and architecturally consistent. Stage 2 impact analysis completed and confirmed UI-only: zero backend touchpoints, reports unaffected (server-computed `waiting_sessions.seconds` is the source of truth — UI display rate change cannot move it), state machine unaffected, persisted data unaffected. Files anticipated to change: `frontend/src/hooks/useTableMutations.js` (+ possibly `useTimerTick.js`). |
+| Approval comments | (awaiting Stage 3 verbatim sign-off — `ask_human` to be invoked next per governance rule #3) |
+
 ---
 
 ## Resolved register (closed CRs)
