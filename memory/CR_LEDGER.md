@@ -481,6 +481,40 @@
 | Owner comments | Owner attached a screenshot of the existing reset dialog and asked to trim the description down to just "All reservations and seated tables will be cleared. Dynamic tables will be removed." — removing the trailing "**Reports remain intact** — waiting sessions are preserved for analytics." sentence. Agent flagged that the removed sentence was actively reassuring hostesses that historical analytics survive a Reset; owner acknowledged the trade-off and explicitly chose Option A. Reset workflow itself is unchanged (`useResetApp` → `POST /api/app/reset`) — server still preserves `waiting_sessions` per C-06 (append-only invariant). Pure copy edit; zero backend / state-machine / reporting impact. |
 | Approval comments | Verbatim: "A (your ask) — drop the second sentence entirely. \"All reservations and seated tables will be cleared. Dynamic tables will be removed.\"  approved" |
 
+### CR-0021 — Waiting-session reports mix `type="occupied"` rows with `type="waiting"` (Reassign & Reserve-from-Occupied count toward the same per-room aggregate)
+
+| Field | Value |
+|---|---|
+| Type | bug / reporting / design-call |
+| Owner | customer (owner) + E1 agent (implementer) |
+| Raised | 2026-06-01 |
+| Approved | **PENDING** — Stage 3 owner sign-off (A / B / C) required before Stage 4 |
+| Closed | — |
+| Status | **DISCOVERY** (Stage 2 complete, awaiting Stage 3) |
+| Discovery doc | inline in chat (full backend trace + Flutter-parity audit) — full root-cause inlined below; reproduction flow + report cross-check confirmed. Also confirmed safe for Re-Reserve→Wait→Assign: that flow writes **2 records** (one `type="occupied"` at Re-Reserve for previous customer dwell, one `type="waiting"` at Assign for the new customer's wait). The `type="waiting"` row survives any `type="waiting"`-only filter — `assign()` is the **only** writer of `type="waiting"` in the codebase (`backend/services/tables_service.py:165`), so no customer-wait data is at risk of accidental hiding under Option A. |
+| Plan doc | (to be authored at Stage 4 after owner picks A / B / C) — three options on the table, see Approval comments below for the verbatim option descriptions presented to owner |
+| CHANGELOG entries | (to be assigned at Stage 5; tentatively Δ-20) |
+| CONSTRAINTS introduced | none anticipated under Option A; Options B/C may need a new CONSTRAINT documenting the type-filter contract |
+| Owner comments | Owner reproduced and reported 2026-06-01: "From Occupied state, click Reassign, complete reassign flow → a new waiting session appears to be getting recorded after Reassign". Stage 2 trace confirms: `reassign()` (`backend/services/tables_service.py:230-279`) inserts a `WaitingSessionDoc` with `type="occupied"` whenever `old.occupied_time is not None` and `prev_seconds > 0`. `reserve_from_occupied()` (lines 281-335) does the same with `type="occupied"` at the moment of Re-Reserve. Reports endpoint `current_date_report()` (`backend/services/reports_service.py:31-57`) pulls all sessions in the date range with NO `type` filter — both kinds are folded into the same per-room aggregate (`n`, `_sum`, `max_seconds`, `min_seconds`). Frontend `SessionRow.jsx`, `RoomCard.jsx`, `CurrentDateView.jsx` never reference `type`. Net effect: `type="occupied"` rows are rendered indistinguishably from `type="waiting"` rows in the UI count. This is the user-visible bug. **Critically, per Flutter parity the data layer is correct**: `docs/03_table_state_machine.md` row 73 explicitly says Occupied→Occupied (Reassign) "Saves waiting session: yes (`occupiedTime → now`)", and `docs/14_mongodb_schema.md` lines 227-228 + 239-241 document that the `type` discriminator exists precisely to unify Flutter's two SP keys (`waiting_time_<code>` → `type="waiting"`, `waitingtime_<code>` → `type="occupied"`). The drift from Flutter is in the **report UI** (Flutter rendered two separate widgets — `WaitingTimeReport` + `OccupiedTimeReport` — for the two data streams), not in the data writes. |
+| Approval comments | (awaiting Stage 3 verbatim sign-off) — three options presented inline: **(A) recommended**: filter at report layer — pass a `?type=waiting` query param to `/api/reports/*`, hide `type="occupied"` rows by default in the UI, optionally add a "show occupied durations too" toggle. Preserves Flutter parity, keeps both data streams in Mongo, fixes the visual mixing only. Low effort. **(B)**: stop writing `type="occupied"` entirely — remove the insert blocks in `reassign()` and `reserve_from_occupied()`. Breaks Flutter parity, loses historical "previous customer dwell time" data, non-recoverable. **(C)**: split the report into two side-by-side widgets matching Flutter's original `WaitingTimeReport` + `OccupiedTimeReport`. Highest parity, biggest UI change. |
+
+### CR-0022 — Report screen shows stale session count after Reserve→Assign until navigate-away/refresh
+
+| Field | Value |
+|---|---|
+| Type | bug / cache-invalidation |
+| Owner | customer (owner) + E1 agent (implementer) |
+| Raised | 2026-06-01 |
+| Approved | **PENDING** — Stage 3 owner sign-off (go / no-go) required before Stage 4 |
+| Closed | — |
+| Status | **DISCOVERY** (Stage 2 complete, awaiting Stage 3) |
+| Discovery doc | inline in chat (React Query cache invalidation gap identified between mutations and the report query) |
+| Plan doc | (to be authored at Stage 4 after owner approval) — **single design**: add `queryClient.invalidateQueries({ queryKey: ["report"] })` to the `invalidateAll()` helper in `frontend/src/hooks/useTableMutations.js`. Prefix match — invalidates every `["report", tab, from, to]` cache entry regardless of date range. 1-line change. |
+| CHANGELOG entries | (to be assigned at Stage 5; tentatively Δ-21) |
+| CONSTRAINTS introduced | none anticipated |
+| Owner comments | Owner reproduced and reported 2026-06-01: "Assume R#006 already has 3 waiting sessions recorded. Perform another valid Reserve → Assign. Expected: reports immediately show 4 sessions. Observed: reports still show 3 sessions. If I leave the report screen and open it again, or refresh the page, then it correctly shows 4 sessions." Stage 2 root cause: `frontend/src/hooks/useTableMutations.js:52-54` `invalidateAll()` only invalidates `["tables"]`. `frontend/src/hooks/useReport.js:9` uses `queryKey: ["report", tab, from, to]` with `staleTime: 30_000`. The reports cache is never busted after a session-writing mutation (Assign / Reassign / ReserveFromOccupied), so even on next visit within the 30s freshness window React Query serves the stale value. Pure frontend cache-invalidation bug. Zero backend / contract / data impact. |
+| Approval comments | (awaiting Stage 3 verbatim sign-off — `ask_human` to be invoked per governance rule #3 along with the CR-0021 decision) |
+
 ---
 
 ## Resolved register (closed CRs)

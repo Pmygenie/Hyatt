@@ -29,44 +29,85 @@ full-stack web application.
 | E | Frontend Foundation | ✅ COMPLETE |
 | F | Reservation & Seating Workflow (UI) | ✅ COMPLETE (+ CR-0011 + CR-0012 polish) |
 | G | Timers & State Sync | ✅ COMPLETE (CR-0010 + CR-0013 + CR-0013a, 2026-05-30) |
-| **H** | **Search, Filtering, Categories** | ✅ **COMPLETE (CR-0014, 2026-05-30)** |
+| H | Search, Filtering, Categories | ✅ COMPLETE (CR-0014, 2026-05-30) |
 | H+ | Pre-breakfast filter row simplification | ✅ COMPLETE (CR-0014c, 2026-05-30) |
-| **I** | **Reports & Export** | ✅ **COMPLETE (CR-0015, 2026-05-30)** |
+| **I** | **Reports & Export** | ✅ **COMPLETE (CR-0015 + CR-0015a, 2026-05-30)** |
+| post-I | Brand asset (logo + favicon) | ✅ COMPLETE (CR-0016 + CR-0016a, 2026-06-01) |
+| post-I | Env bootstrap fix (Δ-bootstrap + Phase-C re-seed) | ✅ COMPLETE (CR-0017, 2026-06-01) |
+| post-I | UI polish (sticky panel + Emergent badge + button padding + "+" icon) | ✅ COMPLETE (CR-0018, 2026-06-01) |
+| post-I | First-second timer stall fix (phase-realign on Reserve) | ✅ COMPLETE (CR-0019, 2026-06-01) |
+| post-I | Reset confirmation dialog copy trim | ✅ COMPLETE (CR-0020, 2026-06-01) |
+| **post-I** | **Waiting-session analytics — report mixing** | 🟡 **OPEN — Stage 2 done, awaiting Stage 3 owner approval (CR-0021)** |
+| **post-I** | **Waiting-session analytics — report cache invalidation** | 🟡 **OPEN — Stage 2 done, awaiting Stage 3 owner approval (CR-0022)** |
 | J | Testing & Validation | NOT STARTED |
 | J-K | (see roadmap) | NOT STARTED |
 
-**Current state**: Phases A–H complete plus three Phase H sub-polish CRs
-(CR-0014a/b/c). Hostess can run the full breakfast service end-to-end
-with live timers, two-tab sync, search, status mode tabs, category
-filtering, and a clean pre-breakfast AppBar that hides filter controls
-while keeping search available for category tagging.
-**Next phase: Phase I — Reports & Export.**
+**Current state** (2026-06-01): Phases A–I are CLOSED, plus six post-I
+CRs (CR-0016 through CR-0020) shipped today. **Two waiting-session
+analytics CRs are OPEN at the Stage 3 gate (CR-0021 + CR-0022).** Both
+have completed Stage 2 root-cause analysis; neither has been
+implemented; both need owner approval before any code change.
+
+**Next phase on the roadmap**: Phase J (Testing & Validation) — still
+NOT STARTED. Should be opened as its own CR (candidate CR-0023) after
+CR-0021 and CR-0022 are closed.
 
 ---
 
 ## ⚡ Next agent — read this first
 
-Phases A–H are **CLOSED**. The next change request waiting for action
-is **Phase I (Reports & Export)**. Phase I has not yet been opened as
-a CR; the next agent should:
+**Two CRs are currently open at the Stage 3 gate and block any new
+work**. Do not start Phase J or any other change until you have walked
+both through Stages 3 → 4 → 5 → 6 → 7 of the governance flow.
 
-1. Read `/app/memory/PRD.md` §6 P1 backlog for Phase I scope.
-2. Read `/app/docs/08_reporting_export.md` (the parity spec) +
-   `/app/docs/18_phased_migration_roadmap.md` §"Phase I".
-3. Open a new CR row (`CR-0015`) in `/app/memory/CR_LEDGER.md` with
-   Stage 1 intake; produce a Stage 2 discovery doc at
-   `/app/docs/discovery/phase_i_discovery.md`.
-4. Follow the 7-stage CR flow — same governance pattern that Phases
-   G and H ran through.
+### 🟡 OPEN — CR-0021: Reassign / Reserve-from-Occupied write `type="occupied"` sessions that the report UI cannot visually distinguish from customer-wait sessions
 
-For Phase H's audit trail, see:
-- `/app/memory/CR_LEDGER.md` rows **CR-0014**, **CR-0014a**, **CR-0014b**, **CR-0014c** (all CLOSED)
-- `/app/docs/discovery/phase_h_discovery.md` (LOCKED)
-- `/app/docs/discovery/cr_0014c_discovery.md` (LOCKED)
-- `/app/docs/plans/phase_h_plan.md` (LOCKED)
-- `/app/docs/plans/cr_0014c_plan.md` (LOCKED)
-- `/app/docs/CHANGELOG.md` **Δ-13, Δ-13a, Δ-13b, Δ-13c**
-- `/app/docs/CONSTRAINTS.md` **C-21 → C-25**
+| What | Where |
+|---|---|
+| Reproduction trace | `/app/memory/CR_LEDGER.md` § CR-0021 ("Owner comments") |
+| Root cause (Stage 2) | `backend/services/tables_service.py` writes `type="occupied"` rows in `reassign()` (lines 266-277) and `reserve_from_occupied()` (lines 322-333). `backend/services/reports_service.py` pulls all sessions regardless of `type` (lines 31-57). Frontend report components in `frontend/src/components/report/` don't reference `type` — both kinds are aggregated into the same per-room `n`/`avg`/`max`/`min`. |
+| Flutter parity context | `docs/03_table_state_machine.md` line 73 (Occupied→Occupied IS supposed to save a session) + `docs/14_mongodb_schema.md` lines 113, 227–228, 239–241 (the `type` discriminator exists *exactly* to unify the two Flutter SP keys — `waiting_time_<code>` and `waitingtime_<code>`). |
+| Stage 3 gate | **PENDING owner sign-off — three options A / B / C presented inline; owner has not yet picked.** |
+| Three options offered to owner | **A** (recommended): filter at report layer — add `?type=waiting` filter to `/api/reports/*` + hide `type="occupied"` in UI by default + optional toggle. Preserves Flutter parity, hides only the visual mixing. **B**: drop the `type="occupied"` inserts entirely — breaks Flutter parity, loses historical "previous customer dwell time" data forever. **C**: split the report into two side-by-side widgets matching Flutter's original `WaitingTimeReport` + `OccupiedTimeReport` — most faithful, biggest UI change. |
+| Re-Reserve safety verified | Yes — `assign()` is the **only** writer of `type="waiting"` (line 165). Every Reserved→Occupied transition terminates in `assign()`, so a `type="waiting"` filter (Option A) cleanly captures every customer-wait, including those that came via Occupied→Re-Reserve→Wait→Assign. Two records per Re-Reserve→Assign flow: one `occupied` at Re-Reserve, one `waiting` at Assign. The waiting row is preserved by the filter. |
+
+### 🟡 OPEN — CR-0022: Report screen shows stale session count until manual refresh
+
+| What | Where |
+|---|---|
+| Reproduction trace | `/app/memory/CR_LEDGER.md` § CR-0022 ("Owner comments") |
+| Root cause (Stage 2) | `frontend/src/hooks/useTableMutations.js` `invalidateAll()` invalidates only `["tables"]`, not `["report", …]`. `frontend/src/hooks/useReport.js` uses `queryKey: ["report", tab, from, to]` with `staleTime: 30_000`. After any session-writing mutation (Assign / Reassign / ReserveFromOccupied), the report query cache is never busted; navigating away then back, or full reload, is the only way to see fresh numbers. |
+| Stage 3 gate | **PENDING owner sign-off — single-design fix; ready to apply once approved.** |
+| Fix shape | 1-line addition to `invalidateAll()` in `useTableMutations.js`: `queryClient.invalidateQueries({ queryKey: ["report"] })`. Prefix match — invalidates every report query regardless of date range or tab. Zero backend change, zero contract change. UI-only / frontend-only. |
+
+### What the next agent must do
+
+1. **Read CR_LEDGER.md rows CR-0021 + CR-0022 in full** — both have complete Stage 2 discovery summaries.
+2. **Call `ask_human`** with the open A/B/C decision for CR-0021 + the simple go/no-go for CR-0022.
+3. **Capture verbatim Stage 3 approval** in both CR rows.
+4. Proceed to Stage 4 plan → Stage 5 implementation → Stage 6 QA → Stage 7 closure (Δ-20 + Δ-21 in CHANGELOG, CR row updates, AGENT_HANDOFF refresh, this README's "Current migration status" table updated).
+5. **Only after both are CLOSED**, propose opening Phase J as the next CR.
+
+### Recent audit trail (most-recent first)
+
+| CR | Status | Δ entry | What it did |
+|----|--------|---------|-------------|
+| **CR-0022** | 🟡 OPEN @ Stage 3 gate | — | Report cache invalidation |
+| **CR-0021** | 🟡 OPEN @ Stage 3 gate | — | Waiting-session report mixing |
+| CR-0020 | ✅ CLOSED 2026-06-01 | Δ-19 | Reset confirmation dialog copy trim |
+| CR-0019 | ✅ CLOSED 2026-06-01 | Δ-18 | First-second timer stall fix (phase-realign on Reserve) |
+| CR-0018 | ✅ CLOSED 2026-06-01 | Δ-17 | UI polish: sticky panel + Emergent badge + button padding + "+" icon |
+| CR-0017 | ✅ CLOSED 2026-06-01 | IF-03 | Env bootstrap — installed `openpyxl` + `reportlab`, re-ran Phase-C seed |
+| CR-0016a | ✅ CLOSED 2026-06-01 | Δ-15a | Dedicated favicon asset swap |
+| CR-0016 | ✅ CLOSED 2026-06-01 | Δ-15 | MyGenie logo in header + initial favicon |
+| CR-0015a | ✅ CLOSED 2026-05-30 | Δ-14a | Phase I UI polish pass 1 |
+| CR-0015 | ✅ CLOSED 2026-05-30 | Δ-14 | **Phase I — Reports & Export shipped** |
+
+For full audit detail see `/app/memory/CR_LEDGER.md`, `/app/docs/CHANGELOG.md`, and `/app/memory/AGENT_HANDOFF.md`.
+
+### Deferred follow-up (not blocking, not yet a CR)
+
+- **Strip unused LLM deps from `requirements.txt`** (raised by CR-0017, 2026-06-01). `emergentintegrations==0.1.2` + the bundled `litellm 1.80.0` wheel cause `pip install -r requirements.txt` to fail with `ResolutionImpossible` on this pod's arch — neither package is used by MyGenie runtime. Candidate CR-0023 or later.
 
 ---
 
