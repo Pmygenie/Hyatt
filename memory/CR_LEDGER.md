@@ -48,6 +48,23 @@
 
 ## Active register
 
+### CR-0027 — AddDynamicTableDialog mobile parity with CR-0026
+
+| Field | Value |
+|---|---|
+| Type | UI / responsive polish (outer dialog presentation parity) |
+| Owner | customer (owner) |
+| Raised | 2026-06-01 (surfaced as a Stage-6 flagged follow-up from CR-0026) |
+| Approved | **2026-06-01** — Stage 3 owner sign-off: owner authored a Q6-compliant CR directly, with every requirement marked mandatory. Verbatim title: *"CR-0027 — AddDynamicTableDialog Mobile Parity"*. All 5 numbered requirement blocks explicit and approved. |
+| Closed | **2026-06-01** (Δ-25) |
+| Status | **CLOSED** (Stages 3 → 7 walked in single session) |
+| Discovery doc | inline. Flagged at CR-0026 Stage 6 as an out-of-scope third dialog: `frontend/src/components/dialog/AddDynamicTableDialog.jsx:40` used `max-w-[420px] p-0 gap-0 [&>button]:hidden` and lacked the mobile gutter that CR-0026 had applied to the other two dialogs. Owner opened CR-0027 to bring it to parity. |
+| Plan doc | **inline plan (Stage 4 — Q6 Mandatory-vs-Optional split)**: every requirement clause Mandatory. Zero optional sub-decisions. **M1**: identical class merge as CR-0026 — `w-[calc(100%-2rem)] max-w-[440px] max-h-[calc(100vh-2rem)] overflow-y-auto rounded-lg`. **M2**: preserve test id `add-dynamic-dialog`, title "Extra Table Name", input, Cancel + Add buttons, validation, API. **M3**: width cap goes from 420 → 440 (named explicitly by owner as `max-w-[440px]`). **M4**: nothing else changes. Files: `AddDynamicTableDialog.jsx`. Backend untouched. |
+| CHANGELOG entries | Δ-25 (2026-06-01) |
+| CONSTRAINTS introduced | none |
+| Owner comments | Owner authored CR-0027 directly with all 5 numbered requirement blocks pre-set. No agent-side `ask_human` needed. Goal stated by owner: *"Make AddDynamicTableDialog visually consistent with the other dialogs after CR-0026, so mobile users see the same centered popup experience with proper spacing around the dialog instead of an edge-to-edge sheet."* |
+| Approval comments | **2026-06-01 — Stage 3 sign-off**: owner-authored CR text constitutes the explicit approval (every clause mandatory, scope locked at intake). **Stage 6 QA — manual verification (2026-06-01)**: ESLint clean on `AddDynamicTableDialog.jsx`. Source-level grep confirmed `w-[calc(100%-2rem)] max-w-[440px] max-h-[calc(100vh-2rem)] overflow-y-auto rounded-lg` applied at line 42. All 3 dialog files now share `max-w-[440px]` (parity achieved). Only remaining `max-w-[420px]` in the tree is in `frontend/src/components/ui/toast.jsx` (toast notifications — unrelated). Test id `add-dynamic-dialog`, title `"Extra Table Name"`, Cancel + Add buttons + handlers (`handleCancel` / `handleAdd`) + Enter-key wiring all preserved (verified via grep). Visual smoke: `wait_for_selector('[data-testid="add-dynamic-dialog"]')` succeeded on the live preview at mobile viewport. **Q6 Stage-6 split-diff confirmation**: zero unapproved surfaces leaked into the Stage-5 build. Single file touched, single line changed. **Q6 Stage-7 closure tag**: every surface in Δ-25 tagged *Mandatory under CR-0027*. CR-0026's flagged out-of-scope finding is now closed. |
+
 ### CR-0026 — Mobile dialog outer-presentation tightening (16 px gutter + rounded-lg + overflow safety)
 
 | Field | Value |

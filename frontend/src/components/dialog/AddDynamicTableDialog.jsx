@@ -39,7 +39,7 @@ export default function AddDynamicTableDialog({ open, onClose }) {
     >
       <DialogContent
         data-testid="add-dynamic-dialog"
-        className="max-w-[420px] p-0 gap-0 [&>button]:hidden"
+        className="w-[calc(100%-2rem)] max-w-[440px] max-h-[calc(100vh-2rem)] overflow-y-auto rounded-lg p-0 gap-0 [&>button]:hidden"
       >
         {/* Header */}
         <div className="px-5 pt-4 pb-3">

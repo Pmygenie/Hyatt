@@ -1,6 +1,6 @@
 # Agent Handoff — Operational Continuity
 
-> Last updated: 2026-06-01 (CR-0026 CLOSED via Δ-24 — mobile dialog 16 px gutter + rounded-lg + overflow safety. Q6 governance rule active. **No CR is currently OPEN at any governance stage. AddDynamicTableDialog flagged for a potential future parity CR.**)
+> Last updated: 2026-06-01 (CR-0027 CLOSED via Δ-25 — AddDynamicTableDialog mobile parity. All three dialogs now share consistent mobile presentation. Q6 governance rule active. **No CR is currently OPEN at any governance stage.**)
 
 ---
 
@@ -57,17 +57,27 @@ Authoring rules 7 + 8. This block is the operational reminder.
 
 **No CRs are currently OPEN.** Roadmap is unblocked. The next
 roadmap milestone is **Phase J — Testing & Validation**, still NOT
-STARTED. Open it as its own CR (candidate CR-0027) and walk all 7
+STARTED. Open it as its own CR (candidate CR-0028) and walk all 7
 stages per the Q6-compliant pattern.
 
-### Flagged for a potential future CR (owner aware, not yet opened)
+All three dialogs in the app (`TableDialog`, the Reset confirmation
+`AlertDialogContent` inside `LifecycleButtons`, and
+`AddDynamicTableDialog`) now share identical outer mobile presentation
+after CR-0026 + CR-0027. The CR-0026 Stage-6 out-of-scope flag is
+closed.
 
-`frontend/src/components/dialog/AddDynamicTableDialog.jsx:40` is the
-third `DialogContent` in the app. It was **not** included in CR-0026's
-mobile-gutter treatment (owner approval named only `ConfirmResetDialog`
-for parity, and per Q6 it was left untouched). If owner wants visual
-parity across all three dialogs, this should become its own
-Q6-compliant CR. Surfaced at CR-0026 Stage 6.
+### ✅ CLOSED 2026-06-01 — CR-0027 (Δ-25): AddDynamicTableDialog mobile parity
+
+Owner authored the CR text directly (Q6-compliant at intake — every
+requirement explicit, every sub-decision named). Single line in a
+single file: `frontend/src/components/dialog/AddDynamicTableDialog.jsx:42`
+`DialogContent` className now matches the CR-0026 pattern:
+`w-[calc(100%-2rem)] max-w-[440px] max-h-[calc(100vh-2rem)]
+overflow-y-auto rounded-lg p-0 gap-0 [&>button]:hidden`. Width cap
+moved 420 → 440 (named by owner) to match the other two dialogs.
+Test id, title "Extra Table Name", input, Cancel + Add buttons,
+handlers, Enter-key wiring — all preserved. Desktop / tablet
+appearance pixel-identical to today.
 
 ### ✅ CLOSED 2026-06-01 — CR-0026 (Δ-24): mobile dialog outer-presentation tightening
 

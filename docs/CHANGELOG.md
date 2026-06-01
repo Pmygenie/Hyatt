@@ -83,6 +83,20 @@ Each entry includes:
 
 ## Δ Entries (in chronological order)
 
+### Δ-25 — AddDynamicTableDialog mobile parity with CR-0026 (CR-0027)
+
+- **Reason / customer approval**: CR-0027 (Stage 3 verbatim 2026-06-01 — owner authored a Q6-compliant CR with every clause explicit and mandatory: 16 px gutter on mobile, identical class set as CR-0026 (`w-[calc(100%-2rem)] max-w-[440px] max-h-[calc(100vh-2rem)] overflow-y-auto rounded-lg`), preserve title + input + Cancel/Add buttons + validation + API + test IDs, desktop / tablet unchanged, no internal-spacing / typography / input-height / button-size / structural changes, no backend change). Surfaced as a flagged follow-up at CR-0026 Stage 6.
+- **Surfaces shipped** (all *Mandatory under CR-0027*):
+  - `frontend/src/components/dialog/AddDynamicTableDialog.jsx:42` — `DialogContent` className replaced from `max-w-[420px] p-0 gap-0 [&>button]:hidden` to `w-[calc(100%-2rem)] max-w-[440px] max-h-[calc(100vh-2rem)] overflow-y-auto rounded-lg p-0 gap-0 [&>button]:hidden`. Width cap nudged 420 → 440 to match the other two dialogs (CR-0027 requirement #2 explicitly named `max-w-[440px]`).
+- **Surfaces deliberately preserved** (per owner "Do not modify" list):
+  - Test id `add-dynamic-dialog`, title `"Extra Table Name"`, the comments-style `<Input>`, the Cancel + Add buttons + their `handleCancel` / `handleAdd` handlers + the Enter-key wiring on the input — **untouched**.
+  - Internal padding (`px-5 pt-4 pb-3` header, body padding, button row), typography (`text-lg font-semibold`), input height, button sizes / alignment, dialog content structure — **untouched**.
+  - Desktop / tablet appearance — **untouched** (gutter only kicks in below 472 px viewport, identical math to CR-0026).
+  - Backend, API, validation, mutation — **untouched**.
+- **Result**: all three dialogs in the app (`TableDialog`, `ConfirmResetDialog` / `AlertDialogContent` in `LifecycleButtons`, `AddDynamicTableDialog`) now share the same outer mobile presentation. CR-0026's out-of-scope finding is closed.
+- **Constraints introduced**: none.
+- **Files changed**: `frontend/src/components/dialog/AddDynamicTableDialog.jsx`. **Single line, single file.** Backend untouched. All other frontend files untouched.
+
 ### Δ-24 — Mobile dialog outer-presentation tightening (CR-0026)
 
 - **Reason / customer approval**: CR-0026 (Stage 3 verbatim 2026-06-01 — *"go"* on the Stage 4 plan with the 6 sub-decisions locked in: gutter 16 px, `rounded-lg` at all sizes, include max-height + `overflow-y-auto` safety, apply same treatment to `ConfirmResetDialog`, no internal spacing / typography / button / field-layout changes, no safe-area handling). Owner explicitly bounded scope: *"Do not modify: field layout, button alignment, input heights, font sizes, desktop appearance, other screen size appearance, backend logic."*
