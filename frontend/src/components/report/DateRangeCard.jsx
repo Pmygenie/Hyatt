@@ -18,7 +18,6 @@ export default function DateRangeCard({
   onToChange,
   tab,
   onRangeChange,
-  typeFilter = "waiting",
 }) {
   return (
     <div
@@ -75,7 +74,7 @@ export default function DateRangeCard({
             Week
           </button>
           <div className="pl-3">
-            <DownloadMenu tab={tab} from={from} to={to} typeFilter={typeFilter} />
+            <DownloadMenu tab={tab} from={from} to={to} />
           </div>
         </div>
       </div>
@@ -106,7 +105,7 @@ export default function DateRangeCard({
           Week
         </button>
         <div className="flex-1 flex justify-center">
-          <DownloadMenu tab={tab} from={from} to={to} typeFilter={typeFilter} />
+          <DownloadMenu tab={tab} from={from} to={to} />
         </div>
       </div>
     </div>

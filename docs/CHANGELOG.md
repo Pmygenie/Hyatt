@@ -83,6 +83,23 @@ Each entry includes:
 
 ## Δ Entries (in chronological order)
 
+### Δ-22 — Rollback of CR-0021 optional toggle (CR-0024 Option A)
+
+- **Reason / customer approval**: CR-0024 (Stage 3 verbatim 2026-06-01 — *"option A approved"*). Per the Q6 governance rule installed in CR-0023, the "Include occupied durations" toggle that shipped under CR-0021 (Δ-20) was an *optional* sub-clause of Option A and therefore required its own verbatim sign-off. It did not have one. CR-0024 Option A is the strict revert.
+- **Surfaces removed (all Mandatory under CR-0024 Option A — no optional sub-decisions)**:
+  - `frontend/src/pages/ReportPage.jsx` — removed `include_occupied` URL search param parsing, the iOS-style pill toggle row, the `toggleIncludeOccupied` handler, and all references to `typeFilter`.
+  - `frontend/src/hooks/useReport.js` — reverted `type` segment from the `["report", tab, from, to]` query key; reverted the 4th `type` argument from the hook signature and the fetcher call sites.
+  - `frontend/src/api/reports.js` — reverted the `type` parameter from `fetchCurrentDate`, `fetchDayWise`, and `exportUrl`. Backend continues to apply its default `type="waiting"` filter on every request.
+  - `frontend/src/components/report/DateRangeCard.jsx` — reverted the `typeFilter` prop (no longer accepts or forwards it).
+  - `frontend/src/components/report/DownloadMenu.jsx` — reverted the `typeFilter` prop; export URLs no longer carry an explicit `type` query string.
+- **Surfaces preserved (Mandatory under CR-0021 — out of scope for CR-0024)**:
+  - Backend `type: "waiting" | "occupied" | "all"` query param on `/api/reports/{current-date,day-wise}{,/export}` with default `"waiting"`. Mongo `$or` predicate that treats `type`-missing legacy documents as `"waiting"`.
+  - `ReportsService.current_date_report` / `day_wise_report` `type_filter` parameter and the `_type_query()` helper.
+  - Δ-21 (`["report"]` cache invalidation in `useTableMutations.js`) — unrelated, stays.
+- **Constraints introduced**: none.
+- **Risk register link**: re-opens the visual concern flagged at the Δ-14 §11 → CR-0021 transition (occupied-duration data is now stored but unreachable through any UI surface). Owner accepted this trade-off explicitly. The data is preserved in Mongo and could be exposed in a future CR via a properly-approved surface.
+- **Files changed**: `frontend/src/pages/ReportPage.jsx`, `frontend/src/hooks/useReport.js`, `frontend/src/api/reports.js`, `frontend/src/components/report/DateRangeCard.jsx`, `frontend/src/components/report/DownloadMenu.jsx`. **No backend changes.**
+
 ### Δ-20 — Waiting-session report `type` filter + UI toggle (CR-0021)
 
 - **Reason / customer approval**: CR-0021 (Stage 3 verbatim 2026-06-01 — *"CR-0021 (option A) and CR-0022 (Approved) -- go ahead and update the docs as well"*). Owner reported that Reassign / Reserve-from-Occupied flows were inflating the per-room "waiting sessions" count in `/reports` because both `type="waiting"` (customer wait) and `type="occupied"` (previous-customer dwell) sessions were aggregated together. Δ-14 §11 had locked the merged behaviour; Δ-20 reverses §11 with a filter at the report layer instead of dropping the data, preserving Flutter parity at the storage layer.

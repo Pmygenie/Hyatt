@@ -37,38 +37,62 @@ full-stack web application.
 | post-I | UI polish (sticky panel + Emergent badge + button padding + "+" icon) | ✅ COMPLETE (CR-0018, 2026-06-01) |
 | post-I | First-second timer stall fix (phase-realign on Reserve) | ✅ COMPLETE (CR-0019, 2026-06-01) |
 | post-I | Reset confirmation dialog copy trim | ✅ COMPLETE (CR-0020, 2026-06-01) |
-| post-I | Waiting-session analytics — report mixing | ✅ COMPLETE (CR-0021, Δ-20, 2026-06-01) |
+| post-I | Waiting-session analytics — report mixing | ✅ COMPLETE (CR-0021, Δ-20, 2026-06-01 — mandatory clauses only) |
 | post-I | Waiting-session analytics — report cache invalidation | ✅ COMPLETE (CR-0022, Δ-21, 2026-06-01) |
+| post-I | Governance rule Q6 (explicit approval per sub-decision) | ✅ COMPLETE (CR-0023, 2026-06-01) |
+| post-I | Rollback of CR-0021 optional toggle | ✅ COMPLETE (CR-0024, Δ-22, 2026-06-01 — Option A) |
 | J | Testing & Validation | NOT STARTED |
 | J-K | (see roadmap) | NOT STARTED |
 
-**Current state** (2026-06-01): Phases A–I are CLOSED, plus eight post-I
-CRs (CR-0016 through CR-0022) shipped today. **The roadmap is now
-unblocked at the Stage 3 gate — no CR is currently OPEN.**
+**Current state** (2026-06-01): Phases A–I are CLOSED. CR-0016 through
+CR-0024 are CLOSED. **No CR is currently OPEN at any governance stage.**
+Roadmap is unblocked.
 
-**Next phase on the roadmap**: Phase J (Testing & Validation) — still
-NOT STARTED. Should be opened as its own CR (candidate CR-0023). Walk
-all 7 stages per the same governance pattern used for CR-0015 (Phase I).
+---
+
+## ⚠️ Governance rule Q6 (set 2026-06-01, CR-0023) — READ THIS
+
+**No new functionality, UI control, UX element, toggle, filter,
+workflow change, environment switch, or architectural addition may
+be implemented unless it has been *explicitly* approved by the
+owner.** A verbatim Stage 3 sign-off on a parent option authorises
+only the *mandatory* clauses of that option. Any "optional",
+"recommended", or "we could also" sub-clause is its own approval
+gate. Suggestions stay in the proposal / discovery section of the CR
+row until their own approval is captured. Retroactive approval for
+an already-shipped unapproved surface is itself a separate CR. Full
+text and Stage-4 / Stage-6 / Stage-7 checklists live in
+`memory/CR_LEDGER.md` masthead + Authoring rules 7 + 8.
 
 ---
 
 ## ⚡ Next agent — read this first
 
-**No CRs are currently OPEN at any governance stage.** Phase J
-(Testing & Validation) is the next roadmap milestone. Open as a new
-CR (candidate CR-0023) and walk all 7 stages.
+**No CRs are currently OPEN at any governance stage.** Roadmap is
+unblocked. **Phase J (Testing & Validation)** is the next milestone —
+open it as its own CR (candidate CR-0025) and walk all 7 stages per the
+Q6-compliant pattern (every surface tagged Mandatory vs Optional at
+Stage 4, every Optional item with its own verbatim approval or
+explicit deferral, Stage-6 split-diff confirmation, Stage-7 closure
+tags).
 
-### ✅ CLOSED — CR-0021 (Δ-20): Report layer now filters by session `type`
+### ✅ CLOSED — CR-0024 (Δ-22): rollback of CR-0021 optional toggle (Option A)
 
-Owner picked **Option A** on 2026-06-01. Backend: `type:
-"waiting" | "occupied" | "all"` query param added to all 4 report
-endpoints (JSON + export, both tabs); default `"waiting"`. Frontend:
-new `include_occupied` URL param + iOS-style toggle directly under the
-date-range card. Default OFF hides `type="occupied"` rows; ON
-restores the Δ-14 merged view. Legacy `type`-missing documents are
-treated as `"waiting"` (defensive `$or` predicate). `useReport` query
-key includes `type` so toggling refetches cleanly. `exportUrl` +
-`DownloadMenu` thread the same filter so downloads match the screen.
+Owner approved Option A verbatim on 2026-06-01: *"option A approved"*.
+The "Include occupied durations" toggle that shipped under CR-0021
+without explicit approval has been removed. Specifically: the
+`include_occupied` URL param parsing, the iOS-style toggle row, and
+all `typeFilter` prop threading from `ReportPage` → `DateRangeCard` →
+`DownloadMenu` have been reverted. `useReport` / `fetchCurrentDate` /
+`fetchDayWise` / `exportUrl` no longer accept a `type` argument.
+Backend filter (default `type="waiting"` on `/api/reports/*`) is
+preserved — that was the CR-0021 mandatory clause and the single
+source of truth for the report filter going forward.
+
+### ✅ CLOSED — CR-0023 (Q6 governance rule)
+
+Authoring rules 7 + 8 added to `memory/CR_LEDGER.md`. Effective
+immediately for all CRs from CR-0024 onward.
 
 ### ✅ CLOSED — CR-0022 (Δ-21): Report cache invalidated on session-writing mutations
 
@@ -78,12 +102,23 @@ in addition to `["tables"]`. Prefix-match flushes every report query
 regardless of tab / date range / CR-0021 `type` filter. Zero backend
 change.
 
+### ✅ CLOSED — CR-0021 (Δ-20): Report layer now filters by session `type` (Option A — mandatory clauses only)
+
+Owner picked **Option A** on 2026-06-01. Backend: `type:
+"waiting" | "occupied" | "all"` query param added to all 4 report
+endpoints (JSON + export, both tabs); default `"waiting"`. Legacy
+`type`-missing documents are treated as `"waiting"` (defensive `$or`
+predicate). The frontend toggle that originally accompanied Δ-20 was
+later rolled back under CR-0024 / Δ-22 — see above.
+
 ### Recent audit trail (most-recent first)
 
 | CR | Status | Δ entry | What it did |
 |----|--------|---------|-------------|
-| **CR-0022** | ✅ CLOSED 2026-06-01 | Δ-21 | Report cache invalidation on session-writing mutations |
-| **CR-0021** | ✅ CLOSED 2026-06-01 | Δ-20 | Waiting-session report `type` filter + UI toggle (Option A) |
+| **CR-0024** | ✅ CLOSED 2026-06-01 | Δ-22 | Rollback of CR-0021 optional toggle (Option A) |
+| CR-0023 | ✅ CLOSED 2026-06-01 | (governance, no Δ) | Q6 governance rule — explicit approval for every sub-decision |
+| CR-0022 | ✅ CLOSED 2026-06-01 | Δ-21 | Report cache invalidation on session-writing mutations |
+| CR-0021 | ✅ CLOSED 2026-06-01 | Δ-20 | Waiting-session report `type` filter (Option A mandatory clauses; toggle later rolled back via CR-0024) |
 | CR-0020 | ✅ CLOSED 2026-06-01 | Δ-19 | Reset confirmation dialog copy trim |
 | CR-0019 | ✅ CLOSED 2026-06-01 | Δ-18 | First-second timer stall fix (phase-realign on Reserve) |
 | CR-0018 | ✅ CLOSED 2026-06-01 | Δ-17 | UI polish: sticky panel + Emergent badge + button padding + "+" icon |

@@ -3,10 +3,14 @@
  * URL-encoded state for shareability.
  *
  * Phase I (CR-0015 / Δ-14). Discovery + plan in /app/docs.
- * CR-0021 (Δ-20): "Include occupied durations" toggle. Default = OFF
- *   (UI shows only `type="waiting"` sessions, matching Flutter's
- *   `WaitingTimeReport` widget semantics). ON includes both kinds —
- *   equivalent to the Δ-14 legacy merged view.
+ * CR-0021 (Δ-20) — mandatory clauses only: backend report endpoints now
+ *   filter to `type="waiting"` by default. UI is unchanged here; the
+ *   filter happens server-side.
+ * CR-0024 (Δ-22) — the optional "Include occupied durations" toggle
+ *   from CR-0021 was rolled back: no `include_occupied` URL param,
+ *   no toggle row, no `typeFilter` threading. Backend default
+ *   (`type="waiting"`) is the single source of truth for the report
+ *   filter.
  */
 import { useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -29,11 +33,6 @@ export default function ReportPage() {
   const tab = params.get("tab") === "daywise" ? "daywise" : "current";
   const from = params.get("from") || todayIso();
   const to = params.get("to") || todayIso();
-  // CR-0021 (Δ-20): "1" → include occupied durations; anything else
-  // (missing / "0") → waiting-only. URL is the single source of truth
-  // so the report view stays shareable.
-  const includeOccupied = params.get("include_occupied") === "1";
-  const typeFilter = includeOccupied ? "all" : "waiting";
 
   // On first mount, ensure URL has defaults.
   useEffect(() => {
@@ -62,17 +61,7 @@ export default function ReportPage() {
 
   const setTab = (newTab) => setParam("tab", newTab);
 
-  const toggleIncludeOccupied = (next) => {
-    const p = new URLSearchParams(params);
-    if (next) {
-      p.set("include_occupied", "1");
-    } else {
-      p.delete("include_occupied");
-    }
-    setParams(p, { replace: true });
-  };
-
-  const { data, isLoading, error } = useReport(tab, from, to, typeFilter);
+  const { data, isLoading, error } = useReport(tab, from, to);
 
   return (
     <div
@@ -107,53 +96,7 @@ export default function ReportPage() {
         onToChange={(v) => setParam("to", v)}
         tab={tab}
         onRangeChange={setRange}
-        typeFilter={typeFilter}
       />
-
-      {/* CR-0021 (Δ-20): occupied-durations toggle.
-          Default OFF → only customer-wait sessions are counted. */}
-      <div
-        data-testid="include-occupied-row"
-        className="mx-4 mt-3 flex items-center justify-between bg-white border rounded-md px-4 py-2.5"
-        style={{ borderColor: "#E5E7EB" }}
-      >
-        <div>
-          <div
-            className="text-sm font-semibold"
-            style={{ color: "#111827" }}
-          >
-            Include occupied durations
-          </div>
-          <div className="text-xs" style={{ color: "#6B7280" }}>
-            Adds previous-customer dwell sessions (Reassign &amp;
-            Reserve-from-Occupied) to the totals.
-          </div>
-        </div>
-        <label
-          className="relative inline-flex items-center cursor-pointer shrink-0 ml-3"
-          aria-label="Include occupied durations"
-        >
-          <input
-            data-testid="include-occupied-toggle"
-            type="checkbox"
-            className="sr-only peer"
-            checked={includeOccupied}
-            onChange={(e) => toggleIncludeOccupied(e.target.checked)}
-          />
-          <span
-            className="w-10 h-6 rounded-full transition-colors"
-            style={{
-              backgroundColor: includeOccupied ? "#F97316" : "#D1D5DB",
-            }}
-          />
-          <span
-            className="absolute left-0.5 top-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform"
-            style={{
-              transform: includeOccupied ? "translateX(16px)" : "translateX(0)",
-            }}
-          />
-        </label>
-      </div>
 
       {isLoading && <LoadingSkeleton />}
 

@@ -1,6 +1,55 @@
 # Agent Handoff — Operational Continuity
 
-> Last updated: 2026-06-01 (CR-0016 through CR-0022 all CLOSED. **No CR is currently OPEN at any governance stage. Phase J is the next roadmap milestone.**)
+> Last updated: 2026-06-01 (CR-0024 CLOSED via Δ-22 — Option A revert of the CR-0021 toggle. Q6 governance rule active. **No CR is currently OPEN at any governance stage.**)
+
+---
+
+## ⚠️ MANDATORY READING — Q6 Governance Rule (set 2026-06-01, CR-0023)
+
+**No new functionality, UI control, UX element, toggle, filter,
+workflow change, environment switch, or architectural addition may
+be implemented unless it has been *explicitly* approved by the owner.**
+
+The "explicit" bar is high:
+
+- A verbatim Stage 3 sign-off on a parent option authorises ONLY the
+  **mandatory** clauses of that option.
+- Any clause inside the option's description that uses words like
+  **"optional"**, **"optionally"**, **"recommended add-on"**,
+  **"we could also"**, **"could include"** is a **separate approval
+  gate**. Each one needs its own verbatim `ask_human` →
+  verbatim-owner-response cycle before a line of code touching it
+  is written.
+- Suggestions, alternatives, and improvements are welcome but must
+  remain in the proposal / discovery section of the CR row until
+  their own approval is captured.
+- Retroactive approval for an unapproved surface that already
+  shipped is itself a **separate CR** — see CR_LEDGER.md authoring
+  rule 8.
+
+**Stage-4 plan checklist** (mandatory for every CR going forward):
+
+1. List every surface the option adds (control, param, URL key,
+   route, env var, table, index, anything).
+2. Tag each as **Mandatory under approved option** or **Optional /
+   needs separate approval**.
+3. For each "Optional" item, either: (a) cite the verbatim owner
+   approval that authorises it, or (b) explicitly mark it
+   **deferred — will not be touched in Stage 5**.
+4. If neither (a) nor (b) holds for an item, STOP. Re-open the
+   Stage 3 gate. Do not write code.
+
+**Stage-6 QA gate**: diff the Stage-5 build against the
+Mandatory-vs-Optional split. Confirm in writing inside the CR row's
+`Owner comments` (or `Approval comments`) that zero unapproved
+surfaces leaked into the shipped change.
+
+**Stage-7 closure block (CHANGELOG)**: each Δ entry must enumerate
+every surface added and tag it `(Mandatory)` or `(Approved
+separately on YYYY-MM-DD)`.
+
+Authoritative wording lives in `memory/CR_LEDGER.md` masthead and
+Authoring rules 7 + 8. This block is the operational reminder.
 
 ---
 
@@ -8,8 +57,51 @@
 
 **No CRs are currently OPEN.** Roadmap is unblocked. The next
 roadmap milestone is **Phase J — Testing & Validation**, still NOT
-STARTED. Open it as its own CR (candidate CR-0023) and walk all 7
-stages per the same governance pattern used for CR-0015 (Phase I).
+STARTED. Open it as its own CR (candidate CR-0025) and walk all 7
+stages per the Q6-compliant pattern.
+
+### ✅ CLOSED 2026-06-01 — CR-0024 (Δ-22): rollback of CR-0021 optional toggle (Option A)
+
+Owner approved Option A verbatim on 2026-06-01: *"option A approved"*.
+
+**What shipped**: removed the `include_occupied` URL search param parsing + iOS-style toggle row from `ReportPage.jsx`; reverted `typeFilter` prop threading from `ReportPage` → `DateRangeCard` → `DownloadMenu`; reverted the `type` parameter from `useReport`, `fetchCurrentDate`, `fetchDayWise`, and `exportUrl`.
+
+**What stayed** (CR-0021 mandatory clauses — out of scope for CR-0024):
+- Backend `type: "waiting" | "occupied" | "all"` query param on `/api/reports/{current-date,day-wise}{,/export}` with default `"waiting"`.
+- `ReportsService` `type_filter` parameter + `_type_query()` helper + `$or` legacy-doc compatibility.
+- CR-0022 Δ-21 `["report"]` cache invalidation in `useTableMutations.js`.
+
+**Stage 6 QA — manual verification (2026-06-01)**:
+- ESLint clean on all 5 touched frontend files (`api/reports.js`, `hooks/useReport.js`, `pages/ReportPage.jsx`, `components/report/DateRangeCard.jsx`, `components/report/DownloadMenu.jsx`).
+- `grep -rn "include_occupied\|typeFilter\|include-occupied" frontend/src` returns only three docstring-only matches inside file headers (zero functional code paths to the removed surfaces).
+- UI screenshot confirmed the toggle row + iOS switch no longer render on `/reports`.
+- Backend smoke `curl /api/reports/current-date?from=2026-01-01&to=2026-12-31` returns the default `type="waiting"` aggregate as expected.
+
+**Q6 Stage-6 split-diff confirmation**: zero unapproved surfaces leaked into the Stage-5 build. Every reverted surface matches a Mandatory entry in the Stage-4 plan. CR-0024 Option A had no optional sub-decisions.
+
+### ✅ CLOSED 2026-06-01 — CR-0023 (Q6 governance rule)
+
+Authoring rules 7 + 8 added to `memory/CR_LEDGER.md`. Effective for
+all future CRs.
+
+### Deferred follow-up (not blocking)
+
+- **Strip unused LLM deps from `requirements.txt`** (raised by CR-0017). Promote to its own CR when scoped.
+- **Server clock-skew compensation** (`useServerClockSkew` hook) — pre-existing CR-0013a deferral.
+
+---
+
+## CR-0024 — Closed (Rollback of CR-0021 optional toggle, 2026-06-01)
+
+Stage 3 sign-off (*"option A approved"*) and full Stage-4 Mandatory split + Stage-6 QA log captured in CR_LEDGER.md row CR-0024.
+
+---
+
+## CR-0023 — Closed (Q6 governance rule, 2026-06-01)
+
+Authoring rules 7 + 8 captured in CR_LEDGER.md masthead and Authoring rules section.
+
+---
 
 ### ✅ CLOSED 2026-06-01 — CR-0021 (Δ-20): waiting-session report `type` filter + UI toggle
 

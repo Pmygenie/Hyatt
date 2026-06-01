@@ -1,9 +1,9 @@
 /**
  * DownloadMenu — Excel / CSV / PDF dropdown (CR-0015).
  *
- * CR-0021 (Δ-20): receives the active `typeFilter` so exports match
- * the on-screen toggle ("waiting" by default, "all" when "Include
- * occupied durations" is ON).
+ * CR-0024 (Δ-22, 2026-06-01): reverted the `typeFilter` prop added by
+ * CR-0021's optional toggle clause. Backend defaults to `"waiting"`;
+ * the UI no longer offers a way to download anything else.
  */
 import { Download } from "lucide-react";
 import {
@@ -14,9 +14,9 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { exportUrl } from "@/api/reports";
 
-export default function DownloadMenu({ tab, from, to, typeFilter = "waiting" }) {
+export default function DownloadMenu({ tab, from, to }) {
   const open = (fmt) => {
-    const url = exportUrl(tab, from, to, fmt, typeFilter);
+    const url = exportUrl(tab, from, to, fmt);
     window.open(url, "_blank");
   };
   return (

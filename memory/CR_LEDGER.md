@@ -9,6 +9,15 @@
 > the artefacts produced (a one-line fix produces minimal docs; a phase
 > produces full docs), but the **process** is identical.
 >
+> **Per governance rule Q6 (set 2026-06-01, CR-0023): No new
+> functionality, UI control, UX element, toggle, filter, workflow
+> change, or architectural addition may be implemented unless it has
+> been *explicitly* approved by the owner. Recommended sub-decisions
+> embedded inside an approved option (e.g. "optional toggle"
+> sub-clauses) are NOT automatically approved by approval of the
+> parent option — each one is its own approval gate. See
+> "Authoring rules" rule 7 below.**
+>
 > Owner: the human or named agent accountable for the change end-to-end.
 > Approval: the stage-3 sign-off that unblocks implementation.
 
@@ -38,6 +47,40 @@
 ---
 
 ## Active register
+
+### CR-0024 — Retroactive approval gate: "Include occupied durations" toggle that shipped under CR-0021 (Δ-20) without explicit owner approval
+
+| Field | Value |
+|---|---|
+| Type | governance / retroactive-approval / scope-correction |
+| Owner | customer (owner) |
+| Raised | 2026-06-01 |
+| Approved | **2026-06-01** — Stage 3 verbatim owner sign-off: *"option A approved"* |
+| Closed | **2026-06-01** (Δ-22) |
+| Status | **CLOSED** (Stages 3 → 7 walked in single session) |
+| Discovery doc | inline in chat. CR-0021 Stage 3 approval (verbatim: *"CR-0021 (option A) and CR-0022 (Approved) -- go ahead and update the docs as well"*) authorised Option A. Option A's text contained an **optional** sub-clause ("optionally add a 'show occupied durations too' toggle"). The implementing agent (this session) treated the optional sub-clause as automatically approved by parent-option approval and shipped the toggle (`include_occupied` URL param + iOS-style switch under `DateRangeCard` on `/reports`). Per the new Q6 governance rule (CR-0023, set 2026-06-01), the optional sub-clause was its own approval gate and required separate verbatim sign-off. The toggle was therefore **in-tree but unapproved** and had to be either rolled back, kept (with retroactive approval), or replaced. |
+| Plan doc | **inline plan (Stage 4 — Q6 Mandatory-vs-Optional split)**: All five surfaces tagged **Mandatory under approved option** — no optional sub-decisions in CR-0024 Option A. Surfaces to revert: (i) `include_occupied` URL search param parsing in `ReportPage.jsx`, (ii) iOS-style toggle row + `toggleIncludeOccupied` handler in `ReportPage.jsx`, (iii) `type` 4th argument on `useReport` hook + `type` segment in the `["report", tab, from, to, type]` query key, (iv) `type` parameter on `fetchCurrentDate` / `fetchDayWise` / `exportUrl` in `api/reports.js`, (v) `typeFilter` prop on `DateRangeCard` (both desktop + mobile DownloadMenu instantiations) and on `DownloadMenu`. Surfaces preserved (Mandatory under CR-0021, out of scope for CR-0024): backend `type` query param + default `"waiting"` + `$or` predicate for legacy docs; Δ-21 `["report"]` cache invalidation in `useTableMutations.js`. |
+| CHANGELOG entries | Δ-22 (2026-06-01) |
+| CONSTRAINTS introduced | none |
+| Owner comments | **2026-06-01**: *"why did u put this — how said you to put this? — just tell me don't make any changes"*. Owner identified that the "Include occupied durations" pill toggle on `/reports` was added without explicit approval. **2026-06-01 (follow-up)**: *"You should not add new functionality, UI elements, workflows, controls, toggles, options, behaviors, or architectural decisions on your own unless they were explicitly approved. (…) The occupied-duration toggle was NOT explicitly approved. Therefore it should not have been implemented without a separate approval gate."* CR-0023 was raised + closed to install Q6 governance; CR-0024 was then raised to drive the retroactive disposition of the in-tree-but-unapproved surface. |
+| Approval comments | **2026-06-01 — Stage 3 verbatim owner sign-off**: *"option A approved"*. **Stage 6 QA — manual verification (2026-06-01)**: ESLint clean on all 5 touched files. `grep -rn "include_occupied\|typeFilter\|include-occupied" frontend/src` returned three matches — all of them are docstring-only references inside `DownloadMenu.jsx` / `ReportPage.jsx` headers explaining the rollback (zero functional code paths to the unapproved surfaces remain). UI screenshot confirms the toggle row + iOS switch no longer render on `/reports`. Backend smoke `curl /api/reports/current-date?from=2026-01-01&to=2026-12-31` returns the default `type="waiting"` aggregate as expected. **Q6 Stage-6 split-diff confirmation**: zero unapproved surfaces leaked into the Stage-5 build; every reverted surface matches a Mandatory entry in the Stage-4 plan. **Q6 Stage-7 closure tag**: every surface listed in Δ-22 is tagged either *Mandatory under CR-0024 Option A (approved 2026-06-01)* or *Preserved (CR-0021 mandatory clause)*. |
+
+### CR-0023 — Governance refinement: explicit-approval rule for sub-decisions (Q6)
+
+| Field | Value |
+|---|---|
+| Type | governance / docs |
+| Owner | customer (owner) |
+| Raised | 2026-06-01 |
+| Approved | **2026-06-01** — Stage 3 verbatim owner sign-off: *"You should not add new functionality, UI elements, workflows, controls, toggles, options, behaviors, or architectural decisions on your own unless they were explicitly approved. (…) If you have a suggestion (…) Present it as a recommendation. Clearly mark it as optional. Create an approval gate. Wait for explicit approval before implementation. Do not treat a recommended option as automatically approved unless the specific sub-decision was explicitly accepted. (…) Please update the governance documentation and agent workflow so this rule is enforced for future CRs and future agents."* |
+| Closed | **2026-06-01** |
+| Status | **CLOSED** (Stages 1 → 7 walked in single session as a docs-only governance CR) |
+| Discovery doc | inline. CR-0021 (Δ-20) shipped an "Include occupied durations" pill toggle on `/reports` that the parent CR-0021 Stage 3 approval *did not explicitly authorise* (the toggle was an "optional" sub-clause inside the Option A description, not a mandatory clause). Owner flagged the leak. Root cause: prior governance authoring rules 1–6 did not have a hard stop on "optional / recommended" sub-decisions inside an approved option. |
+| Plan doc | inline. Add governance rule **Q6** to the CR_LEDGER masthead and as authoring rules **7** + **8**. Reinforce in AGENT_HANDOFF's "Next Agent" block. Add an explicit checklist to README's Next-agent section. Open **CR-0024** as a separate row to drive the retroactive approval / rollback / replace decision for the toggle that shipped under CR-0021 — per new authoring rule 8 (retroactive approval is a separate CR). |
+| CHANGELOG entries | (governance, no Δ) |
+| CONSTRAINTS introduced | none |
+| Owner comments | Owner's full message captured verbatim in Approved field above. The new rule is intentionally stricter than rules 1–6: every additive surface (control, param, URL key, route, env var, anything user-facing OR contract-affecting) needs its own verbatim sign-off, even if it lives inside an already-approved option description. |
+| Approval comments | Approved as written. Rule labelled **Q6** consistent with existing Q5 numbering. Effective immediately for CR-0024 onward; CR-0023 itself shipped under Q6 (the act of installing Q6 was the explicitly approved change). |
 
 ### CR-0001 — Phase A: Project Understanding & Documentation
 
@@ -540,3 +583,43 @@ needed).
    timestamp is set when Stage 7 finishes.
 6. **Numbering** is monotonic across all CR types (phase, feature, bug,
    docs). Never reuse CR-NNNN numbers.
+7. **(Q6 — set 2026-06-01, CR-0023) Explicit-approval rule for every
+   added surface.** When an option presented at Stage 3 contains *any*
+   sub-decisions (clauses like "optional toggle", "optionally with X",
+   "recommended add-on", "we could also …"), each sub-decision is a
+   **separate approval gate**. Approving the parent option authorises
+   ONLY the mandatory clauses of that option. Optional / recommended /
+   "we could also" clauses MUST be re-presented as their own
+   `ask_human` gate and accepted verbatim before any line of code
+   touching them is written. No new functionality, UI control, UX
+   element, toggle, filter, workflow change, environment switch, or
+   architectural addition may ship under another CR's umbrella.
+   Suggestions are welcome at any stage but must remain in the
+   proposal / discovery section of the CR row until their own
+   verbatim approval is captured.
+
+   **Stage-4 plan checklist.** Before writing Stage 4 plan content,
+   the agent must produce a *Mandatory vs Optional* split for the
+   approved option and confirm — in writing inside the CR row —
+   that every "Optional" item either (a) has its own verbatim
+   approval recorded, or (b) is being deferred and will not be
+   touched in Stage 5. If neither (a) nor (b) is true for an item,
+   the agent must STOP and re-open the Stage 3 gate.
+
+   **Stage-6 QA gate.** As part of Stage 6, the agent must diff what
+   shipped against the *Mandatory vs Optional* split and explicitly
+   confirm zero unapproved surfaces leaked into the build. A diff
+   summary line goes into the CR row's `Approval comments` or
+   `Owner comments`.
+
+   **Stage-7 closure block.** The Δ entry in CHANGELOG.md must list
+   every surface the change adds (backend param, frontend control,
+   URL param, UI element, etc.) and tag each as either *Mandatory
+   under approved option* or *Separately approved on YYYY-MM-DD*.
+
+8. **(Q6, corollary) Retroactive approval is a separate CR.** If a
+   prior CR shipped an unapproved surface, the surface is NOT
+   silently legitimised by the next change touching that area. It
+   must be either (a) rolled back, or (b) opened as its own CR (or
+   appended to an existing OPEN CR with explicit owner sign-off)
+   before any further work that depends on it.

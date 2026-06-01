@@ -1,20 +1,18 @@
 /**
  * useReport — TanStack Query hook for the two report tabs (CR-0015 / Δ-14).
  *
- * CR-0021 (Δ-20): `type` is now part of the query key so toggling the
- *   "Include occupied durations" switch refetches with the right filter
- *   instead of serving the stale opposite-filter cache.
+ * CR-0024 (Δ-22, 2026-06-01): reverted the `type` query-key segment
+ * added by CR-0021's optional toggle clause. Backend defaults to
+ * `"waiting"`; UI no longer reaches `type != "waiting"`.
  */
 import { useQuery } from "@tanstack/react-query";
 import { fetchCurrentDate, fetchDayWise } from "@/api/reports";
 
-export function useReport(tab, from, to, type = "waiting") {
+export function useReport(tab, from, to) {
   return useQuery({
-    queryKey: ["report", tab, from, to, type],
+    queryKey: ["report", tab, from, to],
     queryFn: () =>
-      tab === "daywise"
-        ? fetchDayWise(from, to, type)
-        : fetchCurrentDate(from, to, type),
+      tab === "daywise" ? fetchDayWise(from, to) : fetchCurrentDate(from, to),
     enabled: !!from && !!to,
     staleTime: 30_000,
   });
