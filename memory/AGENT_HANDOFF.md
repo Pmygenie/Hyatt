@@ -1,6 +1,6 @@
 # Agent Handoff — Operational Continuity
 
-> Last updated: 2026-06-01 (CR-0024 CLOSED via Δ-22 — Option A revert of the CR-0021 toggle. Q6 governance rule active. **No CR is currently OPEN at any governance stage.**)
+> Last updated: 2026-06-01 (CR-0025 CLOSED via Δ-23 — Occupied-dialog comment lock + passive card-level Clear bar. Q6 governance rule active. **No CR is currently OPEN at any governance stage.**)
 
 ---
 
@@ -57,8 +57,32 @@ Authoring rules 7 + 8. This block is the operational reminder.
 
 **No CRs are currently OPEN.** Roadmap is unblocked. The next
 roadmap milestone is **Phase J — Testing & Validation**, still NOT
-STARTED. Open it as its own CR (candidate CR-0025) and walk all 7
+STARTED. Open it as its own CR (candidate CR-0026) and walk all 7
 stages per the Q6-compliant pattern.
+
+### ✅ CLOSED 2026-06-01 — CR-0025 (Δ-23): lock Occupied-dialog comment + passive card-level Clear bar
+
+Owner approved verbatim on 2026-06-01: *"Approved - go ahead"* on the bundle (A1+A2+A3+A4 + B1+B2+B3+B4). CR was authored Q6-compliant with zero optional sub-clauses.
+
+**What shipped (all *Mandatory under CR-0025*)**:
+- `DialogFieldGroup.jsx` gained a new `commentReadOnly` prop (default `false`) that passes through to the comment `<Input>` as the `readOnly` attribute.
+- `OccupiedForm.jsx` passes `commentReadOnly` to `DialogFieldGroup`. `AvailableForm.jsx` + `ReservedForm.jsx` deliberately don't (scope-limited to Occupied).
+- `OccupiedCard.jsx`: grey "Clear" bar still rendered with same color (`#888888`), label, geometry, and test id. Removed: `onClick`, `onKeyDown`, `role="button"`, `tabIndex`, `cursor-pointer`, `hover:opacity-90` classes. `onClearClick` prop dropped from signature.
+- `TableCard.jsx`: removed `useClearTable` import, `clearMutation` instantiation, `handleClearInline` handler, and the prop pass-through. Card-tap behaviour unchanged.
+
+**What stayed (deliberate)**:
+- Reserve / Reassign payloads from the Occupied dialog continue to send the (now read-only) `values.comments` — equals `table.comments` because it can't be edited. Existing comment value preserved on the wire automatically (A3).
+- Dialog Clear button (`dlg-btn-clear` inside `OccupiedForm`) unchanged — same `POST /api/tables/{code}/clear`, same no-waiting-session contract. **R-02 explicitly preserved** per owner direction *"Keep the existing Clear-session behavior unchanged for now (do not address R-02 in this CR)"*.
+- No backend / contract / data change.
+
+**Stage 6 QA — manual verification (2026-06-01)**:
+- ESLint clean on all 4 touched files.
+- Source-level grep: `commentReadOnly` defined in `DialogFieldGroup.jsx:19`, applied at line 84 (`readOnly={commentReadOnly}`), passed from `OccupiedForm.jsx:60`. Confirmed absent from `AvailableForm.jsx` and `ReservedForm.jsx`.
+- Card-level grep: `useClearTable`, `handleClearInline`, `onClearClick` all removed from `frontend/src/components/card/*` (only a docstring reference remains in `TableCard.jsx:10` explaining the removal).
+- Dialog Clear path intact: `useClearTable` still imported in `OccupiedForm.jsx:18`, wired to `dlg-btn-clear` at line 86.
+- Visual smoke on R#104 (status=occupied, comment="Quickly"): grey "Clear" bar visible with `#888888` background and white "Clear" label. Dialog opens on card tap (`wait_for_selector('[data-testid="dlg-input-comment"]')` succeeded).
+
+**Q6 Stage-6 split-diff confirmation**: zero unapproved surfaces leaked into the Stage-5 build. Every shipped surface matches a Mandatory entry in the Stage-4 plan. R-02 explicitly preserved.
 
 ### ✅ CLOSED 2026-06-01 — CR-0024 (Δ-22): rollback of CR-0021 optional toggle (Option A)
 

@@ -4,7 +4,11 @@
  * Phase F additions:
  *   - Pre-breakfast tap → toggles selection (blue border #2196F3)
  *   - Post-breakfast tap → opens TableDialog (status-aware)
- *   - Inline "Clear" mutation on OccupiedCard's clear bar
+ *
+ * CR-0025 (Δ-23, 2026-06-01) — the inline Clear bar on Occupied cards
+ * is no longer interactive. The dialog's Clear button is the only
+ * actionable clear path. `useClearTable` is therefore no longer
+ * imported here; mutations are wired up inside `OccupiedForm`.
  */
 import { useState } from "react";
 import { getCardColors } from "@/utils/categories";
@@ -15,7 +19,6 @@ import OccupiedCard from "@/components/card/OccupiedCard";
 import TableDialog from "@/components/dialog/TableDialog";
 import useAppStore from "@/store/useAppStore";
 import useSelectionStore from "@/store/useSelectionStore";
-import { useClearTable } from "@/hooks/useTableMutations";
 
 const SELECTION_COLOR = "#2196F3";
 
@@ -30,7 +33,6 @@ export default function TableCard({ table }) {
   const toggleSelect = useSelectionStore((s) => s.toggle);
 
   const [dialogOpen, setDialogOpen] = useState(false);
-  const clearMutation = useClearTable();
 
   const handleCardClick = () => {
     if (!breakfastStarted) {
@@ -40,20 +42,13 @@ export default function TableCard({ table }) {
     }
   };
 
-  const handleClearInline = (e) => {
-    e.stopPropagation();
-    clearMutation.mutate({ code: table.code, version: table.version });
-  };
-
   let content;
   switch (table.status) {
     case "reserved":
       content = <ReservedCard table={table} />;
       break;
     case "occupied":
-      content = (
-        <OccupiedCard table={table} onClearClick={handleClearInline} />
-      );
+      content = <OccupiedCard table={table} />;
       break;
     default:
       content = <AvailableCard table={table} />;

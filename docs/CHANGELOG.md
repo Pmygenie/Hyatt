@@ -83,6 +83,22 @@ Each entry includes:
 
 ## Δ Entries (in chronological order)
 
+### Δ-23 — Lock comment field in Occupied dialog + make card-level Clear bar passive (CR-0025)
+
+- **Reason / customer approval**: CR-0025 (Stage 3 verbatim 2026-06-01 — *"Approved - go ahead"* on the bundle: A1+A2+A3+A4 for the comment lock, B1+B2+B3+B4 for the passive Clear bar). CR was authored Q6-compliant with zero optional sub-clauses.
+- **Surfaces shipped** (all *Mandatory under CR-0025*):
+  - `frontend/src/components/dialog/DialogFieldGroup.jsx` — new `commentReadOnly` prop (defaults to `false`) propagated to the comment `<Input>` as the `readOnly` HTML attribute.
+  - `frontend/src/components/dialog/OccupiedForm.jsx` — passes `commentReadOnly` to `DialogFieldGroup`. `AvailableForm` and `ReservedForm` deliberately do NOT pass it, so their comment fields stay editable (scope-limited per A1).
+  - `frontend/src/components/card/OccupiedCard.jsx` — grey "Clear" bar still rendered with the same color (`#888888`), label, geometry, and `clear-bar-${code}` test id (B1 + B2 preserved). Removed: `onClick`, `onKeyDown`, `role="button"`, `tabIndex`, `cursor-pointer`, `hover:opacity-90`. Dropped `onClearClick` prop from the component signature (B3).
+  - `frontend/src/components/card/TableCard.jsx` — removed `useClearTable` import, removed `clearMutation` instantiation, removed `handleClearInline` handler, removed the `onClearClick` prop pass to `OccupiedCard`. Card-tap behaviour (`handleCardClick`) unchanged — still toggles selection pre-breakfast / opens the dialog post-breakfast (B3).
+- **Surfaces deliberately preserved**:
+  - `OccupiedForm.jsx` Reserve / Reassign payloads continue to call `buildPayload(values, { includeComments: true })`. Because the comment input is now read-only, `values.comments` cannot have been edited and equals `table.comments` — so the existing comment value is preserved on the wire (A3 — automatic, no special handling).
+  - Dialog Clear button (`dlg-btn-clear` inside `OccupiedForm.jsx:80-88`) unchanged — same `POST /api/tables/{code}/clear`, same no-waiting-session contract. Risk **R-02** stays open and is **not** addressed by this CR (B4 + explicit owner direction: *"Keep the existing Clear-session behavior unchanged for now (do not address R-02 in this CR)"*).
+  - No backend / contract / data change (A4).
+- **Constraints introduced**: none.
+- **Risk register link**: R-02 untouched. No regression to any other risk.
+- **Files changed**: `frontend/src/components/dialog/DialogFieldGroup.jsx`, `frontend/src/components/dialog/OccupiedForm.jsx`, `frontend/src/components/card/OccupiedCard.jsx`, `frontend/src/components/card/TableCard.jsx`. **Backend untouched.**
+
 ### Δ-22 — Rollback of CR-0021 optional toggle (CR-0024 Option A)
 
 - **Reason / customer approval**: CR-0024 (Stage 3 verbatim 2026-06-01 — *"option A approved"*). Per the Q6 governance rule installed in CR-0023, the "Include occupied durations" toggle that shipped under CR-0021 (Δ-20) was an *optional* sub-clause of Option A and therefore required its own verbatim sign-off. It did not have one. CR-0024 Option A is the strict revert.

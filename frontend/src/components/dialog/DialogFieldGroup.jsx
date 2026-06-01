@@ -16,6 +16,7 @@ export default function DialogFieldGroup({
   setValues,
   showComment = false,
   commentRequired = false,
+  commentReadOnly = false,
   errors = {},
 }) {
   const update = (key) => (e) => {
@@ -80,6 +81,7 @@ export default function DialogFieldGroup({
             data-testid="dlg-input-comment"
             value={values.comments ?? ""}
             onChange={update("comments")}
+            readOnly={commentReadOnly}
             autoComplete="off"
           />
           {errors.comments && (

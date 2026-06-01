@@ -48,6 +48,23 @@
 
 ## Active register
 
+### CR-0025 — Lock comment field in Occupied dialog + make card-level Clear bar passive
+
+| Field | Value |
+|---|---|
+| Type | feature / UX scope-correction (two scoped Occupied-state UI tweaks bundled into a single Q6-compliant CR) |
+| Owner | customer (owner) |
+| Raised | 2026-06-01 |
+| Approved | **2026-06-01** — Stage 3 verbatim owner sign-off: *"Approved - go ahead"* (on the bundle: A1+A2+A3+A4 for comment lock; B1+B2+B3+B4 for passive Clear bar; explicit deferral of R-02 — *"Keep the existing Clear-session behavior unchanged for now (do not address R-02 in this CR)"*). |
+| Closed | **2026-06-01** (Δ-23) |
+| Status | **CLOSED** (Stages 3 → 7 walked in single session) |
+| Discovery doc | inline. Original owner request (verbatim): *"Disable Comment Field in Occupied State — read-only / disabled; users must not be able to edit, add, remove, or update the comment. This restriction applies only to the Occupied-state dialog. Other fields should continue to behave exactly as they do today."* + *"Occupied Card Clear button should not perform any action directly. Users should first open the table dialog and then use the dialog actions. The card-level Clear button should behave as a display/status element only and should not trigger state changes."* Owner picked sub-options: A=readOnly, B=visible, C=preserve existing comment value; A=keep grey Clear bar visible, B=keep label "Clear", C=dialog Clear becomes the only actionable clear path; R-02 explicitly out of scope. |
+| Plan doc | **inline plan (Stage 4 — Q6 Mandatory-vs-Optional split)**: all 8 clauses (A1–A4 + B1–B4) tagged *Mandatory under approved option*. Zero optional sub-decisions — CR was authored Q6-compliant. Files: `DialogFieldGroup.jsx` (new `commentReadOnly` prop → `readOnly` attr on the comment Input), `OccupiedForm.jsx` (pass `commentReadOnly`), `OccupiedCard.jsx` (drop `onClearClick` prop + all interactive plumbing on the grey bar — `onClick`, `onKeyDown`, `role`, `tabIndex`, `cursor-pointer`, `hover:opacity-90`), `TableCard.jsx` (drop `useClearTable` import + `handleClearInline` + prop pass). Backend untouched. |
+| CHANGELOG entries | Δ-23 (2026-06-01) |
+| CONSTRAINTS introduced | none |
+| Owner comments | Owner raised the two items in a single chat turn and asked for the current behaviour to be verified before any change ("Please verify the current implementation and explain the intended behavior before making changes. — don't make any changes"). Discovery confirmed: (i) comment field was always editable in the Occupied dialog; (ii) card-level Clear bar fired `useClearTable` mutation directly (Flutter-parity per `docs/03_table_state_machine.md:54-55` + `docs/10_validation_rules_and_edge_cases.md:80-85`, i.e. Risk R-02). Owner instructed to bundle the two into a single CR and explicitly **defer R-02** ("Keep the existing Clear-session behavior unchanged for now"). |
+| Approval comments | **2026-06-01 — Stage 3 verbatim owner sign-off**: *"Approved - go ahead"*. **Stage 6 QA — manual verification (2026-06-01)**: ESLint clean on all 4 touched files. Source-level grep confirms `commentReadOnly` defined in `DialogFieldGroup.jsx:19`, applied on the comment `<Input>` at line 84 via `readOnly={commentReadOnly}`, threaded from `OccupiedForm.jsx:60`. Confirmed absent from `AvailableForm.jsx` and `ReservedForm.jsx` (A1 scope respected). Card-level grep confirms `useClearTable`, `handleClearInline`, `onClearClick` all removed from `frontend/src/components/card/*` (only a docstring reference in `TableCard.jsx:10` remains, explaining the removal — zero functional code paths). Dialog Clear path intact: `useClearTable` still imported in `OccupiedForm.jsx:18`, wired to `dlg-btn-clear` at line 86. Visual smoke (R#104, status=occupied, comment="Quickly"): grey "Clear" bar rendered with `#888888` background + white "Clear" label, no hover affordance, no cursor change. Dialog `dlg-input-comment` selector wait succeeded — confirms the comment input is rendered inside the Occupied dialog. **Q6 Stage-6 split-diff confirmation**: zero unapproved surfaces leaked into the Stage-5 build. Every shipped surface matches a Mandatory entry in the Stage-4 plan. **Q6 Stage-7 closure tag**: every surface listed in Δ-23 is tagged *Mandatory under CR-0025 (approved 2026-06-01)*. R-02 explicitly preserved per owner direction. |
+
 ### CR-0024 — Retroactive approval gate: "Include occupied durations" toggle that shipped under CR-0021 (Δ-20) without explicit owner approval
 
 | Field | Value |

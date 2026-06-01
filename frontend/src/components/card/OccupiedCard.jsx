@@ -10,8 +10,13 @@ import useAppStore from "@/store/useAppStore";
  * Phase G (Δ-11) — subscribes to `useAppStore.tick` so the elapsed
  * string re-derives every second. Per C-17, only the `tick` selector
  * and the `table` prop drive renders.
+ *
+ * CR-0025 (Δ-23, 2026-06-01) — the grey "Clear" bar stays visible on
+ * the card but is **non-interactive**. The dialog's Clear button
+ * (`dlg-btn-clear` inside `OccupiedForm`) is the only actionable
+ * clear path. Tap on the card opens the Occupied dialog as usual.
  */
-export default function OccupiedCard({ table, onClearClick }) {
+export default function OccupiedCard({ table }) {
   const tick = useAppStore((s) => s.tick);
 
   const guestCount = (table.adult || 0) + (table.children || 0);
@@ -99,21 +104,13 @@ export default function OccupiedCard({ table, onClearClick }) {
         </div>
       </div>
 
-      {/* Clear bar — fixed height; never shrinks */}
+      {/* Clear bar — fixed height; never shrinks.
+          CR-0025 (Δ-23): static visual only — no onClick, no role, no
+          tabIndex, no hover/cursor classes. Dialog Clear is the only
+          actionable path. */}
       <div
         data-testid={`clear-bar-${table.code}`}
-        role={onClearClick ? "button" : undefined}
-        tabIndex={onClearClick ? 0 : undefined}
-        onClick={onClearClick}
-        onKeyDown={(e) => {
-          if (onClearClick && (e.key === "Enter" || e.key === " ")) {
-            e.preventDefault();
-            onClearClick(e);
-          }
-        }}
-        className={`mt-1 flex items-center justify-center rounded-md py-1 shrink-0 ${
-          onClearClick ? "cursor-pointer hover:opacity-90" : ""
-        }`}
+        className="mt-1 flex items-center justify-center rounded-md py-1 shrink-0"
         style={{ backgroundColor: "#888888" }}
       >
         <span className="text-[11px] font-bold text-white leading-none">

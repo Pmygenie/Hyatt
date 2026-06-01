@@ -53,7 +53,12 @@ export default function OccupiedForm({ table, onClose }) {
 
   return (
     <>
-      <DialogFieldGroup values={values} setValues={setValues} showComment />
+      <DialogFieldGroup
+        values={values}
+        setValues={setValues}
+        showComment
+        commentReadOnly
+      />
 
       <div
         className="flex justify-end gap-3 px-5 py-4 border-t"

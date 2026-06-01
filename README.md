@@ -41,11 +41,12 @@ full-stack web application.
 | post-I | Waiting-session analytics — report cache invalidation | ✅ COMPLETE (CR-0022, Δ-21, 2026-06-01) |
 | post-I | Governance rule Q6 (explicit approval per sub-decision) | ✅ COMPLETE (CR-0023, 2026-06-01) |
 | post-I | Rollback of CR-0021 optional toggle | ✅ COMPLETE (CR-0024, Δ-22, 2026-06-01 — Option A) |
+| post-I | Lock Occupied-dialog comment + passive card Clear bar | ✅ COMPLETE (CR-0025, Δ-23, 2026-06-01) |
 | J | Testing & Validation | NOT STARTED |
 | J-K | (see roadmap) | NOT STARTED |
 
 **Current state** (2026-06-01): Phases A–I are CLOSED. CR-0016 through
-CR-0024 are CLOSED. **No CR is currently OPEN at any governance stage.**
+CR-0025 are CLOSED. **No CR is currently OPEN at any governance stage.**
 Roadmap is unblocked.
 
 ---
@@ -70,11 +71,20 @@ text and Stage-4 / Stage-6 / Stage-7 checklists live in
 
 **No CRs are currently OPEN at any governance stage.** Roadmap is
 unblocked. **Phase J (Testing & Validation)** is the next milestone —
-open it as its own CR (candidate CR-0025) and walk all 7 stages per the
-Q6-compliant pattern (every surface tagged Mandatory vs Optional at
-Stage 4, every Optional item with its own verbatim approval or
-explicit deferral, Stage-6 split-diff confirmation, Stage-7 closure
-tags).
+open it as its own CR (candidate CR-0026) and walk all 7 stages per the
+Q6-compliant pattern.
+
+### ✅ CLOSED — CR-0025 (Δ-23): lock comment field in Occupied dialog + passive card-level Clear bar
+
+Owner approved verbatim on 2026-06-01: *"Approved - go ahead"*. Bundled
+two scoped UX changes into a single Q6-compliant CR (zero optional
+sub-clauses). Comment field in the Occupied dialog is now `readOnly`
+(value still visible and still persisted on Reserve/Reassign — input
+cannot be edited). The grey "Clear" bar at the bottom of Occupied
+cards stays visible with the same color and label but is no longer
+interactive — the dialog's `dlg-btn-clear` is the only actionable
+clear path. R-02 (no waiting session on Clear) deliberately preserved
+per owner direction.
 
 ### ✅ CLOSED — CR-0024 (Δ-22): rollback of CR-0021 optional toggle (Option A)
 
@@ -115,7 +125,8 @@ later rolled back under CR-0024 / Δ-22 — see above.
 
 | CR | Status | Δ entry | What it did |
 |----|--------|---------|-------------|
-| **CR-0024** | ✅ CLOSED 2026-06-01 | Δ-22 | Rollback of CR-0021 optional toggle (Option A) |
+| **CR-0025** | ✅ CLOSED 2026-06-01 | Δ-23 | Lock Occupied-dialog comment field + passive card-level Clear bar |
+| CR-0024 | ✅ CLOSED 2026-06-01 | Δ-22 | Rollback of CR-0021 optional toggle (Option A) |
 | CR-0023 | ✅ CLOSED 2026-06-01 | (governance, no Δ) | Q6 governance rule — explicit approval for every sub-decision |
 | CR-0022 | ✅ CLOSED 2026-06-01 | Δ-21 | Report cache invalidation on session-writing mutations |
 | CR-0021 | ✅ CLOSED 2026-06-01 | Δ-20 | Waiting-session report `type` filter (Option A mandatory clauses; toggle later rolled back via CR-0024) |
