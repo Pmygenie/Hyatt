@@ -53,13 +53,13 @@ export default function AppBar() {
           also inlines tabs (left) + centred search + right-aligned chips. */}
       <div className="flex items-center px-4 py-3 gap-3">
         <div className="flex items-center gap-3 shrink-0 min-w-0">
-          <div
+          <img
             data-testid="app-logo"
-            className="flex items-center justify-center rounded-lg shrink-0"
-            style={{ width: 36, height: 36, backgroundColor: "#424242" }}
-          >
-            <span className="text-white font-bold text-sm">MG</span>
-          </div>
+            src="/mygenie-logo.png"
+            alt="MyGenie Hostess logo"
+            className="rounded-lg shrink-0 object-contain"
+            style={{ width: 36, height: 36 }}
+          />
           <span
             className="text-base font-semibold truncate"
             style={{ color: "#424242" }}
