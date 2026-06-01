@@ -48,6 +48,23 @@
 
 ## Active register
 
+### CR-0028 — Hide selected-count + Clear link on mobile in CategoryMultiSelectPanel
+
+| Field | Value |
+|---|---|
+| Type | UI / responsive polish (mobile-only visibility scoping) |
+| Owner | customer (owner) |
+| Raised | 2026-06-01 |
+| Approved | **2026-06-01** — Stage 3 verbatim owner sign-off: *"Stage 3 Approval — 1. Breakpoint: sm (640px) · 2. Mobile alignment: center the category controls · 3. Keep existing gap-5 · 4. Selected count: completely hidden on mobile · 5. Clear action: completely hidden on mobile · 6. Scope limited to CategoryMultiSelectPanel.jsx only · Do not add any alternative Clear mechanism, badges, icons, long-press actions, or additional UI surfaces. Desktop and tablet behavior must remain unchanged."* |
+| Closed | **2026-06-01** (Δ-26) |
+| Status | **CLOSED** (Stages 3 → 7 walked in single session) |
+| Discovery doc | inline. Owner uploaded two mobile screenshots at viewport ≈ 390 px showing the pre-breakfast category panel row truncating the third checkbox ("Complain") off the right edge. Root cause: the row used `flex justify-between gap-4` with the left cluster (`{count} selected` + `Clear` link, ≈ 80 px) and the right cluster (3 tristate checkboxes with `gap-5`, ≈ 230 px) plus the `gap-4` between them (≈ 16 px) totalling ≈ 326 px of intrinsic content — borderline against ~358 px of available mobile content area, exceeding it once font-metric and chrome rendering overhead is included. Desktop / tablet had plenty of room so the bug was mobile-only. |
+| Plan doc | **inline plan (Stage 4 — Q6 Mandatory-vs-Optional split)**: every requirement clause Mandatory. Zero optional sub-decisions. **M1**: row alignment `justify-center sm:justify-between` (centre on mobile, today's split on `≥ sm`). **M2**: left cluster (counter + Clear) gains `hidden sm:flex` (hidden below `sm`, today's flex row at `≥ sm`). **M3**: `gap-5` between checkboxes preserved. **M4**: no alternative Clear surface on mobile. **M5**: scope limited to `CategoryMultiSelectPanel.jsx`; `CategoryFilterChips.jsx` (different component, post-breakfast filter) explicitly NOT touched. **M6**: desktop / tablet appearance pixel-identical to today. |
+| CHANGELOG entries | Δ-26 (2026-06-01) |
+| CONSTRAINTS introduced | none |
+| Owner comments | Owner authored CR-0028 directly after agent's Stage-1/2 discovery surfaced 6 sub-decisions. Selected each clause verbatim. Explicitly forbade any mobile alternative for Clear — "Do not add any alternative Clear mechanism, badges, icons, long-press actions, or additional UI surfaces." |
+| Approval comments | **2026-06-01 — Stage 3 verbatim owner sign-off** (text reproduced in Approved field above). **Stage 6 QA — manual verification (2026-06-01)**: ESLint clean on `CategoryMultiSelectPanel.jsx`. Source-level grep confirmed `hidden sm:flex` on the left cluster (line 68) and `justify-center sm:justify-between` on the row (line 67). `gap-5` preserved at line 82. All test ids (`category-panel`, `category-panel-clear`, `category-checkbox-${cat}`) preserved. Underlying logic untouched (`useSelectionStore.selectedCodes` / `.clear`, `useBulkUpdateCategories`, `computeTriState`, tristate cycle). `git diff --name-only` confirms only `CategoryMultiSelectPanel.jsx` touched — `CategoryFilterChips.jsx` zero diff (scope clause 6 honoured). **Q6 split-diff confirmation**: zero unapproved surfaces leaked into the Stage-5 build. Every shipped surface matches a Mandatory entry in the Stage-4 plan. **Q6 Stage-7 closure tag**: every surface in Δ-26 tagged *Mandatory under CR-0028*. |
+
 ### CR-0027 — AddDynamicTableDialog mobile parity with CR-0026
 
 | Field | Value |

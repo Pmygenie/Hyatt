@@ -64,8 +64,8 @@ export default function CategoryMultiSelectPanel() {
         borderColor: "#E5E7EB",
       }}
     >
-      <div className="flex items-center justify-between gap-4">
-        <div className="flex items-center gap-2">
+      <div className="flex items-center justify-center sm:justify-between gap-4">
+        <div className="hidden sm:flex items-center gap-2">
           <span className="text-xs font-semibold" style={{ color: "#424242" }}>
             {selectedTables.length} selected
           </span>

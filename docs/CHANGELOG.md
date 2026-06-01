@@ -83,6 +83,24 @@ Each entry includes:
 
 ## Δ Entries (in chronological order)
 
+### Δ-26 — Hide selected-count + Clear link on mobile in CategoryMultiSelectPanel (CR-0028)
+
+- **Reason / customer approval**: CR-0028 (Stage 3 verbatim 2026-06-01 — owner-authored Q6-compliant CR with every requirement explicit and mandatory: breakpoint `sm` (640 px), centre the category controls on mobile, keep `gap-5`, completely hide "X selected" counter on mobile, completely hide Clear action on mobile, scope limited to `CategoryMultiSelectPanel.jsx` only). Owner explicitly forbade any alternative Clear mechanism on mobile: *"Do not add any alternative Clear mechanism, badges, icons, long-press actions, or additional UI surfaces."*
+- **Trigger**: owner uploaded two mobile screenshots showing the pre-breakfast category panel row clipping the third checkbox ("Complain") off the right edge at viewport ≈ 390 px. Root cause: the row used `flex justify-between gap-4` with the left cluster (`{count} selected` + `Clear` link) and the right cluster (3 tristate checkboxes with `gap-5`) totalling more horizontal width than fits in a mobile content area.
+- **Surfaces shipped** (all *Mandatory under CR-0028*):
+  - `frontend/src/components/category/CategoryMultiSelectPanel.jsx:67` — row `className` changed from `flex items-center justify-between gap-4` to `flex items-center justify-center sm:justify-between gap-4`. Below the `sm` (640 px) breakpoint the row centres its remaining child; at `≥ sm` it reverts to today's split layout.
+  - `frontend/src/components/category/CategoryMultiSelectPanel.jsx:68` — left cluster `<div>` (containing the `{selectedTables.length} selected` span and the `category-panel-clear` button) `className` changed from `flex items-center gap-2` to `hidden sm:flex items-center gap-2`. Cluster is `display: none` below `sm` and reveals as a flex row at `≥ sm`.
+- **Surfaces deliberately preserved**:
+  - `gap-5` between the three checkboxes (clause 3 of Stage 3 approval).
+  - All component logic: `useSelectionStore.selectedCodes` / `.clear`, `useBulkUpdateCategories`, `computeTriState`, the tristate `Checkbox` click handler, the `selectedTables.length === 0` guard, the bulk `POST /api/tables/categories/bulk` call.
+  - All test ids: `category-panel`, `category-panel-clear`, `category-checkbox-${cat}`.
+  - Desktop / tablet appearance (`≥ 640 px`) pixel-identical to today.
+  - `CategoryFilterChips.jsx` (post-breakfast filter chips, different code path) — **NOT touched** per Stage 3 clause 6.
+  - No backend / contract / mutation / data change.
+- **Constraints introduced**: none.
+- **UX note**: on mobile, "Clear all selected tables" is no longer reachable as a single tap. The other selection-management paths remain available — tap a selected card again to individually deselect, or tap **Start Breakfast** (which clears selection state). Per owner's explicit Stage 3 direction, no alternative mobile Clear surface was added.
+- **Files changed**: `frontend/src/components/category/CategoryMultiSelectPanel.jsx`. **Single file, 2 className edits.** Backend untouched. All other frontend files untouched.
+
 ### Δ-25 — AddDynamicTableDialog mobile parity with CR-0026 (CR-0027)
 
 - **Reason / customer approval**: CR-0027 (Stage 3 verbatim 2026-06-01 — owner authored a Q6-compliant CR with every clause explicit and mandatory: 16 px gutter on mobile, identical class set as CR-0026 (`w-[calc(100%-2rem)] max-w-[440px] max-h-[calc(100vh-2rem)] overflow-y-auto rounded-lg`), preserve title + input + Cancel/Add buttons + validation + API + test IDs, desktop / tablet unchanged, no internal-spacing / typography / input-height / button-size / structural changes, no backend change). Surfaced as a flagged follow-up at CR-0026 Stage 6.

@@ -1,6 +1,6 @@
 # Agent Handoff — Operational Continuity
 
-> Last updated: 2026-06-01 (CR-0027 CLOSED via Δ-25 — AddDynamicTableDialog mobile parity. All three dialogs now share consistent mobile presentation. Q6 governance rule active. **No CR is currently OPEN at any governance stage.**)
+> Last updated: 2026-06-01 (CR-0028 CLOSED via Δ-26 — mobile-only visibility scoping on CategoryMultiSelectPanel: selected-count + Clear link hidden below `sm`, category checkboxes centred. Q6 governance rule active. **No CR is currently OPEN at any governance stage.**)
 
 ---
 
@@ -57,14 +57,32 @@ Authoring rules 7 + 8. This block is the operational reminder.
 
 **No CRs are currently OPEN.** Roadmap is unblocked. The next
 roadmap milestone is **Phase J — Testing & Validation**, still NOT
-STARTED. Open it as its own CR (candidate CR-0028) and walk all 7
+STARTED. Open it as its own CR (candidate CR-0029) and walk all 7
 stages per the Q6-compliant pattern.
 
 All three dialogs in the app (`TableDialog`, the Reset confirmation
 `AlertDialogContent` inside `LifecycleButtons`, and
-`AddDynamicTableDialog`) now share identical outer mobile presentation
-after CR-0026 + CR-0027. The CR-0026 Stage-6 out-of-scope flag is
-closed.
+`AddDynamicTableDialog`) share identical outer mobile presentation
+after CR-0026 + CR-0027. The pre-breakfast `CategoryMultiSelectPanel`
+got mobile-specific visibility scoping in CR-0028.
+
+### ✅ CLOSED 2026-06-01 — CR-0028 (Δ-26): hide selected-count + Clear link on mobile in CategoryMultiSelectPanel
+
+Owner authored the CR Q6-compliant at intake with all 6 clauses
+explicit and mandatory: breakpoint `sm` (640 px), centre the category
+controls on mobile, keep `gap-5`, completely hide "X selected" counter
+on mobile, completely hide Clear action on mobile, scope limited to
+`CategoryMultiSelectPanel.jsx`. Explicit owner constraint: *"Do not
+add any alternative Clear mechanism, badges, icons, long-press
+actions, or additional UI surfaces."*
+
+**What shipped (all *Mandatory under CR-0028*)**:
+- `frontend/src/components/category/CategoryMultiSelectPanel.jsx:67` — row alignment `justify-between` → `justify-center sm:justify-between`.
+- `frontend/src/components/category/CategoryMultiSelectPanel.jsx:68` — left cluster (`{count} selected` + `Clear`) `flex` → `hidden sm:flex`.
+
+**Mobile UX impact**: below 640 px viewport, "Clear all selected tables" is no longer reachable as a single tap. The other selection-management paths remain available — tap a selected card again to individually deselect, or tap **Start Breakfast** (which clears selection state on transition). Per owner's explicit Stage 3 direction, NO alternative mobile Clear surface was added.
+
+**Q6 Stage-6 split-diff**: zero unapproved surfaces leaked. Only `CategoryMultiSelectPanel.jsx` touched. `CategoryFilterChips.jsx` zero diff (scope clause 6 honoured). All test ids, mutations, store logic, tristate cycle untouched. Desktop / tablet (`≥ 640 px`) pixel-identical to today.
 
 ### ✅ CLOSED 2026-06-01 — CR-0027 (Δ-25): AddDynamicTableDialog mobile parity
 

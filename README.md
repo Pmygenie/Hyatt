@@ -44,13 +44,13 @@ full-stack web application.
 | post-I | Lock Occupied-dialog comment + passive card Clear bar | ✅ COMPLETE (CR-0025, Δ-23, 2026-06-01) |
 | post-I | Mobile dialog outer-presentation tightening | ✅ COMPLETE (CR-0026, Δ-24, 2026-06-01) |
 | post-I | AddDynamicTableDialog mobile parity | ✅ COMPLETE (CR-0027, Δ-25, 2026-06-01) |
+| post-I | Hide selected-count + Clear link on mobile (CategoryMultiSelectPanel) | ✅ COMPLETE (CR-0028, Δ-26, 2026-06-01) |
 | J | Testing & Validation | NOT STARTED |
 | J-K | (see roadmap) | NOT STARTED |
 
 **Current state** (2026-06-01): Phases A–I are CLOSED. CR-0016 through
-CR-0027 are CLOSED. **No CR is currently OPEN at any governance stage.**
-Roadmap is unblocked. All three dialogs in the app now share consistent
-mobile presentation.
+CR-0028 are CLOSED. **No CR is currently OPEN at any governance stage.**
+Roadmap is unblocked.
 
 ---
 
@@ -74,12 +74,23 @@ text and Stage-4 / Stage-6 / Stage-7 checklists live in
 
 **No CRs are currently OPEN at any governance stage.** Roadmap is
 unblocked. **Phase J (Testing & Validation)** is the next milestone —
-open it as its own CR (candidate CR-0028) and walk all 7 stages per the
+open it as its own CR (candidate CR-0029) and walk all 7 stages per the
 Q6-compliant pattern.
 
-All three dialogs in the app (`TableDialog`, `ConfirmResetDialog`,
-`AddDynamicTableDialog`) now share identical outer mobile presentation
-after CR-0026 + CR-0027.
+### ✅ CLOSED — CR-0028 (Δ-26): hide selected-count + Clear link on mobile in CategoryMultiSelectPanel
+
+Owner authored the CR Q6-compliant at intake on 2026-06-01 with all 6
+clauses explicit and mandatory. Single file, 2 className edits:
+`CategoryMultiSelectPanel.jsx:67` row alignment becomes
+`justify-center sm:justify-between`; line 68 left cluster gains
+`hidden sm:flex`. Below the `sm` (640 px) breakpoint the "X selected"
+counter and Clear link are `display: none` and the three category
+checkboxes are centred. At `≥ sm` everything reverts to today's
+appearance pixel-identical. Owner explicitly forbade any alternative
+mobile Clear surface — on mobile, "Clear all selected tables" is
+reachable only by re-tapping each selected card individually or by
+starting Breakfast. Backend untouched. `CategoryFilterChips.jsx`
+explicitly NOT touched (different component).
 
 ### ✅ CLOSED — CR-0027 (Δ-25): AddDynamicTableDialog mobile parity
 
@@ -154,7 +165,8 @@ later rolled back under CR-0024 / Δ-22 — see above.
 
 | CR | Status | Δ entry | What it did |
 |----|--------|---------|-------------|
-| **CR-0027** | ✅ CLOSED 2026-06-01 | Δ-25 | AddDynamicTableDialog mobile parity with CR-0026 |
+| **CR-0028** | ✅ CLOSED 2026-06-01 | Δ-26 | Hide selected-count + Clear link on mobile in CategoryMultiSelectPanel |
+| CR-0027 | ✅ CLOSED 2026-06-01 | Δ-25 | AddDynamicTableDialog mobile parity with CR-0026 |
 | CR-0026 | ✅ CLOSED 2026-06-01 | Δ-24 | Mobile dialog outer-presentation tightening (16 px gutter + rounded-lg + overflow safety) |
 | CR-0025 | ✅ CLOSED 2026-06-01 | Δ-23 | Lock Occupied-dialog comment field + passive card-level Clear bar |
 | CR-0024 | ✅ CLOSED 2026-06-01 | Δ-22 | Rollback of CR-0021 optional toggle (Option A) |
