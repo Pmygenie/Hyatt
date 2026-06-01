@@ -1,27 +1,16 @@
 # Agent Handoff — Operational Continuity
 
-> Last updated: 2026-06-01 (CR-0016, CR-0016a, CR-0017, CR-0018 closed; CR-0019 open at DISCOVERY awaiting Stage 3 owner approval)
+> Last updated: 2026-06-01 (CR-0016, CR-0016a, CR-0017, CR-0018, CR-0019 all closed)
 
 ---
 
 ## ⚡ Next Agent — Read This First
 
-**You are picking this up mid-session on 2026-06-01. Phases A–I remain
-complete. Four small CRs were closed today (CR-0016 / CR-0016a / CR-0017
-/ CR-0018) and one is open at the Stage 3 gate (CR-0019). The codebase
-is functional end-to-end (177 tables seeded, reports endpoints live).**
-
-### Single OPEN CR: CR-0019 — first-second timer stall fix (Option 1)
-
-| What | Where |
-|---|---|
-| Owner report | "Reserve Table → 0s → stays 0s for ~2s → then 1s, 2s, 3s" — owner verbatim 2026-06-01. |
-| Stage 2 discovery | Inline in chat (interval-phase aliasing analysis on `useTimerTick.js:29` `setInterval(1000)` + `Math.floor` in `utils/time.js:40`). Re-summarised in CHANGELOG draft below. |
-| Stage 2 impact analysis | Inline in chat (6-section table: backend ❌ / reporting ❌ / state machine ❌ / timer math ❌ unchanged / architecture ❌ / risk = UI-only). |
-| Stage 3 gate | **PENDING — call `ask_human` for verbatim spec-freeze approval before Stage 4.** |
-| Anticipated scope (Stage 4 draft) | Add `bumpTick()` in `onSuccess` of `useReserveTable` (+ optionally `useReassignTable` + `useReserveFromOccupied`). Optionally expose a `resyncTick()` from `useTimerTick` that clears + restarts the interval phase-aligned to `Date.now()`. ≤ 2 files touched. |
-| Files anticipated to change | `frontend/src/hooks/useTableMutations.js`, possibly `frontend/src/hooks/useTimerTick.js`. Zero backend. |
-| Governance reminder | Per authoring rule #3 in `CR_LEDGER.md`, owner approval is mandatory before Stage 4 (Planning) begins. Do not implement until that gate clears. |
+**You are picking this up after a 5-CR session on 2026-06-01. Phases A–I
+remain complete. Five small CRs closed today (CR-0016 / CR-0016a /
+CR-0017 / CR-0018 / CR-0019). The codebase is functional end-to-end
+(177 tables seeded, reports endpoints live, timer stall fixed). No
+open CRs.**
 
 ### Roadmap-level pending phase: Phase J (Testing & Validation)
 
@@ -29,41 +18,48 @@ Still NOT STARTED. Open as a separate CR when ready. README §"⚡ Next agent �
 
 ---
 
-## CR-0019 — OPEN at DISCOVERY (first-second timer stall)
+## CR-0019 — Closed (first-second timer stall fix, 2026-06-01)
 
-### Root cause (Stage 2 confirmed)
+### Root cause (Stage 2)
 
-Three pieces interact:
+Three pieces interacted to produce a 1.0–2.0 s "0s" stall on the first second after Reserve:
+1. **Single global `setInterval(1000)`** in `useTimerTick.js`, anchored at `<HomePage>` mount time `T0`. Beats land at `T0, T0+1000, …` independent of any reserve click.
+2. **`Math.floor((Date.now() − waiting_start_time) / 1000)`** in `utils/time.js:40` — reads `0` while elapsed < 1000 ms.
+3. **`ReservedCard` only re-renders on `tick`** (`useMemo([waiting_start_time, tick])`).
 
-1. **Single global `setInterval(1000)`** in `useTimerTick.js:29`, anchored at `<HomePage>` mount time `T0`. Beats land at `T0, T0+1000, T0+2000, …` independent of any reserve click.
-2. **`Math.floor((Date.now() − waiting_start_time) / 1000)`** in `utils/time.js:40`. Reads `0` while elapsed < 1000 ms.
-3. **`ReservedCard` only re-renders on `tick`** (`useMemo([table.waiting_start_time, tick])`, `ReservedCard.jsx:18`).
+Worst case: click 1 ms after a tick → next beat at +999 ms (still floors to 0) → next beat at +1999 ms (finally 1) → user sees "0s" for almost 2 s, then "1s".
 
-So between Reserve click and the NEXT global tick beat there can be up to ~1 s of "0s" rendering; at the next beat elapsed is still 999 ms in the unlucky case (still floors to 0); only the beat AFTER that crosses 1000 ms and renders "1s". Visible "0s" window: ~1.0 s to ~2.0 s depending on phase.
+### Fix (Stage 5, Δ-18)
 
-Not optimistic-update lag. Not clock skew (CR-0013a floor unrelated). Not backend.
+1. `useTimerTick.js` — hoisted `intervalId` to module scope; exported `resyncTick()` that immediately calls `bumpTick()` AND, if the interval is running, clears + restarts it so the next beat lands at `Date.now() + 1000`. Single-fanout architecture (C-17) preserved.
+2. `useTableMutations.js` — call `resyncTick()` in `onSuccess` of `useReserveTable`, `useReassignTable`, `useReserveFromOccupied` (the three mutations that start/restart a waiting timer).
 
-### Impact analysis (Stage 2 confirmed UI-only)
+### Locked decisions (Δ-18)
 
-| Dimension | Impact |
+| # | Decision |
 |---|---|
-| Backend (FastAPI / Mongo / API contracts / `waiting_start_time`) | ❌ None |
-| Reports (avg/max/min/day-wise/exports/multi-browser) | ❌ None — server-computed from persisted UTC timestamps |
-| State machine (Reserve/Assign/Reassign/Close/Clear/Reset) | ❌ None — only `onSuccess` callback augmented |
-| Timer math (`Math.floor` formula) | ❌ Unchanged |
-| Single-fanout global tick (C-17) | ✅ Preserved (one extra `bumpTick()` per reserve, not per card) |
-| Polling | ❌ Untouched |
-| React Query / Zustand | ❌ Untouched (reuses existing `bumpTick` action) |
-| Persisted data | ❌ None |
-| Risk classification | UI-only / Frontend-only |
+| 1 | Module-level `_intervalId` in `useTimerTick.js` — preserves C-17 single-fanout (one interval, not per-card). |
+| 2 | `resyncTick()` exported; behaviour = `bumpTick()` + (if visible) `clearInterval`+`setInterval` realigning to `Date.now()`. |
+| 3 | Scope = Reserve + Reassign + ReserveFromOccupied (owner-approved 1a). Assign explicitly NOT in scope — occupied-minute aliasing is invisible at minute granularity. |
+| 4 | `Math.floor` formula in `utils/time.js` **unchanged**. Pure refresh-cadence fix. |
+| 5 | C-15 / C-16 / C-17 / C-18 all preserved. |
 
-### Awaiting Stage 3 gate
+### Files delivered
 
-Per authoring rule #3, owner approval is required before Stage 4 begins. Next action for the agent picking this up: call `ask_human` with the spec-freeze question — typically:
+| Path | Change |
+|---|---|
+| `frontend/src/hooks/useTimerTick.js` | MOD — module-level interval handle + exported `resyncTick()`. |
+| `frontend/src/hooks/useTableMutations.js` | MOD — import `resyncTick` + call it in 3 mutation `onSuccess` callbacks. |
 
-> *"CR-0019 — Option 1 (force-bump + phase-realign on Reserve mutation success). Impact analysis confirmed UI-only / frontend-only. Approve Stage 3 → Stage 4?"*
+### QA outcome (Stage 6)
 
-Once verbatim approval is captured, append to CR-0019 row, then draft Stage 4 plan and proceed.
+| Bar | Result |
+|---|---|
+| Lint (ESLint × 2 files) | ✅ Clean |
+| Backend pytest | n/a — zero backend changes |
+| Frontend unit | ⚠️ Specs not authored — folded into Phase J |
+| Playwright timing measurement | ✅ First "1s" landed at +1179 ms (vs ~1000–2000 ms pre-fix). ~179 ms overage = request round-trip latency. |
+| Manual smoke | ✅ Reserve R#003 → "0s" → "1s" within ~1.2 s. |
 
 ---
 
@@ -351,22 +347,13 @@ Validation) per the roadmap.
 | 2026-06-01 | brand | CR-0016a closed: dedicated higher-resolution `favicon.png` (28.4 KB) added; the two `<link>` tags in `index.html` repointed `mygenie-logo.png` → `favicon.png`. Header `<img>` kept on `mygenie-logo.png` per explicit owner directive ("remember only for favicon"). Frontend restarted to flush CRA's `%PUBLIC_URL%` resolution. |
 | 2026-06-01 | env / IF-03 | CR-0017 closed: backend was 502'ing after fresh-pod branch checkout because `pip install -r requirements.txt` aborted on the `emergentintegrations`↔`litellm` arch-incompatible wheel — `openpyxl` and `reportlab` left uninstalled, supervisor crashed on import. Installed both packages individually + ran `python -m scripts.seed_v1` (177 tables + app_state). `GET /api/tables` → 200 count=177; UI renders all sections. Follow-up to strip unused LLM deps from `requirements.txt` promoted to deferred backlog. |
 | 2026-06-01 | UI | CR-0018 closed: 4 polish issues in one pass. (1) `<CategoryMultiSelectPanel />` lifted from `HomePage.jsx` into `<AppBar>` as a 4th sticky row gated on `!breakfastStarted` (Option A) — panel y=62 after `scrollTo(0, 4000)`. (2) `assets.emergent.sh/scripts/emergent-main.js` script + `<a id="emergent-badge">` block removed from `public/index.html`; hidden empty stub anchor retained. (3) `AddExtraTableButton.jsx` `py-3` → `py-4`. (4) `AvailableCard.jsx` plus-icon container 44×44 → 40×40. |
-| 2026-06-01 | UX (open) | CR-0019 opened at Stage 2 — first-second timer stall (interval-phase aliasing on global `setInterval(1000)`). Discovery + impact analysis complete; Stage 3 owner approval pending; implementation not started. |
+| 2026-06-01 | UX | CR-0019 closed: first-second timer stall (interval-phase aliasing) fixed. `useTimerTick.js` refactored — interval handle hoisted to module scope, new exported `resyncTick()` does one immediate `bumpTick()` + (if visible) `clearInterval`+`setInterval` to phase-realign next beat to `Date.now()+1000`. `useTableMutations.js` calls `resyncTick()` in `onSuccess` of Reserve / Reassign / ReserveFromOccupied. Verified via Playwright timing: first "1s" lands at +1179 ms after click (pre-fix worst case ~2000 ms; ~179 ms overage = request RTT). `Math.floor` formula unchanged; C-15 / C-16 / C-17 / C-18 all preserved; zero backend / reporting / state-machine / persisted-data impact. |
 
 ---
 
 ## Active Task
 
-**CR-0019 — first-second timer stall fix (Option 1).** Currently at
-**Stage 2 → 3 boundary**. Stage 2 discovery + impact analysis complete
-(documented in this file and in `CR_LEDGER.md`). Awaiting verbatim
-Stage 3 spec-freeze approval from owner before Stage 4 (Planning).
-**Do not implement until that gate clears.** Per `CR_LEDGER.md` authoring
-rule #3, the agent MUST call `ask_human` with the spec-freeze question.
-
-Anticipated implementation footprint (≤ 2 files, frontend only):
-`frontend/src/hooks/useTableMutations.js`, optionally
-`frontend/src/hooks/useTimerTick.js`.
+**None.** CR-0019 (timer stall) closed. All today's CRs (CR-0016, CR-0016a, CR-0017, CR-0018, CR-0019) are CLOSED. Awaiting next user instruction. Phase J (Testing & Validation) remains the next roadmap-level milestone.
 
 ---
 

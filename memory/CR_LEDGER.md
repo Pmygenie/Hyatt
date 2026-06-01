@@ -454,15 +454,15 @@
 | Type | bug / UX-defect |
 | Owner | customer (owner) + E1 agent (implementer) |
 | Raised | 2026-06-01 |
-| Approved | **PENDING** — Stage 3 owner sign-off required before implementation |
-| Closed | — |
-| Status | **DISCOVERY** (Stage 2 complete, awaiting Stage 3 spec-freeze approval) |
-| Discovery doc | inline in chat (interval-phase aliasing root-cause walkthrough: shared `setInterval(1000)` anchored at `<HomePage>` mount → `floor((Date.now() − waiting_start_time) / 1000)` reads `0` for between ~1.0 s and ~2.0 s depending on when the click lands relative to the global tick beat) + impact analysis (frontend-only, zero backend/reporting/state-machine/persisted-data impact, single global tick architecture preserved, C-15..C-18 untouched) |
-| Plan doc | (to be authored at Stage 4, after Stage 3 approval) — anticipated scope: add `bumpTick()` to `onSuccess` of `useReserveTable` (and for symmetry `useReassignTable` + `useReserveFromOccupied`); optionally expose a `resyncTick()` from `useTimerTick` that clears + restarts the interval phase-aligned to `Date.now()` |
-| CHANGELOG entries | (to be assigned at Stage 5) |
-| CONSTRAINTS introduced | none anticipated (C-17 single-fanout global tick preserved; C-16 at-most-once-per-second cadence preserved post-resync) |
-| Owner comments | Surfaced 2026-06-01 from owner: "Reserve Table → Timer shows 0s → Stays at 0s for ~2 seconds → Then starts counting normally (1s, 2s, 3s)". Diagnosed as a classic interval-phase aliasing bug: not a backend lag, not optimistic-update jitter, not clock skew (CR-0013a already floors negatives). Three theoretical fix options weighed in chat; **Option 1 (force-bump + phase realign on Reserve mutation success)** chosen for being minimally invasive and architecturally consistent. Stage 2 impact analysis completed and confirmed UI-only: zero backend touchpoints, reports unaffected (server-computed `waiting_sessions.seconds` is the source of truth — UI display rate change cannot move it), state machine unaffected, persisted data unaffected. Files anticipated to change: `frontend/src/hooks/useTableMutations.js` (+ possibly `useTimerTick.js`). |
-| Approval comments | (awaiting Stage 3 verbatim sign-off — `ask_human` to be invoked next per governance rule #3) |
+| Approved | 2026-06-01 by customer ("1a / 2a / 3a" — full scope: Reserve + Reassign + ReserveFromOccupied; include `resyncTick()`; proceed to Stage 4/5) |
+| Closed | 2026-06-01 |
+| Status | CLOSED |
+| Discovery doc | inline in chat (interval-phase aliasing root-cause: shared `setInterval(1000)` anchored at `<HomePage>` mount → `floor((Date.now() − waiting_start_time) / 1000)` reads `0` for ~1.0–2.0s depending on click phase relative to global beat) + 6-section impact analysis confirming UI-only (zero backend / reports / state-machine / persisted-data impact, C-15..C-18 preserved) |
+| Plan doc | inline in chat — 2 files: (a) `hooks/useTimerTick.js` — hoist `intervalId` to module scope, expose `resyncTick()` (one `bumpTick` + `clearInterval`+`setInterval` to phase-realign); (b) `hooks/useTableMutations.js` — call `resyncTick()` in `onSuccess` of `useReserveTable`, `useReassignTable`, `useReserveFromOccupied` |
+| CHANGELOG entries | Δ-18 |
+| CONSTRAINTS introduced | none (C-16 at-most-once-per-second cadence preserved post-resync; C-17 single-fanout global tick preserved — still ONE interval, not per-card) |
+| Owner comments | Surfaced 2026-06-01 from owner: "Reserve Table → Timer shows 0s → Stays at 0s for ~2 seconds → Then starts counting normally (1s, 2s, 3s)". Classic interval-phase aliasing — not a backend lag, not optimistic-update jitter, not clock skew. Three theoretical fix options weighed in chat; **Option 1 (force-bump + phase-realign on Reserve mutation success)** chosen as minimally invasive and architecturally consistent. Refactored `useTimerTick.js` to hoist the interval handle to module scope so `resyncTick()` could be invoked from non-React mutation callbacks while preserving the existing visibility-change behaviour and the C-17 single-fanout architecture. Verified: first "1s" lands at +1179 ms after click (Playwright measurement), the ~179 ms overage above 1.0 s being the request round-trip latency. Pre-fix worst case was ~2000 ms. |
+| Approval comments | Verbatim Stage 3 sign-off: "1a / 2a / 3a" (option 1a = approve all 3 mutation hooks; 2a = include `resyncTick()` phase realign; 3a = proceed to Stage 4 + Stage 5 now). |
 
 ---
 

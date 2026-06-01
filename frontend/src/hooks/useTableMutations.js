@@ -10,6 +10,7 @@ import { useMutation, useQueryClient, useIsMutating } from "@tanstack/react-quer
 import { toast } from "sonner";
 import useAppStore from "@/store/useAppStore";
 import useSelectionStore from "@/store/useSelectionStore";
+import { resyncTick } from "@/hooks/useTimerTick";
 import {
   assignTable,
   bulkUpdateCategories,
@@ -58,7 +59,13 @@ export function useReserveTable() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ code, payload, version }) => reserveTable(code, payload, version),
-    onSuccess: () => invalidateAll(qc),
+    onSuccess: () => {
+      invalidateAll(qc);
+      // CR-0019 (Δ-18): phase-realign the global tick to the reservation
+      // moment so the first "1s" appears at +1.0s, not at the next
+      // ambient interval beat (could be up to +2.0s pre-fix).
+      resyncTick();
+    },
     onError: (e) => handleError(e, qc),
   });
 }
@@ -94,7 +101,12 @@ export function useReassignTable() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ code, payload, version }) => reassignTable(code, payload, version),
-    onSuccess: () => invalidateAll(qc),
+    onSuccess: () => {
+      invalidateAll(qc);
+      // CR-0019 (Δ-18): reassign restarts the waiting timer — same
+      // phase-realign as Reserve so the new "0s → 1s" lands at +1.0s.
+      resyncTick();
+    },
     onError: (e) => handleError(e, qc),
   });
 }
@@ -104,7 +116,11 @@ export function useReserveFromOccupied() {
   return useMutation({
     mutationFn: ({ code, payload, version }) =>
       reserveFromOccupied(code, payload, version),
-    onSuccess: () => invalidateAll(qc),
+    onSuccess: () => {
+      invalidateAll(qc);
+      // CR-0019 (Δ-18): occupied→reserved starts a fresh waiting timer.
+      resyncTick();
+    },
     onError: (e) => handleError(e, qc),
   });
 }

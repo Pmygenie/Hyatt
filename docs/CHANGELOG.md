@@ -687,3 +687,25 @@ traceability but not counted as Δ.
 - **Constraints introduced**: none.
 - **Files changed**: none (env-only fix — packages installed via pip; data inserted via existing `scripts/seed_v1.py`).
 
+
+
+### Δ-18 — First-second timer stall fix: phase-realign global tick on Reserve (CR-0019)
+
+- **Reason / customer approval**: Owner reported 2026-06-01 — *"Reserve Table → Timer shows 0s → Stays at 0s for ~2 seconds → Then starts counting normally (1s, 2s, 3s)"*. Stage 2 diagnosed as interval-phase aliasing between the shared `setInterval(1000)` (anchored at `<HomePage>` mount) and `Math.floor((Date.now() − waiting_start_time) / 1000)`. Worst case the next "natural" beat of the global tick fires 999 ms after Reserve — elapsed still floors to `0` — so "1s" only appears at the beat AFTER that (~1.999 s post-click). Approved 2026-06-01 by customer with verbatim "1a / 2a / 3a" (all 3 timer-starting mutations in scope; include `resyncTick()` phase realign; proceed to implementation).
+- **Migration behaviour** — locked design decisions:
+  1. **Global tick interval handle hoisted to module scope** in `useTimerTick.js`. Preserves the single-fanout architecture (C-17) — still ONE `setInterval`, not per-card — while letting an exported function manipulate the interval from outside React.
+  2. **`resyncTick()` exported from `useTimerTick.js`**: synchronously calls `useAppStore.getState().bumpTick()` (forces one immediate re-render of all timer-bearing cards) AND, if the interval is currently running (i.e. tab is visible), clears + restarts it so the next beat lands at `Date.now() + 1000`. When the tab is hidden the interval is already stopped — `resyncTick()` still bumps the tick (harmless), and the visibilitychange→visible handler restarts the interval cleanly on next focus. C-16 at-most-once-per-second cadence is preserved (the restart cancels the pending beat then schedules a new one ~1 s out).
+  3. **Three mutation hooks call `resyncTick()` in `onSuccess`**:
+     - `useReserveTable` — Available → Reserved (starts a waiting timer).
+     - `useReassignTable` — Occupied → Reserved (restarts the waiting timer).
+     - `useReserveFromOccupied` — Occupied → Reserved (starts a fresh waiting timer).
+     The `Math.floor` formula in `utils/time.js` is **unchanged**.
+  4. **Out of scope**: Assign (starts an OCCUPIED minute-timer; aliasing exists but is invisible at minute granularity). Owner explicitly scoped 1a = the three waiting-timer mutations only.
+- **Verification (Stage 6)**: First "1s" landed at **+1179 ms** after click (Playwright timing capture: 0s @ 431/617/727/837/947/1064 ms, then "1s" @ 1178.6 ms). The ~179 ms overage above 1.0 s is the request round-trip latency between click and `onSuccess` firing — `resyncTick()` realigns to the moment the mutation resolves, so the first new beat lands `~RTT + 1000 ms` after click. Pre-fix worst case was ~2000 ms.
+- **Constraints introduced**: none.
+- **Constraints preserved**: C-15 (server is start-time authority — unchanged), C-16 (at-most-once-per-second tick cadence — preserved post-resync), C-17 (single-fanout global tick — preserved; still ONE interval, never per-card), C-18 (polling pauses during in-flight mutations — unchanged).
+- **Risk register link**: N/A — pure frontend timing change. Zero backend impact (FastAPI/Mongo/`waiting_start_time` generation unchanged), zero reporting impact (`waiting_sessions.seconds` is server-computed from same-machine timestamps and continues to be the source of truth for avg/max/min/day-wise reports), zero state-machine impact (only `onSuccess` callbacks augmented; mutation payloads, optimistic CC, error paths all unchanged), zero persisted-data impact.
+- **Files changed**:
+  - MOD: `frontend/src/hooks/useTimerTick.js` — hoist `_intervalId` to module scope; new helpers `_tickOnce`, `_start`, `_stop`; new exported `resyncTick()`; default-export `useTimerTick()` switches to module-level start/stop (existing visibilitychange behaviour preserved).
+  - MOD: `frontend/src/hooks/useTableMutations.js` — import `resyncTick` from `@/hooks/useTimerTick`; call it in `onSuccess` of `useReserveTable`, `useReassignTable`, `useReserveFromOccupied`.
+
