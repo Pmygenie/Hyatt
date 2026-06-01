@@ -709,3 +709,21 @@ traceability but not counted as Δ.
   - MOD: `frontend/src/hooks/useTimerTick.js` — hoist `_intervalId` to module scope; new helpers `_tickOnce`, `_start`, `_stop`; new exported `resyncTick()`; default-export `useTimerTick()` switches to module-level start/stop (existing visibilitychange behaviour preserved).
   - MOD: `frontend/src/hooks/useTableMutations.js` — import `resyncTick` from `@/hooks/useTimerTick`; call it in `onSuccess` of `useReserveTable`, `useReassignTable`, `useReserveFromOccupied`.
 
+
+
+### Δ-19 — Reset confirmation dialog copy trim (CR-0020)
+
+- **Reason / customer approval**: Owner asked 2026-06-01 to remove the trailing reassurance sentence from the Reset confirmation dialog. Three copy options (A: drop, B: keep shortened "Reports remain intact", C: subdued caption) were presented inline; owner explicitly picked Option A. Approved 2026-06-01 (verbatim: "A (your ask) — drop the second sentence entirely.  approved").
+- **Migration behaviour**:
+  1. `AlertDialogDescription` inside the Reset confirmation modal (rendered by `LifecycleButtons.jsx` `<ResetButton>`) now reads exactly: *"All reservations and seated tables will be cleared. Dynamic tables will be removed."*
+  2. Removed: *"**Reports remain intact** — waiting sessions are preserved for analytics."* (the `<strong>` wrapper and the trailing em-dash sentence both dropped).
+  3. Dialog title ("Reset breakfast service?"), Cancel + Reset buttons, red colour, disabled-while-pending state, and all `data-testid` selectors (`reset-confirm-dialog`, `reset-cancel`, `reset-confirm`) are unchanged.
+  4. Server-side Reset behaviour is unchanged — `useResetApp` → `POST /api/app/reset` still triggers, and `waiting_sessions` is still preserved across reset per the append-only invariant (C-06). The reassurance simply no longer appears in the UI copy.
+- **Trade-off acknowledged at Stage 3**: The removed sentence was load-bearing UX reassurance for hostesses who might otherwise worry that Reset wipes historical analytics. Owner accepted this trade-off in writing.
+- **Constraints introduced**: none.
+- **Constraints preserved**: C-06 (waiting_sessions append-only across reset) — server behaviour unchanged.
+- **Risk register link**: N/A — pure UI copy edit, single string literal.
+- **Files changed**:
+  - MOD: `frontend/src/components/controls/LifecycleButtons.jsx` (3-line trim inside `<AlertDialogDescription>` of `<ResetButton>`).
+- **Verification (Stage 6)**: ESLint clean on the changed file. Playwright DOM scrape of the open dialog: text = `"Reset breakfast service?All reservations and seated tables will be cleared. Dynamic tables will be removed.CancelReset"` — confirmed neither "Reports remain intact" nor "preserved for analytics" remains in the DOM.
+

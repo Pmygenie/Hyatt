@@ -464,6 +464,23 @@
 | Owner comments | Surfaced 2026-06-01 from owner: "Reserve Table → Timer shows 0s → Stays at 0s for ~2 seconds → Then starts counting normally (1s, 2s, 3s)". Classic interval-phase aliasing — not a backend lag, not optimistic-update jitter, not clock skew. Three theoretical fix options weighed in chat; **Option 1 (force-bump + phase-realign on Reserve mutation success)** chosen as minimally invasive and architecturally consistent. Refactored `useTimerTick.js` to hoist the interval handle to module scope so `resyncTick()` could be invoked from non-React mutation callbacks while preserving the existing visibility-change behaviour and the C-17 single-fanout architecture. Verified: first "1s" lands at +1179 ms after click (Playwright measurement), the ~179 ms overage above 1.0 s being the request round-trip latency. Pre-fix worst case was ~2000 ms. |
 | Approval comments | Verbatim Stage 3 sign-off: "1a / 2a / 3a" (option 1a = approve all 3 mutation hooks; 2a = include `resyncTick()` phase realign; 3a = proceed to Stage 4 + Stage 5 now). |
 
+### CR-0020 — Reset confirmation dialog copy trim (drop "Reports remain intact" sentence)
+
+| Field | Value |
+|---|---|
+| Type | bug / polish / copy |
+| Owner | customer (owner) + E1 agent (implementer) |
+| Raised | 2026-06-01 |
+| Approved | 2026-06-01 by customer (Stage 3 verbatim: "A (your ask) — drop the second sentence entirely. ... approved") |
+| Closed | 2026-06-01 |
+| Status | CLOSED |
+| Discovery doc | inline in chat (single-file localisation table identifying `frontend/src/components/controls/LifecycleButtons.jsx:76-80` as the only locus; presented 3 copy options A/B/C with a UX trade-off note that the removed sentence was load-bearing reassurance for hostesses worried about wiping report data) |
+| Plan doc | inline in chat (3-line diff inside `<AlertDialogDescription>`; no other element touched; all `data-testid` selectors preserved) |
+| CHANGELOG entries | Δ-19 |
+| CONSTRAINTS introduced | none |
+| Owner comments | Owner attached a screenshot of the existing reset dialog and asked to trim the description down to just "All reservations and seated tables will be cleared. Dynamic tables will be removed." — removing the trailing "**Reports remain intact** — waiting sessions are preserved for analytics." sentence. Agent flagged that the removed sentence was actively reassuring hostesses that historical analytics survive a Reset; owner acknowledged the trade-off and explicitly chose Option A. Reset workflow itself is unchanged (`useResetApp` → `POST /api/app/reset`) — server still preserves `waiting_sessions` per C-06 (append-only invariant). Pure copy edit; zero backend / state-machine / reporting impact. |
+| Approval comments | Verbatim: "A (your ask) — drop the second sentence entirely. \"All reservations and seated tables will be cleared. Dynamic tables will be removed.\"  approved" |
+
 ---
 
 ## Resolved register (closed CRs)

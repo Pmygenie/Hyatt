@@ -1,20 +1,46 @@
 # Agent Handoff — Operational Continuity
 
-> Last updated: 2026-06-01 (CR-0016, CR-0016a, CR-0017, CR-0018, CR-0019 all closed)
+> Last updated: 2026-06-01 (CR-0016, CR-0016a, CR-0017, CR-0018, CR-0019, CR-0020 all closed)
 
 ---
 
 ## ⚡ Next Agent — Read This First
 
-**You are picking this up after a 5-CR session on 2026-06-01. Phases A–I
-remain complete. Five small CRs closed today (CR-0016 / CR-0016a /
-CR-0017 / CR-0018 / CR-0019). The codebase is functional end-to-end
-(177 tables seeded, reports endpoints live, timer stall fixed). No
-open CRs.**
+**You are picking this up after a 6-CR session on 2026-06-01. Phases A–I
+remain complete. Six small CRs closed today (CR-0016 / CR-0016a /
+CR-0017 / CR-0018 / CR-0019 / CR-0020). The codebase is functional
+end-to-end (177 tables seeded, reports endpoints live, timer stall fixed,
+reset dialog copy trimmed). No open CRs.**
 
 ### Roadmap-level pending phase: Phase J (Testing & Validation)
 
 Still NOT STARTED. Open as a separate CR when ready. README §"⚡ Next agent — read this first" stale claim about "Phase I" is preserved as-is per repo convention (README header drift documented in earlier session note).
+
+---
+
+## CR-0020 — Closed (Reset dialog copy trim, 2026-06-01)
+
+### Locked decision (Δ-19)
+
+Reset confirmation dialog description trimmed from two sentences to one. The trailing reassurance sentence — *"**Reports remain intact** — waiting sessions are preserved for analytics."* — was removed at owner request (Option A out of A/B/C presented at Stage 3). Final copy: *"All reservations and seated tables will be cleared. Dynamic tables will be removed."*
+
+### Files delivered
+
+| Path | Change |
+|---|---|
+| `frontend/src/components/controls/LifecycleButtons.jsx` | MOD — 3-line trim inside `<AlertDialogDescription>` of `<ResetButton>`. All `data-testid` selectors preserved. |
+
+### Trade-off acknowledged
+
+Removed sentence was load-bearing UX reassurance for hostesses worried about wiping historical analytics. Owner accepted the trade-off in writing. Server reset behaviour and C-06 (append-only `waiting_sessions` across reset) are unchanged — only the UI copy was simplified.
+
+### QA outcome
+
+| Bar | Result |
+|---|---|
+| Lint (ESLint × 1 file) | ✅ Clean |
+| Backend pytest | n/a — copy-only |
+| Visual smoke | ✅ Playwright text scrape confirms neither "Reports remain intact" nor "preserved for analytics" remains in the DOM |
 
 ---
 
@@ -348,6 +374,7 @@ Validation) per the roadmap.
 | 2026-06-01 | env / IF-03 | CR-0017 closed: backend was 502'ing after fresh-pod branch checkout because `pip install -r requirements.txt` aborted on the `emergentintegrations`↔`litellm` arch-incompatible wheel — `openpyxl` and `reportlab` left uninstalled, supervisor crashed on import. Installed both packages individually + ran `python -m scripts.seed_v1` (177 tables + app_state). `GET /api/tables` → 200 count=177; UI renders all sections. Follow-up to strip unused LLM deps from `requirements.txt` promoted to deferred backlog. |
 | 2026-06-01 | UI | CR-0018 closed: 4 polish issues in one pass. (1) `<CategoryMultiSelectPanel />` lifted from `HomePage.jsx` into `<AppBar>` as a 4th sticky row gated on `!breakfastStarted` (Option A) — panel y=62 after `scrollTo(0, 4000)`. (2) `assets.emergent.sh/scripts/emergent-main.js` script + `<a id="emergent-badge">` block removed from `public/index.html`; hidden empty stub anchor retained. (3) `AddExtraTableButton.jsx` `py-3` → `py-4`. (4) `AvailableCard.jsx` plus-icon container 44×44 → 40×40. |
 | 2026-06-01 | UX | CR-0019 closed: first-second timer stall (interval-phase aliasing) fixed. `useTimerTick.js` refactored — interval handle hoisted to module scope, new exported `resyncTick()` does one immediate `bumpTick()` + (if visible) `clearInterval`+`setInterval` to phase-realign next beat to `Date.now()+1000`. `useTableMutations.js` calls `resyncTick()` in `onSuccess` of Reserve / Reassign / ReserveFromOccupied. Verified via Playwright timing: first "1s" lands at +1179 ms after click (pre-fix worst case ~2000 ms; ~179 ms overage = request RTT). `Math.floor` formula unchanged; C-15 / C-16 / C-17 / C-18 all preserved; zero backend / reporting / state-machine / persisted-data impact. |
+| 2026-06-01 | copy | CR-0020 closed: Reset confirmation dialog trimmed to single-sentence description ("All reservations and seated tables will be cleared. Dynamic tables will be removed."). The "**Reports remain intact** — waiting sessions are preserved for analytics." sentence was removed at owner request (Option A). Server reset behaviour and C-06 append-only invariant unchanged. 1-file change to `LifecycleButtons.jsx`. |
 
 ---
 

@@ -75,8 +75,7 @@ export function ResetButton() {
             <AlertDialogTitle>Reset breakfast service?</AlertDialogTitle>
             <AlertDialogDescription>
               All reservations and seated tables will be cleared. Dynamic tables
-              will be removed. <strong>Reports remain intact</strong> — waiting
-              sessions are preserved for analytics.
+              will be removed.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
