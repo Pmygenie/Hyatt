@@ -66,24 +66,39 @@
 | 2026-05-30 | H | Search, filtering, categories (CR-0014 through CR-0014c) |
 | 2026-05-30 | I | Reports & Export (CR-0015 through CR-0015a) |
 | 2026-06-01 | post-I | Brand assets, env bootstrap, UI polish, timer fix, report fixes (CR-0016 through CR-0028) |
-| **2026-06-02** | **J (partial)** | **Backend test suite: 92 tests across 10 test files — ALL PASSING** |
+| **2026-06-02** | **J** | **Phase J — Testing & Validation: COMPLETE (190 tests, all green)** |
 
-### Phase J (Testing & Validation) — Backend Tests Delivered (2026-06-02)
+### Phase J (Testing & Validation) — Delivered 2026-06-02
 
-**92 backend tests across 10 files — ALL GREEN:**
+**190 automated tests across 3 suites — ALL GREEN:**
 
-| Test File | Tests | Status |
-|-----------|-------|--------|
-| test_state_machine.py | 24 (7 happy-path + 11 wrong-state 409 + 3 OCC + 2 datetime + 1 validation) | PASS |
-| test_reports.py | 13 (aggregation + type filter + exports) | PASS |
-| test_app_state.py | 8 (get/patch/start-breakfast/reset) | PASS |
-| test_admin_crud.py | 8 (create/update/delete/force-delete) | PASS |
-| test_queries.py | 8 (list/filter/search/get/healthz) | PASS |
-| test_dynamic_tables.py | 6 (auto-name/custom/duplicate/clear-delete/close-delete/reset) | PASS |
-| test_categories.py | 4 (add/idempotent/remove/multiple) | PASS |
-| test_architecture.py | 3 (C-01 Motor import prohibition) | PASS |
-| test_repositories.py | 10 (Phase C — existing) | PASS |
-| test_seed.py | 8 (Phase C — existing) | PASS |
+| Suite | Tool | Tests | Status |
+|-------|------|-------|--------|
+| Backend pytest | pytest + pytest-asyncio | 92 | ALL PASS |
+| Frontend Vitest | Vitest 4.x | 88 | ALL PASS |
+| Playwright E2E | Testing agent | 10 journeys | ALL PASS |
+| **TOTAL** | | **190** | **ALL GREEN** |
+
+**Backend (92 tests, 10 files):**
+- State machine: 24 (7 happy-path + 11 wrong-state 409 + OCC + datetime)
+- Reports + exports: 13
+- App state: 8, Admin CRUD: 8, Queries: 8
+- Dynamic tables: 6, Categories: 4, Architecture (C-01): 3
+- Existing Phase C: 18 (repositories + seed)
+
+**Frontend Vitest (88 tests, 9 files):**
+- formatRoomId: 13, time.js: 13, fmtTime: 10, categories: 9
+- sections: 4, responsive: 12, filtering: 11
+- useAppStore: 10, useSelectionStore: 5
+
+**Playwright E2E (10 journeys):**
+- Startup, pre-breakfast tagging, start breakfast, reserve+assign
+- Close (comment required), clear occupied, dynamic tables
+- Reset, search, reports page
+
+**Deliverables:**
+- `docs/CI.md` — CI guide with runner configs, coverage thresholds, pipeline stages
+- `docs/PHASE_J_TEST_INVENTORY.md` — complete test inventory & coverage matrix
 
 ---
 
@@ -91,26 +106,21 @@
 
 ### P0 — Complete
 - [x] Phase A through I — All complete
-- [x] Phase J Backend — 92 tests, all passing
+- [x] Phase J — Testing & Validation COMPLETE (190 tests, all green)
 
-### P1 — Next (Phase J continued)
-- [ ] Frontend unit tests (Vitest) — ~91 tests for utils, hooks, stores
-- [ ] Playwright E2E — 12 new journeys + execute 4 existing specs
-- [ ] CI.md documentation
-
-### P2 — Productionisation
+### P1 — Next
 - [ ] Phase K — Deployment preparation
 
-### Deferred
+### P2 — Deferred
 - Strip unused LLM deps from requirements.txt
 - Server clock-skew compensation (`useServerClockSkew` hook)
 - `.env.example` committed
+- 14-item UAT manual checklist (doc 19 §8) — owner walkthrough
 
 ---
 
 ## 7. Next Tasks (Priority Order)
 
-1. **Phase J Frontend Unit Tests**: Set up Vitest, write ~91 tests for formatRoomId, time, fmtTime, categories, sections, responsive, filtering, stores
-2. **Phase J Playwright E2E**: Execute 4 existing specs (Phases G+H) + write 12 new journey specs
-3. **CI.md**: Document test runner configs, env requirements, coverage targets
-4. Phase K — Deployment preparation
+1. **Phase K — Deployment Preparation**: Production .env.example, Mongo backup/restore drill, smoke-test playbook, rollback plan
+2. **UAT Manual Checklist**: 14-item walkthrough with hostess team (doc 19 §8)
+3. **Owner sign-off**: Final acceptance per Q6 governance
