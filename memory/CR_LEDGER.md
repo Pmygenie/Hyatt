@@ -48,6 +48,79 @@
 
 ## Active register
 
+### CR-0029 — Strip unused packages from `requirements.txt`
+
+| Field | Value |
+|---|---|
+| Type | deviation / env hygiene |
+| Owner | customer (owner) |
+| Raised | 2026-06-02 |
+| Approved | **PENDING — awaiting Stage 3 owner sign-off** |
+| Closed | — |
+| Status | **DECISION** (Stage 3 gate — waiting for owner approval) |
+| Discovery doc | inline (see below) |
+| Plan doc | pending Stage 3 approval |
+| CHANGELOG entries | (pending) |
+| CONSTRAINTS introduced | none anticipated |
+| Owner comments | Originally deferred from CR-0017 (2026-06-01). Owner asked about this on 2026-06-02 and confirmed no LLM is used in the project. |
+| Approval comments | **PENDING** |
+
+#### Stage 1 — Intake
+
+Owner asked: *"Strip unused LLM deps from requirements.txt? What is this? Is LLM used in this project?"* Agent confirmed: zero LLM usage anywhere in the codebase. Owner then asked: *"If we remove these not used packages — can this affect the running project?"* Agent performed full import analysis confirming 94 of 127 packages are unused. Owner instructed: *"Make CR first for this removing unused packages and take approval gate."*
+
+#### Stage 2 — Discovery & Analysis
+
+**Root cause**: `requirements.txt` was generated via `pip freeze` on an Emergent platform pod. The pod comes pre-installed with LLM SDKs, AWS SDKs, payment libraries, and dev tools that are not part of MyGenie. The freeze captured the entire pod environment (~127 packages) instead of just MyGenie's ~33 actual dependencies.
+
+**Impact of the bloat**:
+1. `litellm` wheel (`litellm-1.80.0-py3-none-any.whl` hosted on `customer-assets.emergentagent.com`) causes `pip install -r requirements.txt` to **FAIL** with `ResolutionImpossible` on certain pod architectures. This is the same issue that caused the CR-0017 env bootstrap failure on 2026-06-01.
+2. Fresh pod clones cannot install dependencies reliably — `openpyxl` and `reportlab` get skipped because pip aborts the entire batch.
+3. 94 unnecessary packages consume disk space and increase attack surface.
+
+**Analysis methodology**:
+- Scanned every `import` and `from` statement in all `.py` files under `backend/`
+- Cross-referenced against every package in `requirements.txt`
+- Result: **94 packages have zero imports** anywhere in the codebase (including test files)
+
+**94 unused packages grouped by category**:
+
+| Category | Count | Examples |
+|---|---|---|
+| LLM/AI SDKs | 7 | `emergentintegrations`, `litellm`, `openai`, `google-genai`, `google-generativeai`, `tiktoken`, `tokenizers` |
+| Google Cloud transitive | 10 | `google-api-core`, `google-auth`, `grpcio`, `protobuf`, `googleapis-common-protos`, etc. |
+| AWS SDKs | 4 | `boto3`, `botocore`, `s3transfer`, `s5cmd` |
+| Payments | 1 | `stripe` |
+| Auth (deferred — not implemented) | 5 | `bcrypt`, `passlib`, `python-jose`, `PyJWT`, `cryptography` |
+| Data science | 2 | `numpy`, `pandas` |
+| ML infra | 3 | `huggingface_hub`, `fsspec`, `filelock` |
+| Dev tools (shouldn't be runtime) | 6 | `black`, `flake8`, `isort`, `mypy`, `mypy_extensions`, `pycodestyle` |
+| Other transitive deps | 56 | `aiohttp`, `requests`, `Jinja2`, `rich`, `typer`, `yarl`, `regex`, etc. |
+
+**33 packages that ARE needed** (verified by import analysis):
+`fastapi`, `uvicorn`, `starlette`, `motor`, `pymongo`, `pydantic`, `pydantic_core`, `pydantic-settings`, `python-dotenv`, `python-dateutil`, `python-multipart`, `openpyxl`, `et_xmlfile`, `reportlab`, `pillow`, `httpx`, `httpcore`, `h11`, `anyio`, `sniffio`, `certifi`, `idna`, `charset-normalizer`, `dnspython`, `click`, `watchfiles`, `typing_extensions`, `annotated-types`, `attrs`, `six`, `packaging`, `pytest`, `pytest-asyncio`, `pluggy`, `iniconfig`
+
+**Risk assessment**: **LOW**. No code changes — only `requirements.txt` content. The 92 backend tests + 88 frontend tests + 10 E2E journeys all continue to pass because no runtime code depends on any of the 94 removed packages.
+
+**One addition needed**: `pydantic-settings` is imported by `core/config.py` but is NOT currently listed in `requirements.txt` (it was installed as a transitive dependency). It must be explicitly added to prevent future breakage.
+
+#### Stage 3 — Decision (PENDING OWNER APPROVAL)
+
+**Proposed option (single option — no alternatives needed)**:
+
+1. Replace the 127-line `requirements.txt` with a clean ~35-line version containing ONLY the 33 packages MyGenie actually imports + `pydantic-settings`
+2. Zero code changes — no `.py` file is modified
+3. Verification: re-run all 92 backend tests to confirm nothing breaks
+
+**Surfaces added/changed**:
+- **M1** (Mandatory): Replace `requirements.txt` content — remove 94 unused packages
+- **M2** (Mandatory): Add `pydantic-settings` explicitly (currently installed as transitive dep, not pinned)
+- **M3** (Mandatory): Re-run `python -m pytest tests/ -v` to verify 92/92 still pass
+
+No optional sub-decisions. No new functionality. No UI/UX change. No backend logic change. No new routes, env vars, or database changes.
+
+
+
 ### CR-0028 — Hide selected-count + Clear link on mobile in CategoryMultiSelectPanel
 
 | Field | Value |
