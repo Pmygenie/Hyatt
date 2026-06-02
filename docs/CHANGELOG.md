@@ -839,3 +839,39 @@ traceability but not counted as Δ.
   - MOD: `frontend/src/components/controls/LifecycleButtons.jsx` (3-line trim inside `<AlertDialogDescription>` of `<ResetButton>`).
 - **Verification (Stage 6)**: ESLint clean on the changed file. Playwright DOM scrape of the open dialog: text = `"Reset breakfast service?All reservations and seated tables will be cleared. Dynamic tables will be removed.CancelReset"` — confirmed neither "Reports remain intact" nor "preserved for analytics" remains in the DOM.
 
+
+
+### Δ-27 — Phase J: Testing & Validation (2026-06-02)
+
+- **Reason / customer approval**: Phase J is a roadmap milestone — automated tests to block regressions before deployment. Owner instructed "go ahead and start the phase j" on 2026-06-02.
+- **Migration behaviour**:
+  1. **Backend pytest suite** — 92 tests across 10 files covering all 18 API endpoints, all 7 state-machine transitions (happy path + wrong-state 409 rejection), optimistic concurrency, dynamic table lifecycle, app state management, admin CRUD, bulk categories, reports/exports (XLSX/CSV/PDF), query filters, healthz, datetime contract (C-19, C-20), and architectural invariant C-01 (service layer never imports Motor).
+  2. **Frontend Vitest suite** — 88 tests across 9 files covering `formatRoomId` (13 tests), `time.js` formatters with CR-0013a floor-at-zero (13), `fmtTime` (10), `categories` color priority (9), `responsive` column counts (12), `filtering` logic with all doc-06 §9 scenarios + sort orders C-23/C-24 (11), `useAppStore` reducers (10), `useSelectionStore` (5), `sections` bucketing (4).
+  3. **Playwright E2E** — 10 end-to-end journeys: startup (177 cards), pre-breakfast category tagging, start breakfast, reserve+assign lifecycle, close-requires-comment validation, clear occupied, dynamic table creation, reset confirmation, search filtering ("12" → 15 results), reports page.
+  4. **CI documentation** — `docs/CI.md` with test runner configs, environment variables, coverage thresholds, pipeline stages, and CI matrix.
+  5. **Test inventory** — `docs/PHASE_J_TEST_INVENTORY.md` with complete test-to-requirement traceability matrix covering all 27 constraints (C-01 through C-27).
+- **Constraints validated**: C-01 (Motor import prohibition), C-06 (sessions survive reset), C-07 (version increment), C-19 (UTC offset on datetimes), C-20 (no pre-formatted display strings), C-23 (waiting sort ASC), C-24 (all-mode sort by statusPriority+extractNumber).
+- **Risk register link**: N/A — test-only phase, no behavioural change.
+- **Files added/changed**:
+  - NEW: `backend/tests/test_state_machine.py` (24 tests)
+  - NEW: `backend/tests/test_reports.py` (13 tests)
+  - NEW: `backend/tests/test_app_state.py` (8 tests)
+  - NEW: `backend/tests/test_admin_crud.py` (8 tests)
+  - NEW: `backend/tests/test_queries.py` (8 tests)
+  - NEW: `backend/tests/test_dynamic_tables.py` (6 tests)
+  - NEW: `backend/tests/test_categories.py` (4 tests)
+  - NEW: `backend/tests/test_architecture.py` (3 tests)
+  - MOD: `backend/tests/conftest.py` (upgraded: httpx AsyncClient + DB patching fixtures)
+  - NEW: `frontend/vitest.config.js`
+  - NEW: `frontend/src/utils/formatRoomId.test.js` (13 tests)
+  - NEW: `frontend/src/utils/time.test.js` (13 tests)
+  - NEW: `frontend/src/utils/fmtTime.test.js` (10 tests)
+  - NEW: `frontend/src/utils/categories.test.js` (9 tests)
+  - NEW: `frontend/src/utils/responsive.test.js` (12 tests)
+  - NEW: `frontend/src/utils/sections.test.js` (4 tests)
+  - NEW: `frontend/src/hooks/filtering.test.js` (11 tests)
+  - NEW: `frontend/src/store/useAppStore.test.js` (10 tests)
+  - NEW: `frontend/src/store/useSelectionStore.test.js` (5 tests)
+  - NEW: `docs/CI.md`
+  - NEW: `docs/PHASE_J_TEST_INVENTORY.md`
+- **Verification**: All 190 tests green. Backend: `python -m pytest tests/ -v` → 92 passed. Frontend: `npx vitest run` → 88 passed. E2E: 10/10 journeys passed.

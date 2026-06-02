@@ -69,6 +69,15 @@ They are the source of truth for technical implementation.
 
 ---
 
+## Testing & CI (Phase J)
+
+| Document | Purpose |
+|----------|---------|
+| [CI.md](./CI.md) | CI pipeline guide — test runner configs, coverage thresholds, environment setup |
+| [PHASE_J_TEST_INVENTORY.md](./PHASE_J_TEST_INVENTORY.md) | Complete test inventory & coverage traceability matrix (190 tests) |
+
+---
+
 ## Historical / Archive
 
 | Document | Purpose |
@@ -86,5 +95,6 @@ They are the source of truth for technical implementation.
 | Set up or modify the DB | `14_mongodb_schema.md` + `07_persistence_storage.md` |
 | Understand a business workflow | `02_business_workflows.md` + `03_table_state_machine.md` |
 | Plan next phase | `18_phased_migration_roadmap.md` + `/app/memory/AGENT_HANDOFF.md` |
+| Run tests or check CI | `CI.md` + `PHASE_J_TEST_INVENTORY.md` |
 | Understand dual-mode provider | `21_dual_mode_architecture.md` + `13_python_backend_architecture.md` |
 | Assess risks | `11_migration_risks.md` |

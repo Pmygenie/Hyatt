@@ -45,12 +45,13 @@ full-stack web application.
 | post-I | Mobile dialog outer-presentation tightening | ✅ COMPLETE (CR-0026, Δ-24, 2026-06-01) |
 | post-I | AddDynamicTableDialog mobile parity | ✅ COMPLETE (CR-0027, Δ-25, 2026-06-01) |
 | post-I | Hide selected-count + Clear link on mobile (CategoryMultiSelectPanel) | ✅ COMPLETE (CR-0028, Δ-26, 2026-06-01) |
-| J | Testing & Validation | NOT STARTED |
-| J-K | (see roadmap) | NOT STARTED |
+| **J** | **Testing & Validation** | ✅ **COMPLETE (2026-06-02) — 190 tests, all green** |
+| K | Deployment Preparation | NOT STARTED |
 
-**Current state** (2026-06-01): Phases A–I are CLOSED. CR-0016 through
-CR-0028 are CLOSED. **No CR is currently OPEN at any governance stage.**
-Roadmap is unblocked.
+**Current state** (2026-06-02): Phases A–J are CLOSED. Phase J delivered
+190 automated tests (92 backend pytest + 88 frontend Vitest + 10 Playwright
+E2E journeys) — all green. **Phase K (Deployment Preparation)** is the
+next milestone.
 
 ---
 
@@ -72,10 +73,25 @@ text and Stage-4 / Stage-6 / Stage-7 checklists live in
 
 ## ⚡ Next agent — read this first
 
-**No CRs are currently OPEN at any governance stage.** Roadmap is
-unblocked. **Phase J (Testing & Validation)** is the next milestone —
-open it as its own CR (candidate CR-0029) and walk all 7 stages per the
-Q6-compliant pattern.
+**Phase J (Testing & Validation) is COMPLETE** (2026-06-02). 190
+automated tests across 3 suites — all green. No CRs are currently OPEN.
+**Phase K (Deployment Preparation)** is the next milestone.
+
+### ✅ COMPLETE 2026-06-02 — Phase J: Testing & Validation (190 tests, all green)
+
+| Suite | Tool | Tests | Status |
+|-------|------|-------|--------|
+| Backend pytest | pytest + pytest-asyncio | 92 | ALL PASS |
+| Frontend Vitest | Vitest 4.x | 88 | ALL PASS |
+| Playwright E2E | Testing agent (Playwright) | 10 journeys | ALL PASS |
+
+**Backend** (10 test files): state machine transitions (24), reports/exports (13), app state (8), admin CRUD (8), queries+healthz (8), dynamic tables (6), categories (4), architecture C-01 (3), repositories (10), seed (8).
+
+**Frontend** (9 test files): formatRoomId (13), time.js (13), fmtTime (10), categories (9), responsive (12), filtering/sorting (11), useAppStore (10), useSelectionStore (5), sections (4).
+
+**E2E** (10 journeys): startup, pre-breakfast tagging, start breakfast, reserve+assign, close (comment required), clear occupied, dynamic tables, reset, search, reports page.
+
+**Deliverables**: `docs/CI.md` (CI pipeline guide), `docs/PHASE_J_TEST_INVENTORY.md` (complete test inventory & coverage traceability matrix), `frontend/vitest.config.js` (Vitest configuration).
 
 ### ✅ CLOSED — CR-0028 (Δ-26): hide selected-count + Clear link on mobile in CategoryMultiSelectPanel
 
@@ -288,4 +304,6 @@ Full definition: `/app/docs/SOURCE_OF_TRUTH.md` § CR governance flow.
 | Understand dual-mode arch | `/app/docs/21_dual_mode_architecture.md` |
 | See all approved changes | `/app/docs/CHANGELOG.md` |
 | Understand the CR flow | `/app/docs/SOURCE_OF_TRUTH.md` (§ CR governance flow) |
+| Run the test suites | `/app/docs/CI.md` |
+| See the full test inventory | `/app/docs/PHASE_J_TEST_INVENTORY.md` |
 | Navigate all docs | `/app/docs/README.md` |

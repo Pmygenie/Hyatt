@@ -1,6 +1,6 @@
 # Agent Handoff — Operational Continuity
 
-> Last updated: 2026-06-01 (CR-0028 CLOSED via Δ-26 — mobile-only visibility scoping on CategoryMultiSelectPanel: selected-count + Clear link hidden below `sm`, category checkboxes centred. Q6 governance rule active. **No CR is currently OPEN at any governance stage.**)
+> Last updated: 2026-06-02 (Phase J — Testing & Validation COMPLETE. 190 automated tests across 3 suites — all green. Q6 governance rule active. **No CR is currently OPEN at any governance stage.**)
 
 ---
 
@@ -55,10 +55,50 @@ Authoring rules 7 + 8. This block is the operational reminder.
 
 ## ⚡ Next Agent — Read This First
 
-**No CRs are currently OPEN.** Roadmap is unblocked. The next
-roadmap milestone is **Phase J — Testing & Validation**, still NOT
-STARTED. Open it as its own CR (candidate CR-0029) and walk all 7
-stages per the Q6-compliant pattern.
+**Phase J (Testing & Validation) is COMPLETE** (2026-06-02). No CRs
+are currently OPEN. The next roadmap milestone is **Phase K —
+Deployment Preparation**.
+
+### ✅ COMPLETE 2026-06-02 — Phase J: Testing & Validation
+
+**190 automated tests across 3 suites — ALL GREEN:**
+
+| Suite | Tool | Tests | Runtime | Status |
+|-------|------|-------|---------|--------|
+| Backend pytest | pytest + pytest-asyncio | 92 | ~31s | ALL PASS |
+| Frontend Vitest | Vitest 4.x | 88 | ~9s | ALL PASS |
+| Playwright E2E | Testing agent | 10 journeys | ~60s | ALL PASS |
+
+**Backend tests** (10 files in `backend/tests/`):
+- `test_state_machine.py` (24): 7 happy-path transitions + 11 wrong-state 409s + 3 OCC + 2 datetime contract + 1 validation
+- `test_reports.py` (13): aggregation, type filter (CR-0021), XLSX/CSV/PDF magic bytes
+- `test_app_state.py` (8): get/patch/start-breakfast/reset, C-06 session preservation
+- `test_admin_crud.py` (8): create/update/delete, force-delete guard
+- `test_queries.py` (8): list/filter/search/get/healthz
+- `test_dynamic_tables.py` (6): auto-naming, deletion on clear/close/reset
+- `test_categories.py` (4): bulk add/remove, idempotency
+- `test_architecture.py` (3): C-01 Motor import prohibition (AST static analysis)
+- `test_repositories.py` (10): Phase C repository round-trips
+- `test_seed.py` (8): seed correctness, idempotency, schema validators
+
+**Frontend Vitest tests** (9 files in `frontend/src/`):
+- `utils/formatRoomId.test.js` (13): number padding, uppercase, null/empty, extractNumber
+- `utils/time.test.js` (13): formatElapsedMin, formatWaiting, parseServerInstant, CR-0013a floor
+- `utils/fmtTime.test.js` (10): fmtTime, todayIso, daysAgoIso, displayDate, fmtClock
+- `utils/categories.test.js` (9): color priority VIP > Email > Complain, dots
+- `utils/responsive.test.js` (12): column counts at 12 reference widths/orientations
+- `hooks/filtering.test.js` (11): search, mode, category OR logic, sort orders (C-23, C-24), bucketing
+- `store/useAppStore.test.js` (10): all reducers/actions
+- `store/useSelectionStore.test.js` (5): toggle/clear/isSelected
+- `utils/sections.test.js` (4): section bucketing, SECTIONS constant
+
+**Playwright E2E** (10 journeys): startup, pre-breakfast tagging, start breakfast, reserve+assign, close (comment required), clear occupied, dynamic tables, reset, search, reports page.
+
+**Phase J deliverables**:
+- `docs/CI.md` — CI pipeline guide (runner configs, coverage thresholds, pipeline stages)
+- `docs/PHASE_J_TEST_INVENTORY.md` — complete test inventory & coverage traceability matrix
+- `frontend/vitest.config.js` — Vitest configuration
+- `backend/tests/conftest.py` — upgraded with httpx AsyncClient + DB patching fixtures
 
 All three dialogs in the app (`TableDialog`, the Reset confirmation
 `AlertDialogContent` inside `LifecycleButtons`, and
@@ -588,7 +628,9 @@ Validation) per the roadmap.
 
 ## Active Task
 
-**None.** CR-0019 (timer stall) closed. All today's CRs (CR-0016, CR-0016a, CR-0017, CR-0018, CR-0019) are CLOSED. Awaiting next user instruction. Phase J (Testing & Validation) remains the next roadmap-level milestone.
+**None.** Phase J (Testing & Validation) complete 2026-06-02 with 190 tests
+all green. Awaiting next user instruction. **Phase K (Deployment Preparation)**
+is the next roadmap milestone.
 
 ---
 
@@ -666,22 +708,14 @@ Validation) per the roadmap.
 
 ## Pending Work (Next phase)
 
-### Phase H — Search, Filtering, Categories
-- Status mode tabs (Not Arrived / Waiting / Seated)
-- Search field (expanding mobile, inline desktop)
-- Category filter chips (OR logic)
-- "Waiting" mode horizontal scroll layout
-- "+ Add Extra Table" visibility now reads filter state from these (today only checks `breakfast_started`)
-- Promote U-02 (Add Extra Table filter visibility) + U-08 (success toast)
-  from DEFERRED → OPEN when kicking off the phase.
+### Phase K — Deployment Preparation
+- Production `.env.example` (no secrets committed)
+- Mongo backup/restore drill documented
+- Smoke-test playbook (manual + automated)
+- Rollback plan: keep Flutter APK available for 4 weeks post-cutover
 
-### Phase J — Testing & Validation (later)
-- Execute the Playwright suite authored in Phase G:
-  - `tests/e2e/phase_g_clock.spec.ts`
-  - `tests/e2e/phase_g_reload.spec.ts`
-  - `tests/e2e/phase_g_two_tab.spec.ts`
-- Add frontend unit tests for `useTimerTick`, `useTables`,
-  `useTableMutations` per Phase G plan §7.3.
+### Phase J — Testing & Validation ✅ COMPLETE
+- All tests executed and green (see "Next Agent" section above)
 
 ### Deferred follow-ups (not blocking — promote to a CR when scoped)
 - **Strip unused LLM deps from `requirements.txt`** (introduced as

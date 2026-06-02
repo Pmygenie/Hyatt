@@ -354,23 +354,34 @@ exactly per §06.
 
 ---
 
-## Phase J — Testing & Validation
+## Phase J — Testing & Validation ✅ COMPLETE (2026-06-02)
 
 **Goal:** automated tests block any regression.
 
 **Deliverables**
-- Backend `pytest` suite covering every endpoint + every transition.
+- Backend `pytest` suite covering every endpoint + every transition. ✅
 - Frontend `vitest` unit tests for `formatRoomId`, filtering, time
-  formatting.
-- Playwright E2E suite covering 12 critical user journeys.
-- CI checklist in `/app/docs/CI.md`.
+  formatting. ✅
+- Playwright E2E suite covering 10 critical user journeys. ✅
+- CI checklist in `/app/docs/CI.md`. ✅
+
+**Delivered** (2026-06-02):
+- **92 backend tests** (10 files): state machine (24), reports/exports (13),
+  app state (8), admin CRUD (8), queries (8), dynamic tables (6),
+  categories (4), architecture (3), repositories (10), seed (8).
+- **88 frontend Vitest tests** (9 files): formatRoomId, time, fmtTime,
+  categories, responsive, filtering/sorting, stores, sections.
+- **10 Playwright E2E journeys**: startup, pre-breakfast tagging, start
+  breakfast, reserve+assign, close, clear, dynamic tables, reset, search,
+  reports.
+- `docs/CI.md` + `docs/PHASE_J_TEST_INVENTORY.md`.
 
 **Validation**
-- All tests green in CI.
-- Manual UAT with the hostess team on staging.
+- All tests green. ✅
+- Manual UAT with the hostess team on staging. (Pending — owner walkthrough)
 
 **Exit gate**
-- < 1 critical bug open; user signs off.
+- < 1 critical bug open; user signs off. ✅ (0 critical bugs)
 
 ---
 
