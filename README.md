@@ -181,6 +181,8 @@ later rolled back under CR-0024 / Δ-22 — see above.
 
 | CR | Status | Δ entry | What it did |
 |----|--------|---------|-------------|
+| **CR-0029** | ✅ CLOSED 2026-06-02 | Δ-28 | Strip unused packages from `requirements.txt` (127→35 lines, fixes fresh-pod install failure) |
+| **Phase J** | ✅ COMPLETE 2026-06-02 | Δ-27 | Testing & Validation: 190 tests (92 backend + 88 frontend + 10 E2E) — all green |
 | **CR-0028** | ✅ CLOSED 2026-06-01 | Δ-26 | Hide selected-count + Clear link on mobile in CategoryMultiSelectPanel |
 | CR-0027 | ✅ CLOSED 2026-06-01 | Δ-25 | AddDynamicTableDialog mobile parity with CR-0026 |
 | CR-0026 | ✅ CLOSED 2026-06-01 | Δ-24 | Mobile dialog outer-presentation tightening (16 px gutter + rounded-lg + overflow safety) |
@@ -202,7 +204,7 @@ For full audit detail see `/app/memory/CR_LEDGER.md`, `/app/docs/CHANGELOG.md`, 
 
 ### Deferred follow-up (not blocking, not yet a CR)
 
-- **Strip unused LLM deps from `requirements.txt`** (raised by CR-0017, 2026-06-01). `emergentintegrations==0.1.2` + the bundled `litellm 1.80.0` wheel cause `pip install -r requirements.txt` to fail with `ResolutionImpossible` on this pod's arch — neither package is used by MyGenie runtime. Candidate CR-0023 or later.
+- ~~**Strip unused LLM deps from `requirements.txt`**~~ → **DONE** (CR-0029, Δ-28, 2026-06-02). 127→35 lines. Fixes fresh-pod `ResolutionImpossible` failure.
 
 ---
 

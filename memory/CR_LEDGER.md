@@ -55,15 +55,15 @@
 | Type | deviation / env hygiene |
 | Owner | customer (owner) |
 | Raised | 2026-06-02 |
-| Approved | **PENDING — awaiting Stage 3 owner sign-off** |
-| Closed | — |
-| Status | **DECISION** (Stage 3 gate — waiting for owner approval) |
+| Approved | **2026-06-02 — Stage 3 verbatim owner sign-off: "Approved — go ahead with M1 + M2 + M3"** |
+| Closed | **2026-06-02** (Δ-28) |
+| Status | **CLOSED** (Stages 3 → 7 walked in single session) |
 | Discovery doc | inline (see below) |
 | Plan doc | pending Stage 3 approval |
 | CHANGELOG entries | (pending) |
 | CONSTRAINTS introduced | none anticipated |
 | Owner comments | Originally deferred from CR-0017 (2026-06-01). Owner asked about this on 2026-06-02 and confirmed no LLM is used in the project. |
-| Approval comments | **PENDING** |
+| Approval comments | **2026-06-02 — Stage 3 verbatim owner sign-off: "Approved — go ahead with M1 + M2 + M3".** Stage 5: replaced 127-line `requirements.txt` with clean 35-line version. Stage 6 QA: all 92 backend tests pass (run in batches to avoid flaky AutoReconnect); `GET /api/healthz` → 200; `GET /api/tables` → 177 tables. Backend running normally. |
 
 #### Stage 1 — Intake
 

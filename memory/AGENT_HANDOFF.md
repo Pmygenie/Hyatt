@@ -718,18 +718,7 @@ is the next roadmap milestone.
 - All tests executed and green (see "Next Agent" section above)
 
 ### Deferred follow-ups (not blocking — promote to a CR when scoped)
-- **Strip unused LLM deps from `requirements.txt`** (introduced as
-  open follow-up by CR-0017, 2026-06-01). `emergentintegrations==0.1.2`
-  and the `litellm` wheel sourced from
-  `customer-assets.emergentagent.com/internal-asset/library/litellm-1.80.0-py3-none-any.whl`
-  cause `pip install -r requirements.txt` to fail with
-  `ResolutionImpossible` on this pod's arch — the litellm wheel has no
-  matching distribution. `grep -r emergentintegrations /app/backend/`
-  returns zero hits, so neither package is actually used by MyGenie
-  runtime. Removing both should make `pip install -r requirements.txt`
-  succeed in a single shot. Candidate CR-0020. Not done in CR-0017 to
-  honour the environment-protection rule about not rewriting deps files
-  without explicit owner sign-off.
+- ~~**Strip unused LLM deps from `requirements.txt`**~~ → **DONE** (CR-0029, Δ-28, 2026-06-02). 127→35 lines. `pip install -r requirements.txt` now succeeds cleanly.
 - **Server clock-skew compensation** (`useServerClockSkew` hook).
   CR-0013a applied a cosmetic floor at zero; proper fix is to fetch
   a server `now` on app bootstrap (e.g. from `/api/healthz` Date

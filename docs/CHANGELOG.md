@@ -875,3 +875,19 @@ traceability but not counted as Δ.
   - NEW: `docs/CI.md`
   - NEW: `docs/PHASE_J_TEST_INVENTORY.md`
 - **Verification**: All 190 tests green. Backend: `python -m pytest tests/ -v` → 92 passed. Frontend: `npx vitest run` → 88 passed. E2E: 10/10 journeys passed.
+
+
+
+### Δ-28 — Strip unused packages from `requirements.txt` (CR-0029)
+
+- **Reason / customer approval**: Owner approved 2026-06-02 (verbatim: "Approved — go ahead with M1 + M2 + M3"). Originally deferred from CR-0017 (2026-06-01). `pip freeze` captured the entire Emergent pod environment (~127 packages) instead of just MyGenie's actual dependencies. The `litellm` wheel caused `pip install -r requirements.txt` to FAIL with `ResolutionImpossible` on certain pod architectures.
+- **Migration behaviour**:
+  1. **(M1 — Mandatory)**: Replaced 127-line `requirements.txt` with clean 35-line version containing ONLY the packages MyGenie actually imports. Removed 94 unused packages: LLM SDKs (`emergentintegrations`, `litellm`, `openai`, `google-genai`, `google-generativeai`, `tiktoken`), AWS (`boto3`, `botocore`), payments (`stripe`), auth-deferred (`bcrypt`, `passlib`, `PyJWT`), data science (`numpy`, `pandas`), dev tools (`black`, `flake8`, `mypy`), and 73 transitive deps of these.
+  2. **(M2 — Mandatory)**: Added `pydantic-settings==2.14.1` explicitly (was installed as transitive dep but not pinned; imported by `core/config.py`).
+  3. **(M3 — Mandatory)**: Re-ran all 92 backend tests — all pass. Backend healthz + tables endpoints verified live.
+- **Zero code changes**. No `.py` file modified. No functionality impact.
+- **Constraints introduced**: none.
+- **Risk register link**: N/A — `requirements.txt` content only, zero code change.
+- **Files changed**:
+  - MOD: `backend/requirements.txt` (127 lines → 35 lines)
+- **Verification (Stage 6)**: All 92 backend tests pass. `GET /api/healthz` → 200. `GET /api/tables` → 177 tables. Backend running normally post-change.

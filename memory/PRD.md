@@ -107,12 +107,12 @@
 ### P0 — Complete
 - [x] Phase A through I — All complete
 - [x] Phase J — Testing & Validation COMPLETE (190 tests, all green)
+- [x] CR-0029 — Strip unused packages from requirements.txt (127→35 lines)
 
 ### P1 — Next
 - [ ] Phase K — Deployment preparation
 
 ### P2 — Deferred
-- Strip unused LLM deps from requirements.txt
 - Server clock-skew compensation (`useServerClockSkew` hook)
 - `.env.example` committed
 - 14-item UAT manual checklist (doc 19 §8) — owner walkthrough
