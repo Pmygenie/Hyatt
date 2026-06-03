@@ -48,6 +48,55 @@
 
 ## Active register
 
+### CR-0030 — Authentication: Login screen + Logout button via external MyGenie API proxy
+
+| Field | Value |
+|---|---|
+| Type | feature / auth |
+| Owner | customer (owner) |
+| Raised | 2026-06-03 |
+| Approved | **2026-06-03 — Stage 3 verbatim owner sign-off: "yes approved"** |
+| Closed | **2026-06-03** |
+| Status | **CLOSED** (Stages 1-7 walked across multiple iterations in single session) |
+| Discovery doc | inline in chat (login/logout API endpoints provided by owner; reference screenshot of login card; doc 17 auth strategy reviewed) |
+| Plan doc | inline in chat (file-level scope table + UI/UX summary presented to owner before implementation) |
+| CHANGELOG entries | (CR-0030) |
+| CONSTRAINTS introduced | none |
+| Owner comments | Owner provided: (1) external login API `POST preprod.mygenie.online/api/v1/auth/vendoremployee/login` with test credentials; (2) external logout API `POST preprod.mygenie.online/api/v2/vendoremployee/employee-logout`; (3) reference login card screenshot; (4) explicit constraint: "strictly no db touch — just a login screen and login api — and a logout button and logout api". Multiple UI polish iterations followed: field styling to match Reset button roundness, brand color matching, SVG logo, password dual-icon fix, logout confirmation dialog, mobile keyboard-safe dialog refactor. |
+| Approval comments | **2026-06-03 — Stage 3 sign-off: "yes approved".** Subsequent approvals for each UI iteration given inline. |
+
+#### What shipped (all Mandatory under CR-0030)
+
+**Backend:**
+- `routers/auth.py` — NEW. 2 proxy endpoints (`POST /api/auth/login`, `POST /api/auth/logout`) using `httpx.AsyncClient` to forward requests to `MYGENIE_AUTH_API_URL` (from `.env`). Zero DB involvement.
+- `server.py` — MOD. 1 import + 1 line to mount `auth_router`.
+- `.env` — MOD. Added `MYGENIE_AUTH_API_URL=https://preprod.mygenie.online`.
+
+**Frontend:**
+- `pages/LoginPage.jsx` — NEW. Responsive login screen. SVG logo, brand colors (#F26B33 orange, #329937 green), light grey bordered fields, no focus ring, CSS `-webkit-text-security: disc` password masking (prevents browser native eye icon), remember me checkbox.
+- `store/useAuthStore.js` — NEW. Zustand store for auth state.
+- `api/auth.js` — NEW. Login/logout API calls.
+- `api/client.js` — MOD. Bearer token request interceptor + 401 response interceptor.
+- `App.js` — MOD. `RequireAuth` guard + `/login` route.
+- `components/layout/AppBar.jsx` — MOD. Logout button + AlertDialog confirmation.
+- `components/ui/dialog.jsx` — MOD. Scroll-based centering (keyboard-safe): overlay becomes scrollable flex container, content is `relative` not `fixed`, `focusin` listener auto-scrolls to focused input with 300ms delay.
+- `components/ui/alert-dialog.jsx` — MOD. Same scroll-based centering pattern.
+- `public/mygenie_logo.svg` — NEW. Brand SVG logo for login screen.
+- `public/brand_logo.png` — NEW. Brand PNG logo (backup).
+
+**Zero DB changes. Zero existing business logic affected.**
+
+#### UI iteration history (all owner-approved)
+
+1. **v1**: Initial login screen + logout button + auth guard + Bearer token interceptor
+2. **v2**: White background, `rounded-md` everywhere (match Reset button), brand colors `rgb(242,107,51)` + `rgb(50,153,55)`, bold non-italic tagline, white fields with black borders, new brand logo, logout confirmation dialog
+3. **v3**: Field styling matched reference image (light grey `#CCC` border, `rounded-lg`, grey `#666` icons, no focus ring), logo orange matched tagline orange (`#F26B33`), logo smaller (`w-28`/`w-32`)
+4. **v4**: Fixed dual eye icon (CSS text-security masking), standard field padding (`py-2.5`), SVG logo
+5. **v5**: Reduced field padding further
+6. **Dialog keyboard fix**: Tried CSS `dvh` (failed on real devices), tried JS `visualViewport` with threshold (caused jitter), settled on **scroll-based centering** (industry standard, zero jitter) + `focusin` auto-scroll
+
+
+
 ### CR-0029 — Strip unused packages from `requirements.txt`
 
 | Field | Value |
