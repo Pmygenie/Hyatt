@@ -1,10 +1,9 @@
 /**
- * LoginPage — CR-0030 (v3 — field styling, logo size, color match).
+ * LoginPage — CR-0030 (v4 — fix dual icon, standard padding, SVG logo).
  *
- * Responsive login screen matching the MyGenie brand.
- * - Fields: light grey border, rounded-lg, tall, no focus ring
- * - Colors: orange #F26B33, green #329937
- * - Logo: smaller (w-28 / w-32)
+ * Password field uses type="text" with CSS -webkit-text-security: disc
+ * to prevent the browser from injecting its native password reveal icon.
+ * Only our custom Lucide Eye/EyeOff icon is rendered.
  */
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -76,37 +75,34 @@ export default function LoginPage() {
       className="min-h-screen flex items-center justify-center px-4"
       style={{ backgroundColor: "#FFFFFF" }}
     >
-      {/* Hide browser native password reveal icons */}
       <style>{`
-        input::-ms-reveal,
-        input::-ms-clear,
-        input::-webkit-credentials-auto-fill-button,
-        input[type="password"]::-webkit-textfield-decoration-container > button {
-          display: none !important;
-          -webkit-appearance: none !important;
-        }
         .login-field:focus {
           outline: none !important;
           box-shadow: none !important;
           border-color: #CCCCCC !important;
+        }
+        .pwd-mask {
+          -webkit-text-security: disc;
+          -moz-text-security: disc;
+          text-security: disc;
         }
       `}</style>
 
       <form
         data-testid="login-form"
         onSubmit={handleSubmit}
-        className="w-full max-w-[380px] rounded-md shadow-xl px-6 py-8 sm:px-8 sm:py-10 flex flex-col items-center gap-6"
+        className="w-full max-w-[380px] rounded-md shadow-xl px-6 py-8 sm:px-8 sm:py-10 flex flex-col items-center gap-5"
         style={{ backgroundColor: "#FFFFFF", border: "1px solid #E5E7EB" }}
       >
-        {/* Logo — smaller */}
+        {/* SVG Logo */}
         <img
           data-testid="login-logo"
-          src="/brand_logo.png"
+          src="/mygenie_logo.svg"
           alt="MyGenie logo"
           className="w-28 h-auto sm:w-32 object-contain"
         />
 
-        {/* Tagline — exact #F26B33 orange to match logo */}
+        {/* Tagline */}
         <div className="text-center space-y-0.5">
           <p
             data-testid="login-tagline-line1"
@@ -138,7 +134,7 @@ export default function LoginPage() {
         {/* Email */}
         <div className="w-full relative">
           <User
-            size={22}
+            size={20}
             className="absolute left-4 top-1/2 -translate-y-1/2"
             style={{ color: iconColor }}
           />
@@ -149,26 +145,27 @@ export default function LoginPage() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             autoComplete="email"
-            className="login-field w-full pl-12 pr-4 py-4 rounded-lg border text-base outline-none"
+            className="login-field w-full pl-12 pr-4 py-3 rounded-lg border text-sm outline-none"
             style={fieldStyle}
           />
         </div>
 
-        {/* Password */}
+        {/* Password — uses type="text" + CSS masking to avoid browser native eye icon */}
         <div className="w-full relative">
           <Lock
-            size={22}
+            size={20}
             className="absolute left-4 top-1/2 -translate-y-1/2"
             style={{ color: iconColor }}
           />
           <input
             data-testid="login-password-input"
-            type={showPassword ? "text" : "password"}
+            type="text"
+            inputMode="text"
             placeholder="Password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            autoComplete="current-password"
-            className="login-field w-full pl-12 pr-12 py-4 rounded-lg border text-base outline-none"
+            autoComplete="off"
+            className={`login-field w-full pl-12 pr-12 py-3 rounded-lg border text-sm outline-none ${showPassword ? "" : "pwd-mask"}`}
             style={fieldStyle}
           />
           <button
@@ -179,9 +176,9 @@ export default function LoginPage() {
             tabIndex={-1}
           >
             {showPassword ? (
-              <EyeOff size={22} style={{ color: iconColor }} />
+              <EyeOff size={20} style={{ color: iconColor }} />
             ) : (
-              <Eye size={22} style={{ color: iconColor }} />
+              <Eye size={20} style={{ color: iconColor }} />
             )}
           </button>
         </div>
