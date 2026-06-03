@@ -145,7 +145,7 @@ export default function LoginPage() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             autoComplete="email"
-            className="login-field w-full pl-12 pr-4 py-3 rounded-lg border text-sm outline-none"
+            className="login-field w-full pl-12 pr-4 py-2.5 rounded-lg border text-sm outline-none"
             style={fieldStyle}
           />
         </div>
@@ -165,7 +165,7 @@ export default function LoginPage() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             autoComplete="off"
-            className={`login-field w-full pl-12 pr-12 py-3 rounded-lg border text-sm outline-none ${showPassword ? "" : "pwd-mask"}`}
+            className={`login-field w-full pl-12 pr-12 py-2.5 rounded-lg border text-sm outline-none ${showPassword ? "" : "pwd-mask"}`}
             style={fieldStyle}
           />
           <button
