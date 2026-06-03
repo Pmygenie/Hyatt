@@ -28,57 +28,43 @@ export default function DialogFieldGroup({
   };
 
   return (
-    <div className="px-5 py-4 space-y-4">
-      <div className="space-y-1.5">
-        <Label htmlFor="dlg-table-number" className="text-xs" style={{ color: "#6B7280" }}>
-          Table Number
-        </Label>
+    <div className="px-5 py-4 space-y-3">
+      <Input
+        id="dlg-table-number"
+        data-testid="dlg-input-table-number"
+        placeholder="Table Number"
+        value={values.table_number ?? ""}
+        onChange={update("table_number")}
+        autoComplete="off"
+      />
+
+      <div className="grid grid-cols-2 gap-3">
         <Input
-          id="dlg-table-number"
-          data-testid="dlg-input-table-number"
-          value={values.table_number ?? ""}
-          onChange={update("table_number")}
-          autoComplete="off"
+          id="dlg-adult"
+          data-testid="dlg-input-adult"
+          placeholder="Adult"
+          type="number"
+          min={0}
+          value={values.adult ?? ""}
+          onChange={update("adult")}
+        />
+        <Input
+          id="dlg-children"
+          data-testid="dlg-input-children"
+          placeholder="Children"
+          type="number"
+          min={0}
+          value={values.children ?? ""}
+          onChange={update("children")}
         />
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
-        <div className="space-y-1.5">
-          <Label htmlFor="dlg-adult" className="text-xs" style={{ color: "#6B7280" }}>
-            Adult
-          </Label>
-          <Input
-            id="dlg-adult"
-            data-testid="dlg-input-adult"
-            type="number"
-            min={0}
-            value={values.adult ?? ""}
-            onChange={update("adult")}
-          />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="dlg-children" className="text-xs" style={{ color: "#6B7280" }}>
-            Children
-          </Label>
-          <Input
-            id="dlg-children"
-            data-testid="dlg-input-children"
-            type="number"
-            min={0}
-            value={values.children ?? ""}
-            onChange={update("children")}
-          />
-        </div>
-      </div>
-
       {showComment && (
-        <div className="space-y-1.5">
-          <Label htmlFor="dlg-comment" className="text-xs" style={{ color: "#6B7280" }}>
-            Comment {commentRequired && <span style={{ color: "#DC2626" }}>*</span>}
-          </Label>
+        <div className="space-y-1">
           <Input
             id="dlg-comment"
             data-testid="dlg-input-comment"
+            placeholder={commentRequired ? "Comment *" : "Comment"}
             value={values.comments ?? ""}
             onChange={update("comments")}
             readOnly={commentReadOnly}
