@@ -25,6 +25,8 @@
  *    pill pre-breakfast (tabs + chips both hidden via self-gates).
  *    No structural change in this file — the `flex-1` centre wrapper
  *    naturally accommodates the wider input.
+ *
+ * CR-0030 (2026-06-03) — logout button + confirmation dialog.
  */
 import { useState } from "react";
 import { BarChart3, LogOut } from "lucide-react";
@@ -32,6 +34,16 @@ import { useNavigate } from "react-router-dom";
 import useAppStore from "@/store/useAppStore";
 import useAuthStore from "@/store/useAuthStore";
 import { logoutApi } from "@/api/auth";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import {
   StartBreakfastButton,
   ResetButton,
@@ -44,17 +56,19 @@ import CategoryMultiSelectPanel from "@/components/category/CategoryMultiSelectP
 export default function AppBar() {
   const breakfastStarted = useAppStore((s) => s.appState?.breakfast_started);
   const [mobileSearchExpanded, setMobileSearchExpanded] = useState(false);
+  const [logoutDialogOpen, setLogoutDialogOpen] = useState(false);
   const navigate = useNavigate();
   const token = useAuthStore((s) => s.token);
   const clearAuth = useAuthStore((s) => s.clearAuth);
 
-  async function handleLogout() {
+  async function handleLogoutConfirm() {
     try {
       if (token) await logoutApi(token);
     } catch {
       /* swallow — clear locally regardless */
     }
     clearAuth();
+    setLogoutDialogOpen(false);
     navigate("/login", { replace: true });
   }
 
@@ -107,7 +121,7 @@ export default function AppBar() {
           </button>
           <button
             data-testid="logout-btn"
-            onClick={handleLogout}
+            onClick={() => setLogoutDialogOpen(true)}
             className="flex items-center justify-center rounded-lg p-2 hover:bg-red-50 transition-colors"
             title="Logout"
           >
@@ -186,6 +200,33 @@ export default function AppBar() {
           header so it pins below the brand/filter rows when the grid
           scrolls. */}
       {!breakfastStarted && <CategoryMultiSelectPanel />}
+
+      {/* Logout confirmation dialog */}
+      <AlertDialog open={logoutDialogOpen} onOpenChange={setLogoutDialogOpen}>
+        <AlertDialogContent
+          data-testid="logout-confirm-dialog"
+          className="w-[calc(100%-2rem)] max-w-[380px] max-h-[calc(100vh-2rem)] overflow-y-auto rounded-md"
+        >
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you sure you want to logout?</AlertDialogTitle>
+            <AlertDialogDescription>
+              You will be redirected to the login screen.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel data-testid="logout-cancel">
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              data-testid="logout-confirm"
+              onClick={handleLogoutConfirm}
+              style={{ backgroundColor: "#DC2626" }}
+            >
+              Logout
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </header>
   );
 }

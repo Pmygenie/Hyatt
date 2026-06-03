@@ -1,10 +1,13 @@
 /**
- * LoginPage — CR-0030.
+ * LoginPage — CR-0030 (updated per owner feedback).
  *
- * Responsive login screen matching the MyGenie brand reference image.
- * - Desktop: centred 440px card
- * - Tablet: centred 440px card
- * - Mobile (<640px): card with 16px gutter (calc(100% - 2rem))
+ * Responsive login screen matching the MyGenie brand.
+ * - All corners: rounded-md (match Reset button)
+ * - Colors: orange rgb(242,107,51), green rgb(50,153,55)
+ * - White bg, black-bordered fields, black icons
+ * - No italic tagline, bold, project system font
+ * - New brand logo (brand_logo.png)
+ * - Smaller card (max-w-[380px])
  */
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -66,35 +69,46 @@ export default function LoginPage() {
     <div
       data-testid="login-page"
       className="min-h-screen flex items-center justify-center px-4"
-      style={{ backgroundColor: "#F0F2F5" }}
+      style={{ backgroundColor: "#FFFFFF" }}
     >
+      {/* Hide browser native password reveal icons */}
+      <style>{`
+        input::-ms-reveal,
+        input::-ms-clear,
+        input::-webkit-credentials-auto-fill-button,
+        input[type="password"]::-webkit-textfield-decoration-container > button {
+          display: none !important;
+          -webkit-appearance: none !important;
+        }
+      `}</style>
+
       <form
         data-testid="login-form"
         onSubmit={handleSubmit}
-        className="w-full max-w-[440px] rounded-2xl shadow-xl px-8 py-10 sm:px-10 sm:py-12 flex flex-col items-center gap-6"
-        style={{ backgroundColor: "#FFFFFF" }}
+        className="w-full max-w-[380px] rounded-md shadow-xl px-6 py-8 sm:px-8 sm:py-10 flex flex-col items-center gap-5"
+        style={{ backgroundColor: "#FFFFFF", border: "1px solid #E5E7EB" }}
       >
         {/* Logo */}
         <img
           data-testid="login-logo"
-          src="/mygenie-logo.png"
+          src="/brand_logo.png"
           alt="MyGenie logo"
-          className="w-20 h-20 sm:w-24 sm:h-24 object-contain"
+          className="w-40 h-auto sm:w-48 object-contain"
         />
 
         {/* Tagline */}
-        <div className="text-center space-y-1">
+        <div className="text-center space-y-0.5">
           <p
             data-testid="login-tagline-line1"
-            className="text-lg sm:text-xl font-semibold italic"
-            style={{ color: "#F97316" }}
+            className="text-base sm:text-lg font-bold"
+            style={{ color: "rgb(242, 107, 51)" }}
           >
             Streamlined Hospitality.
           </p>
           <p
             data-testid="login-tagline-line2"
-            className="text-lg sm:text-xl font-semibold italic"
-            style={{ color: "#22C55E" }}
+            className="text-base sm:text-lg font-bold"
+            style={{ color: "rgb(50, 153, 55)" }}
           >
             Exceptional Experience.
           </p>
@@ -104,7 +118,7 @@ export default function LoginPage() {
         {error && (
           <div
             data-testid="login-error"
-            className="w-full text-center text-sm py-2 px-3 rounded-lg"
+            className="w-full text-center text-sm py-2 px-3 rounded-md"
             style={{ backgroundColor: "#FEE2E2", color: "#DC2626" }}
           >
             {error}
@@ -116,7 +130,7 @@ export default function LoginPage() {
           <User
             size={18}
             className="absolute left-3.5 top-1/2 -translate-y-1/2"
-            style={{ color: "#9CA3AF" }}
+            style={{ color: "#000000" }}
           />
           <input
             data-testid="login-email-input"
@@ -125,10 +139,10 @@ export default function LoginPage() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             autoComplete="email"
-            className="w-full pl-11 pr-4 py-3 rounded-xl border text-sm sm:text-base outline-none transition-colors focus:border-green-500"
+            className="w-full pl-11 pr-4 py-2.5 rounded-md border text-sm outline-none transition-colors focus:ring-1 focus:ring-gray-400"
             style={{
-              borderColor: "#E5E7EB",
-              backgroundColor: "#F9FAFB",
+              borderColor: "#000000",
+              backgroundColor: "#FFFFFF",
               color: "#1F2937",
             }}
           />
@@ -139,7 +153,7 @@ export default function LoginPage() {
           <Lock
             size={18}
             className="absolute left-3.5 top-1/2 -translate-y-1/2"
-            style={{ color: "#9CA3AF" }}
+            style={{ color: "#000000" }}
           />
           <input
             data-testid="login-password-input"
@@ -148,11 +162,12 @@ export default function LoginPage() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             autoComplete="current-password"
-            className="w-full pl-11 pr-11 py-3 rounded-xl border text-sm sm:text-base outline-none transition-colors focus:border-green-500"
+            className="w-full pl-11 pr-11 py-2.5 rounded-md border text-sm outline-none transition-colors focus:ring-1 focus:ring-gray-400"
             style={{
-              borderColor: "#E5E7EB",
-              backgroundColor: "#F9FAFB",
+              borderColor: "#000000",
+              backgroundColor: "#FFFFFF",
               color: "#1F2937",
+              WebkitTextSecurity: showPassword ? "none" : undefined,
             }}
           />
           <button
@@ -163,9 +178,9 @@ export default function LoginPage() {
             tabIndex={-1}
           >
             {showPassword ? (
-              <EyeOff size={18} style={{ color: "#9CA3AF" }} />
+              <EyeOff size={18} style={{ color: "#000000" }} />
             ) : (
-              <Eye size={18} style={{ color: "#9CA3AF" }} />
+              <Eye size={18} style={{ color: "#000000" }} />
             )}
           </button>
         </div>
@@ -180,9 +195,10 @@ export default function LoginPage() {
             type="checkbox"
             checked={remember}
             onChange={(e) => setRemember(e.target.checked)}
-            className="w-4 h-4 rounded border-gray-300 accent-green-600"
+            className="w-4 h-4 rounded border-gray-300"
+            style={{ accentColor: "rgb(50, 153, 55)" }}
           />
-          <span className="text-sm" style={{ color: "#6B7280" }}>
+          <span className="text-sm" style={{ color: "#374151" }}>
             Remember me
           </span>
         </label>
@@ -192,8 +208,8 @@ export default function LoginPage() {
           data-testid="login-submit-button"
           type="submit"
           disabled={loading}
-          className="w-full py-3.5 rounded-full text-white font-bold text-base sm:text-lg uppercase tracking-wider transition-opacity disabled:opacity-60"
-          style={{ backgroundColor: "#22C55E" }}
+          className="w-full py-2.5 rounded-md text-white font-bold text-sm sm:text-base uppercase tracking-wider transition-opacity disabled:opacity-60"
+          style={{ backgroundColor: "rgb(50, 153, 55)" }}
         >
           {loading ? "Logging in..." : "LOG IN"}
         </button>
